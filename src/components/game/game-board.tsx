@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
+
 import Link from "next/link";
 import {
   useEffect,
@@ -14,6 +16,7 @@ import {
   ROWS,
   ROW_INFO,
   SIDE_INFO,
+  cardArt,
   cardById,
 } from "../../game/cards";
 import type { Row, Side } from "../../game/cards";
@@ -383,6 +386,12 @@ function BoardUnit({ unit, owner }: { unit: Unit; owner: Side }) {
       title={`${def.name} (${def.latin}) — сила ${unit.power}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""}`}
     >
       <span className={powerClass}>{unit.power}</span>
+      <img
+        className="unit-face"
+        src={cardArt(def.id)}
+        alt=""
+        draggable={false}
+      />
       <span className="unit-body">
         <span className="unit-name">{def.name}</span>
         <span className="unit-latin">{def.latin}</span>
@@ -440,24 +449,33 @@ function HandFan({
                 aria-label={`${def.name}, сила ${unit.power}, ${ROW_INFO[def.row].name}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}`}
                 onClick={() => onSelect(unit.uid)}
               >
-                <span className="hc-top">
-                  <span className="hc-power">{unit.power}</span>
-                  {ability.name ? (
-                    <span className="hc-ability">
-                      <span aria-hidden="true">{ability.icon}</span>{" "}
-                      {ability.name}
-                    </span>
-                  ) : null}
+                <span className="hc-art">
+                  <img
+                    className="hc-art-img"
+                    src={cardArt(def.id)}
+                    alt=""
+                    draggable={false}
+                  />
+                  <span className="hc-art-fade" aria-hidden="true" />
+                  <span className="hc-top">
+                    <span className="hc-power">{unit.power}</span>
+                    {ability.name ? (
+                      <span className="hc-ability">
+                        <span aria-hidden="true">{ability.icon}</span>{" "}
+                        {ability.name}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="hc-row">
+                    <span aria-hidden="true">{ROW_INFO[def.row].icon}</span>{" "}
+                    {ROW_INFO[def.row].name}
+                  </span>
                 </span>
-                <span className="hc-art" aria-hidden="true">
-                  <span className="hc-art-icon">{ROW_INFO[def.row].icon}</span>
+                <span className="hc-body">
+                  <span className="hc-name">{def.name}</span>
+                  <span className="hc-latin">{def.latin}</span>
+                  <span className="hc-text">{ability.text}</span>
                 </span>
-                <span className="hc-name">{def.name}</span>
-                <span className="hc-latin">{def.latin}</span>
-                <span className="hc-row">
-                  {ROW_INFO[def.row].icon} {ROW_INFO[def.row].name}
-                </span>
-                <span className="hc-text">{ability.text}</span>
               </button>
             </div>
           );

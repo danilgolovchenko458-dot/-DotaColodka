@@ -475,6 +475,11 @@ export function cardById(id: string): CardDef {
   return card;
 }
 
+/** Портрет героя Dota 2 для карты: файл лежит в public/heroes. */
+export function cardArt(id: string): string {
+  return `/heroes/${id}.png`;
+}
+
 export function deckIds(side: Side): string[] {
   return CARDS.filter((card) => card.side === side).map((card) => card.id);
 }

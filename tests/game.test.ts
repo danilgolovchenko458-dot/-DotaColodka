@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CARDS, deckIds } from "../src/game/cards";
+import { CARDS, cardArt, deckIds } from "../src/game/cards";
 import type { Side } from "../src/game/cards";
 import { applyAiAction, chooseAiAction } from "../src/game/ai";
 import {
@@ -78,6 +80,20 @@ describe("колода и старт партии", () => {
     expect(game.phase).toBe("playing");
     expect(game.players.radiant.roundWins).toBe(0);
     expect(game.players.dire.roundWins).toBe(0);
+  });
+});
+
+describe("портреты героев", () => {
+  it("у каждой карты есть портрет 400×250 из public/heroes", () => {
+    for (const card of CARDS) {
+      expect(cardArt(card.id)).toBe(`/heroes/${card.id}.png`);
+      const file = join(process.cwd(), "public", "heroes", `${card.id}.png`);
+      expect(existsSync(file), `нет портрета для ${card.id}`).toBe(true);
+      const bytes = readFileSync(file);
+      expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+      expect(bytes.readUInt32BE(16)).toBe(400);
+      expect(bytes.readUInt32BE(20)).toBe(250);
+    }
   });
 });
 

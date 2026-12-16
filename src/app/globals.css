@@ -495,7 +495,7 @@ body {
   align-items: center;
   gap: 0.4rem;
   flex: 0 0 auto;
-  max-width: 12rem;
+  max-width: 14rem;
   padding: 0.3rem 0.5rem 0.3rem 0.4rem;
   border-radius: 0.55rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -573,6 +573,19 @@ body {
 .unit-power--hurt {
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.75);
+}
+
+.unit-face {
+  flex: 0 0 auto;
+  width: 2.7rem;
+  height: 1.85rem;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0f1117;
+  object-fit: cover;
+  object-position: 50% 22%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 .unit-body {
@@ -709,7 +722,7 @@ body {
   flex-direction: column;
   width: var(--card-w);
   height: var(--card-h);
-  padding: 0.6rem 0.6rem 0.55rem;
+  padding: 0;
   border-radius: 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: linear-gradient(165deg, #262a35 0%, #171a22 48%, #0f1117 100%);
@@ -746,6 +759,7 @@ body {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
+  z-index: 4;
   height: 0.22rem;
   background: linear-gradient(90deg, transparent, var(--row), transparent);
 }
@@ -772,12 +786,75 @@ body {
     0 0 40px rgba(252, 211, 77, 0.25);
 }
 
+.hc-art {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 6rem;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 35%, var(--row-soft), transparent 72%),
+    #10131a;
+}
+
+.hc-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--row) 30%,
+    var(--row) 70%,
+    transparent
+  );
+  opacity: 0.85;
+}
+
+.hc-art-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.3s ease;
+}
+
+.hand-card[data-can-act="true"]:hover .hc-art-img {
+  transform: scale(1.05);
+}
+
+.hc-art-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 8, 13, 0.58) 0%,
+    rgba(6, 8, 13, 0.1) 34%,
+    rgba(6, 8, 13, 0) 55%,
+    rgba(10, 12, 18, 0.82) 100%
+  );
+}
+
 .hc-top {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  left: 0.35rem;
+  z-index: 3;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.3rem;
-  margin-top: 0.15rem;
+  gap: 0.25rem;
+  pointer-events: none;
 }
 
 .hc-power {
@@ -785,107 +862,104 @@ body {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 2.15rem;
+  height: 2.15rem;
   border-radius: 999px;
   font-size: 1.05rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #fff8e1;
-  background: radial-gradient(circle at 35% 30%, #57442a, #231a0d 72%);
+  background: radial-gradient(circle at 35% 30%, #5a4629, #1d150a 72%);
   border: 1.5px solid var(--row);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(6, 8, 13, 0.55);
 }
 
 .hc-ability {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  font-size: 0.6rem;
-  font-weight: 600;
-  padding: 0.15rem 0.4rem;
+  padding: 0.16rem 0.42rem;
   border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--row);
-  background: var(--row-soft);
+  background: rgba(7, 10, 16, 0.78);
   border: 1px solid var(--row-soft);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
 }
 
-.hc-art {
-  display: flex;
+.hc-row {
+  position: absolute;
+  bottom: 0.35rem;
+  left: 0.4rem;
+  z-index: 3;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 3.1rem;
-  margin: 0.45rem 0 0.4rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background:
-    radial-gradient(circle at 50% 40%, var(--row-soft), transparent 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.2));
-  overflow: hidden;
+  gap: 0.25rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--row-soft);
+  background: rgba(6, 9, 14, 0.74);
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--row);
+  white-space: nowrap;
 }
 
-.hc-art-icon {
-  font-size: 1.9rem;
-  line-height: 1;
-  opacity: 0.95;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+.hc-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  padding: 0.5rem 0.55rem 0.5rem;
 }
 
 .hc-name {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.05rem;
-  font-size: 0.92rem;
+  min-height: 2.1rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.12;
   text-align: center;
   text-wrap: balance;
+  color: #fafafa;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 .hc-latin {
-  margin-top: 0.15rem;
+  margin-top: 0.12rem;
   font-size: 0.6rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   text-align: center;
-  color: #9a9aa5;
+  color: #a8a8b6;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.hc-row {
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.45rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--row-soft);
-  background: rgba(0, 0, 0, 0.3);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--row);
-  white-space: nowrap;
 }
 
 .hc-text {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.4rem;
   margin-top: auto;
-  padding-top: 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 0.63rem;
   line-height: 1.25;
   text-align: center;
-  color: #b4b4bf;
+  color: #c0c0cc;
 }
 
 .hand-empty {
@@ -1006,7 +1080,12 @@ body {
   }
 
   .unit-card {
-    max-width: 8.5rem;
+    max-width: 10.5rem;
+  }
+
+  .unit-face {
+    width: 2.2rem;
+    height: 1.55rem;
   }
 
   .unit-latin {
@@ -1033,17 +1112,17 @@ body {
   }
 
   .hc-art {
-    height: 2.2rem;
-    margin: 0.35rem 0 0.3rem;
+    height: 4.2rem;
   }
 
-  .hc-art-icon {
-    font-size: 1.4rem;
+  .hc-body {
+    padding: 0.35rem 0.42rem 0.4rem;
   }
 
-  .hc-name {
-    font-size: 0.8rem;
-    min-height: 1.8rem;
+  .hc-top {
+    top: 0.3rem;
+    right: 0.3rem;
+    left: 0.3rem;
   }
 
   .hc-power {
@@ -1053,13 +1132,30 @@ body {
   }
 
   .hc-ability {
-    font-size: 0.52rem;
-    padding: 0.1rem 0.3rem;
+    font-size: 0.48rem;
+    padding: 0.1rem 0.32rem;
+  }
+
+  .hc-row {
+    bottom: 0.28rem;
+    left: 0.3rem;
+    font-size: 0.46rem;
+    padding: 0.1rem 0.38rem;
+  }
+
+  .hc-name {
+    font-size: 0.8rem;
+    min-height: 1.8rem;
+  }
+
+  .hc-latin {
+    font-size: 0.48rem;
   }
 
   .hc-text {
     font-size: 0.55rem;
     min-height: 2.1rem;
+    padding-top: 0.25rem;
   }
 
   .game-title-sub {
@@ -1068,7 +1164,7 @@ body {
 }
 
 /* Невысокие экраны ноутбуков: партия целиком помещается без прокрутки. */
-@media (max-height: 840px) and (min-width: 761px) {
+@media (max-height: 980px) and (min-width: 761px) {
   .game-page header {
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
@@ -1138,6 +1234,12 @@ body {
     font-size: 0.8rem;
   }
 
+  .unit-face {
+    width: 2.3rem;
+    height: 1.45rem;
+    border-radius: 0.3rem;
+  }
+
   .unit-name {
     font-size: 0.68rem;
   }
@@ -1185,52 +1287,56 @@ body {
   }
 
   .hand-card {
-    padding: 0.4rem 0.55rem 0.4rem;
     border-radius: 0.75rem;
   }
 
+  .hc-art {
+    height: 4.4rem;
+  }
+
   .hc-top {
-    margin-top: 0.05rem;
+    top: 0.3rem;
+    right: 0.3rem;
+    left: 0.3rem;
+    gap: 0.2rem;
   }
 
   .hc-power {
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.85rem;
+    height: 1.85rem;
     font-size: 0.92rem;
   }
 
   .hc-ability {
-    font-size: 0.54rem;
-    padding: 0.1rem 0.35rem;
+    font-size: 0.52rem;
+    padding: 0.1rem 0.34rem;
+    gap: 0.15rem;
   }
 
-  .hc-art {
-    height: 1.65rem;
-    margin: 0.16rem 0 0.16rem;
+  .hc-row {
+    bottom: 0.28rem;
+    left: 0.3rem;
+    font-size: 0.49rem;
+    padding: 0.08rem 0.4rem;
   }
 
-  .hc-art-icon {
-    font-size: 1.15rem;
+  .hc-body {
+    padding: 0.34rem 0.45rem 0.4rem;
   }
 
   .hc-name {
     font-size: 0.8rem;
-    min-height: 1.4rem;
+    min-height: 1.45rem;
+    line-height: 1.1;
   }
 
   .hc-latin {
     margin-top: 0.05rem;
-    font-size: 0.52rem;
-  }
-
-  .hc-row {
-    margin-top: 0.22rem;
-    font-size: 0.52rem;
-    padding: 0.08rem 0.42rem;
+    font-size: 0.5rem;
   }
 
   .hc-text {
-    min-height: 1.75rem;
+    min-height: 1.8rem;
     padding-top: 0.2rem;
     font-size: 0.56rem;
   }
