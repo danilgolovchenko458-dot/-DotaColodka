@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -38,18 +39,27 @@ export default async function HomePage() {
   const { title, summary } = splitReadme(markdown);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 px-6 py-16">
-      <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
-      {summary ? (
-        <p className="text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">
-          {summary}
+    <main className="home-page">
+      <div className="home-glow" aria-hidden="true" />
+      <div className="relative z-10 flex max-w-2xl flex-col gap-6">
+        <p className="text-xs font-semibold tracking-[0.3em] text-amber-300/80 uppercase">
+          Карточная игра
         </p>
-      ) : null}
-      <p>
-        <a href="/admin" className="underline underline-offset-4">
-          Админка
-        </a>
-      </p>
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
+          {title}
+        </h1>
+        {summary ? (
+          <p className="text-lg leading-relaxed text-zinc-300">{summary}</p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Link href="/play" className="btn-primary no-underline">
+            Играть →
+          </Link>
+          <Link href="/admin" className="btn-ghost no-underline">
+            Админка
+          </Link>
+        </div>
+      </div>
     </main>
   );
 }
