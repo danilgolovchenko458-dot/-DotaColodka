@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppProviders } from "../components/app-providers";
+import { LiveBackgroundProvider } from "../components/background-theme";
 
 export const metadata: Metadata = {
   title: "Game 1",
@@ -11,7 +12,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ru" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <AppProviders>{children}</AppProviders>
+        <LiveBackgroundProvider>
+          <AppProviders>{children}</AppProviders>
+        </LiveBackgroundProvider>
       </body>
     </html>
   );

@@ -24,37 +24,29 @@ import {
 import type { CardDef, Side } from "../../game/cards";
 
 type GameMenuProps = {
-  initialSide?: Side;
+  side: Side;
   initialDeck?: string[];
+  onSideChange: (side: Side) => void;
   onStart: (side: Side, deck: string[]) => void;
   onOpenRules: () => void;
 };
 
-function startingDeck(
-  side: Side,
-  initialSide?: Side,
-  initialDeck?: string[],
-): string[] {
-  if (
-    initialDeck &&
-    initialSide === side &&
-    deckProblem(side, initialDeck) === null
-  ) {
+function startingDeck(side: Side, initialDeck?: string[]): string[] {
+  if (initialDeck && deckProblem(side, initialDeck) === null) {
     return [...initialDeck];
   }
   return defaultDeckIds(side);
 }
 
 export function GameMenu({
-  initialSide,
+  side,
   initialDeck,
+  onSideChange,
   onStart,
   onOpenRules,
 }: GameMenuProps) {
-  const firstSide = initialSide ?? "radiant";
-  const [side, setSide] = useState<Side>(firstSide);
   const [deck, setDeck] = useState<string[]>(() =>
-    startingDeck(firstSide, initialSide, initialDeck),
+    startingDeck(side, initialDeck),
   );
 
   const pool = useMemo(
@@ -80,7 +72,7 @@ export function GameMenu({
 
   const chooseSide = (next: Side) => {
     if (next === side) return;
-    setSide(next);
+    onSideChange(next);
     setDeck(defaultDeckIds(next));
   };
 

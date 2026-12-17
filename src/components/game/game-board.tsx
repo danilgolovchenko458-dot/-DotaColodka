@@ -42,6 +42,8 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, Unit } from "../../game/engine";
+import { useLiveBackgroundTheme } from "../background-theme";
+import { liveThemeForSide } from "../LiveBackground";
 import { GameMenu } from "./game-menu";
 
 const AI_DELAY_MS = 800;
@@ -111,11 +113,16 @@ function powerLine(game: GameState): string {
 export function GameBoard() {
   const [setup, setSetup] = useState<MatchSetup | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
+  const [menuSide, setMenuSide] = useState<Side>("radiant");
   const [selected, setSelected] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
+  // Тема живого фона — из того же выбора стороны: в меню следим за выбранной
+  // карточкой стороны, в партии — за стороной игрока.
+  const activeSide: Side = game && setup ? setup.side : menuSide;
+  useLiveBackgroundTheme(liveThemeForSide(activeSide));
 
   useEffect(() => {
     if (!game || game.phase !== "playing" || game.turn !== enemySide) return;
@@ -171,8 +178,9 @@ export function GameBoard() {
     return (
       <>
         <GameMenu
-          initialSide={setup?.side}
-          initialDeck={setup?.deck}
+          side={menuSide}
+          initialDeck={setup?.side === menuSide ? setup.deck : undefined}
+          onSideChange={setMenuSide}
           onStart={startMatch}
           onOpenRules={() => setRulesOpen(true)}
         />
