@@ -33,7 +33,7 @@ export type ZoomCard = {
   origin: ZoomOrigin;
 };
 
-/** Крупный просмотр карты по Q: портрет, сила, ряд, способность и полное правило. */
+/** Крупный просмотр карты по Q: портрет, сила, ряд, способность, полное правило и лор. */
 export function CardZoom({
   card,
   onClose,
@@ -209,6 +209,11 @@ export function CardZoom({
             <h3>{ruleTitle}</h3>
             <p>{ruleText}</p>
             {extra ? <p className="cz-extra">{extra}</p> : null}
+          </div>
+
+          <div className="cz-lore">
+            <h3>Лор</h3>
+            <p>{def.lore}</p>
           </div>
 
           <p className="cz-hint">Q или Esc — закрыть</p>

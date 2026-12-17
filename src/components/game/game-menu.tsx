@@ -240,7 +240,8 @@ export function GameMenu({
                   <h2 className="deck-title">Колода: {SIDE_INFO[side].name}</h2>
                   <p className="deck-note">
                     22 карты: 16 героев и 6 особых. Отметьте нужные — лишние не
-                    добавятся, пока не снимете выбранную.
+                    добавятся, пока не снимете выбранную. Наведите карту и
+                    нажмите Q — откроется лор и правило.
                   </p>
                 </div>
                 <div className="deck-counters">
@@ -281,7 +282,7 @@ export function GameMenu({
                         data-locked={locked ? "true" : "false"}
                         aria-pressed={selected}
                         aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""} · Q — крупно`}
+                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""} · Q — крупно: лор и правило`}
                         disabled={locked}
                         onClick={() => toggleCard(card)}
                         {...cardHover(card)}
@@ -334,7 +335,7 @@ export function GameMenu({
                         data-locked={locked ? "true" : "false"}
                         aria-pressed={selected}
                         aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""} · Q — крупно`}
+                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""} · Q — крупно: лор и правило`}
                         disabled={locked}
                         onClick={() => toggleCard(card)}
                         {...cardHover(card)}
