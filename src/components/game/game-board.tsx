@@ -420,6 +420,7 @@ export function GameBoard() {
 
       <div className="battle-wrap relative z-10 mx-auto flex w-full max-w-[82rem] flex-1 flex-col px-2 pb-1 md:px-4">
         <section className="battle-table" aria-label="Стол партии">
+          <TableShell />
           <TableHalf
             side={enemySide}
             game={game}
@@ -536,6 +537,18 @@ export function GameBoard() {
       {rulesOpen ? <RulesOverlay onClose={() => setRulesOpen(false)} /> : null}
       {zoom ? <CardZoom card={zoom} onClose={() => setZoom(null)} /> : null}
     </main>
+  );
+}
+
+/** Декоративные слои физического стола: рама, торцы и блик не ловят клики и скрыты от диктора. */
+function TableShell() {
+  return (
+    <div className="table-frame" aria-hidden="true">
+      <span className="table-rim" />
+      <span className="table-edge table-edge--front" />
+      <span className="table-edge table-edge--left" />
+      <span className="table-edge table-edge--right" />
+    </div>
   );
 }
 

@@ -7700,3 +7700,455 @@ body {
     top: 3.15rem;
   }
 }
+
+/* ---------- 3D-стол в духе Gwent: рама, торцы, врезные ряды и стойка карт ---------- */
+
+.game-page {
+  overflow-x: clip;
+}
+
+.battle-wrap {
+  perspective: 1150px;
+  perspective-origin: 50% 36%;
+  padding-left: clamp(2.2rem, 6.6vw, 5.25rem);
+  padding-right: clamp(2.2rem, 6.6vw, 5.25rem);
+}
+
+.battle-table {
+  --table-tilt: 22deg;
+  --table-scale: 1;
+  --table-depth: 1.6rem;
+  --rim-w: 0.72rem;
+  --z-panel: 20px;
+  --z-pile: 16px;
+  --z-strip: 24px;
+  --z-plank: 1px;
+  --z-card: 12px;
+  --card-stand: calc(-1 * var(--table-tilt) - 6deg);
+  top: -2rem;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--table-tilt)) scale(var(--table-scale));
+  transform-origin: 50% 48%;
+  animation: table-settle 0.7s cubic-bezier(0.2, 0.75, 0.22, 1);
+  background:
+    radial-gradient(
+      50% 44% at 50% 40%,
+      rgba(255, 214, 142, 0.24) 0%,
+      rgba(236, 180, 96, 0.08) 42%,
+      transparent 74%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 5, 4, 0.82) 0%,
+      rgba(9, 7, 5, 0.72) 16%,
+      rgba(10, 8, 6, 0.66) 52%,
+      rgba(8, 6, 5, 0.76) 84%,
+      rgba(4, 3, 2, 0.9) 100%
+    ),
+    radial-gradient(
+      112% 104% at 50% 46%,
+      transparent 34%,
+      rgba(3, 2, 2, 0.82) 100%
+    ),
+    url("/table/battlefield-map.svg") center / cover no-repeat,
+    #0b0908;
+  box-shadow:
+    0 0 0 1px #0b0704,
+    0 0 0 2px #8f6f3e,
+    0 0 0 4px #150e08,
+    inset 0 2px 5px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(255, 230, 170, 0.08),
+    inset 0 22px 46px rgba(0, 0, 0, 0.5),
+    inset 0 -14px 34px rgba(0, 0, 0, 0.55),
+    0 1.5rem 2.4rem rgba(0, 0, 0, 0.62);
+}
+
+@keyframes table-settle {
+  from {
+    transform: translateY(-1.8%) rotateX(calc(var(--table-tilt) * 0.55))
+      scale(calc(var(--table-scale) * 0.972));
+  }
+  to {
+    transform: translateY(0) rotateX(var(--table-tilt))
+      scale(var(--table-scale));
+  }
+}
+
+/* Рама и торцы: декоративная оболочка столешницы, не ловит клики. */
+.battle-table > .table-frame {
+  position: absolute;
+  inset: calc(-1 * var(--rim-w));
+  z-index: 0;
+  display: block;
+  border-radius: 0.44rem;
+  pointer-events: none;
+  transform: translateZ(-4px);
+  transform-style: preserve-3d;
+}
+
+.table-rim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 232, 180, 0.2) 0%,
+      transparent 18%,
+      transparent 80%,
+      rgba(0, 0, 0, 0.46) 100%
+    ),
+    repeating-linear-gradient(
+      91deg,
+      rgba(0, 0, 0, 0.3) 0 1px,
+      transparent 1px 6px,
+      rgba(255, 224, 160, 0.06) 6px 8px,
+      transparent 8px 15px
+    ),
+    linear-gradient(
+      180deg,
+      #8a6535 0%,
+      #553a1c 22%,
+      #28180b 55%,
+      #463014 86%,
+      #74522a 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(10, 6, 3, 0.96),
+    inset 0 0 0 2.5px rgba(214, 170, 96, 0.72),
+    inset 0 0 0 4px rgba(14, 8, 4, 0.92),
+    inset 0 1px 0 rgba(255, 238, 196, 0.36),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(8, 5, 3, 0.92),
+    0 2px 0 rgba(176, 134, 72, 0.4),
+    0 4px 0 rgba(10, 7, 4, 0.88),
+    0 16px 30px rgba(0, 0, 0, 0.62);
+}
+
+.table-edge {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+/* Передняя грань — деревянная плита с бронзовым срезом вдоль кромки. */
+.table-edge--front {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--table-depth);
+  border-radius: 0 0 0.3rem 0.3rem;
+  transform-origin: 50% 0%;
+  /* Грань довёрнута почти до вертикали камеры, иначе на глубоком наклоне уходит в ребро. */
+  transform: rotateX(calc(-1 * var(--table-tilt) - 4deg));
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 232, 184, 0.78) 0%,
+      rgba(204, 154, 86, 0.62) 5%,
+      rgba(120, 82, 38, 0.8) 9%,
+      transparent 15%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.4) 0 2px,
+      transparent 2px 14px,
+      rgba(255, 220, 160, 0.06) 14px 17px,
+      transparent 17px 31px
+    ),
+    linear-gradient(180deg, #4a3319 0%, #2a1b0d 42%, #140c07 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.88);
+}
+
+/* Боковины — фаски с бронзовым срезом у столешницы, уходящие в глубину. */
+.table-edge--left,
+.table-edge--right {
+  top: 0;
+  bottom: 0;
+  width: var(--table-depth);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.table-edge--left {
+  right: 100%;
+  transform-origin: 100% 50%;
+  transform: rotateY(-56deg);
+  border-radius: 0.24rem 0 0 0.3rem;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(200, 152, 84, 0.5) 88%,
+      rgba(255, 232, 184, 0.8) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.38) 0 2px,
+      transparent 2px 12px,
+      rgba(255, 220, 160, 0.05) 12px 15px,
+      transparent 15px 26px
+    ),
+    linear-gradient(90deg, #180f08 0%, #33220f 58%, #24160a 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 232, 180, 0.38),
+    inset 1px 0 0 rgba(0, 0, 0, 0.82);
+}
+
+.table-edge--right {
+  left: 100%;
+  transform-origin: 0% 50%;
+  transform: rotateY(56deg);
+  border-radius: 0 0.24rem 0.3rem 0;
+  background:
+    linear-gradient(
+      270deg,
+      transparent 0%,
+      rgba(200, 152, 84, 0.5) 88%,
+      rgba(255, 232, 184, 0.8) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.38) 0 2px,
+      transparent 2px 12px,
+      rgba(255, 220, 160, 0.05) 12px 15px,
+      transparent 15px 26px
+    ),
+    linear-gradient(270deg, #180f08 0%, #33220f 58%, #24160a 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 232, 180, 0.38),
+    inset -1px 0 0 rgba(0, 0, 0, 0.82);
+}
+
+.table-half,
+.table-rail,
+.table-rows,
+.board-row,
+.row-plank,
+.row-units,
+.piles {
+  transform-style: preserve-3d;
+}
+
+/* Ряды — открытые лотки: карты стоят на плашке и выходят за её край. */
+.battle-table .table-half .board-row .row-plank {
+  overflow: visible;
+  isolation: auto;
+  transform: translateZ(var(--z-plank));
+}
+
+.battle-table .board-row .row-units {
+  perspective: none;
+  overflow: visible;
+}
+
+/* Врезной лоток: внутренняя тень сверху, металлический кант и блик по нижней кромке. */
+.battle-table .table-half .board-row .row-plank::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(0, 0, 0, 0.08) 14%,
+    transparent 32%,
+    transparent 78%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  box-shadow:
+    inset 0 10px 16px -8px rgba(0, 0, 0, 0.78),
+    inset 0 2px 0 rgba(0, 0, 0, 0.45),
+    inset 0 -2px 0 rgba(255, 226, 160, 0.16),
+    inset 0 -1px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Карточка стороны, стопки и центральная вставка приподняты над столешницей. */
+.battle-table .table-player {
+  transform: translateZ(var(--z-panel));
+}
+
+.battle-table .pile {
+  transform: translateZ(var(--z-pile));
+}
+
+.battle-table .pile-stack {
+  transform: none;
+}
+
+.battle-table .center-strip {
+  transform: translateZ(var(--z-strip));
+}
+
+/* Карты на поле — почти вертикальные миниатюры на подставке; при наведении приподнимаются. */
+.battle-table .unit-card {
+  transform-origin: 50% 100%;
+  transform: translateZ(var(--z-card)) rotateX(var(--card-stand));
+  transition:
+    transform 0.16s ease,
+    filter 0.16s ease;
+  animation: unit-in-3d 0.24s ease-out;
+  box-shadow:
+    0 0.12rem 0 #120c08,
+    0 0.24rem 0 #0a0705,
+    0 0.36rem 0 1px rgba(4, 3, 2, 0.72),
+    0 0.58rem 0.8rem rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 240, 190, 0.12);
+}
+
+.battle-table .unit-card--frozen {
+  box-shadow:
+    0 0.12rem 0 #102232,
+    0 0.24rem 0 #08131d,
+    inset 0 0 14px rgba(56, 189, 248, 0.16),
+    0 0.58rem 0.8rem rgba(0, 0, 0, 0.48);
+}
+
+.battle-table .unit-card:hover,
+.battle-table .unit-card:focus-visible {
+  transform: translateY(-3px) translateZ(calc(var(--z-card) + 14px))
+    rotateX(var(--card-stand));
+  filter: brightness(1.06);
+}
+
+@keyframes unit-in-3d {
+  from {
+    opacity: 0;
+    transform: translateY(12px) translateZ(-4px) rotateX(var(--card-stand))
+      scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateZ(var(--z-card))
+      rotateX(var(--card-stand)) scale(1);
+  }
+}
+
+/* Планшеты: наклон мягче, чтобы стол и ряды читались в узком окне. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .battle-table {
+    --table-tilt: 18deg;
+    --z-panel: 16px;
+    --z-pile: 13px;
+    --z-strip: 20px;
+    --z-card: 10px;
+  }
+}
+
+/* Низкие окна: стол слегка усаживается, чтобы верхняя кромка не заходила под шапку,
+   а передний торец оставался виден над рукой. */
+@media (max-height: 780px) and (min-width: 761px) {
+  .battle-table {
+    --table-scale: 0.96;
+    top: -1.25rem;
+  }
+}
+
+/* Совсем низкие окна: наклон ещё мягче, стол чуть компактнее, чтобы ряды и рука читались. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .battle-table {
+    --table-tilt: 17deg;
+    --table-scale: 0.95;
+    top: -0.9rem;
+    --z-panel: 14px;
+    --z-pile: 12px;
+    --z-strip: 18px;
+    --z-card: 10px;
+  }
+}
+
+/* Узкие экраны: 3D-наклон отключается, грани и рама скрываются. */
+@media (max-width: 760px) {
+  .battle-wrap {
+    perspective: none;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .battle-table {
+    --table-tilt: 0deg;
+    top: auto;
+    transform: none;
+    transform-style: flat;
+    animation: none;
+    box-shadow:
+      0 0 0 1px rgba(10, 6, 3, 0.82),
+      inset 0 0 0 1px rgba(255, 230, 170, 0.07),
+      inset 0 18px 40px rgba(0, 0, 0, 0.3),
+      0 10px 26px rgba(0, 0, 0, 0.5);
+  }
+
+  .battle-table > .table-frame {
+    display: none;
+  }
+
+  .battle-table .table-player,
+  .battle-table .pile,
+  .battle-table .pile-stack,
+  .battle-table .center-strip,
+  .battle-table .table-half .board-row .row-plank {
+    transform: none;
+  }
+
+  .battle-table .table-half,
+  .battle-table .table-rail,
+  .battle-table .table-rows,
+  .battle-table .board-row,
+  .battle-table .table-half .board-row .row-plank,
+  .battle-table .board-row .row-units,
+  .battle-table .piles {
+    transform-style: flat;
+  }
+
+  .battle-table .table-half .board-row .row-plank {
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .battle-table .table-half .board-row .row-plank::after {
+    content: none;
+  }
+
+  .battle-table .board-row .row-units {
+    perspective: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .battle-table .unit-card,
+  .battle-table .unit-card:hover,
+  .battle-table .unit-card:focus-visible {
+    transform: none;
+    transition: none;
+    filter: none;
+    animation: unit-in 0.22s ease-out both;
+  }
+
+  .battle-table .unit-card {
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 240, 190, 0.12);
+  }
+
+  .battle-table .unit-card--frozen {
+    box-shadow:
+      inset 0 0 14px rgba(56, 189, 248, 0.16),
+      0 4px 10px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Меньше движения: стол не садится в камеру и карты не въезжают. */
+@media (prefers-reduced-motion: reduce) {
+  .battle-table {
+    animation: none;
+  }
+
+  .battle-table .unit-card {
+    animation: none;
+    transition: none;
+  }
+}
