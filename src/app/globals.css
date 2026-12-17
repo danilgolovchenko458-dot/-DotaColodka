@@ -4526,3 +4526,320 @@ body {
     font-size: 0.74rem;
   }
 }
+
+/* ---------- 3D-перспектива стола ---------- */
+
+.game-page {
+  overflow-x: clip;
+}
+
+.battle-wrap {
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+  padding-left: clamp(1.35rem, 3vw, 2.1rem);
+  padding-right: clamp(1.35rem, 3vw, 2.1rem);
+}
+
+.battle-table {
+  --table-tilt: 10deg;
+  --z-panel: 14px;
+  --z-pile: 12px;
+  --z-strip: 18px;
+  --z-plank: 6px;
+  --z-score: 14px;
+  --z-card: 8px;
+  --card-stand: -9deg;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--table-tilt));
+  transform-origin: 50% 48%;
+  background:
+    radial-gradient(
+      62% 48% at 50% 36%,
+      rgba(255, 216, 148, 0.08),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(9, 7, 5, 0.36) 0%,
+      rgba(9, 7, 5, 0.12) 22%,
+      rgba(9, 7, 5, 0.1) 76%,
+      rgba(9, 7, 5, 0.4) 100%
+    ),
+    radial-gradient(
+      120% 100% at 50% 50%,
+      transparent 46%,
+      rgba(6, 5, 4, 0.44) 100%
+    ),
+    url("/table/battlefield-map.svg") center / cover no-repeat,
+    #0b0908;
+  box-shadow:
+    0 0 0 1px rgba(10, 6, 3, 0.82),
+    inset 0 0 0 1px rgba(255, 230, 170, 0.07),
+    inset 0 18px 40px rgba(0, 0, 0, 0.32),
+    0 0.4rem 0 #1a110a,
+    0 0.4rem 0 1px rgba(8, 5, 3, 0.9),
+    0 0.68rem 0 #0c0805,
+    0 1.25rem 1.9rem rgba(0, 0, 0, 0.55);
+}
+
+.table-half,
+.table-rail,
+.table-rows,
+.board-row,
+.piles {
+  transform-style: preserve-3d;
+}
+
+/* Карточка стороны и стопки карт приподняты над столешницей. */
+.battle-table .table-player {
+  transform: translateZ(var(--z-panel));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.12),
+    0 0.22rem 0 #130d08,
+    0 0.22rem 0 1px rgba(8, 5, 3, 0.85),
+    0 0.62rem 1rem rgba(0, 0, 0, 0.5);
+}
+
+.battle-table .table-player.table-player--active {
+  box-shadow:
+    0 0 0 1px rgba(252, 211, 77, 0.16),
+    0 0 20px rgba(226, 178, 77, 0.16),
+    inset 0 1px 0 rgba(255, 240, 190, 0.12),
+    0 0.22rem 0 #130d08,
+    0 0.22rem 0 1px rgba(8, 5, 3, 0.85),
+    0 0.62rem 1rem rgba(0, 0, 0, 0.5);
+}
+
+.battle-table .pile {
+  transform: translateZ(var(--z-pile));
+}
+
+.battle-table .pile-stack {
+  transform: perspective(520px) rotateX(var(--card-stand));
+  transform-origin: 50% 100%;
+  box-shadow:
+    0 0.12rem 0 #17100a,
+    0 0.24rem 0 #0c0805,
+    0 0.36rem 0 1px rgba(4, 3, 2, 0.7),
+    0 0.58rem 0.7rem rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+/* Ряды-плашки с толщиной, медальоны силы вынесены вперёд. */
+.battle-table .board-row .row-score {
+  transform: translateZ(var(--z-score));
+}
+
+.battle-table .board-row .row-plank {
+  transform: translateZ(var(--z-plank));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 0.22rem 0 #1a120b,
+    0 0.22rem 0 1px rgba(8, 5, 3, 0.82),
+    0 0.5rem 0.72rem rgba(0, 0, 0, 0.4);
+}
+
+.battle-table .board-row--weather .row-plank {
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.18),
+    0 0.22rem 0 #0f2030,
+    0 0.22rem 0 1px rgba(4, 10, 18, 0.85),
+    0 0 14px rgba(56, 189, 248, 0.14);
+}
+
+.battle-table .board-row--banner .row-plank {
+  box-shadow:
+    inset 0 0 20px rgba(246, 207, 122, 0.12),
+    0 0.22rem 0 #2a1e0e,
+    0 0.22rem 0 1px rgba(10, 7, 3, 0.85),
+    0 0 14px rgba(226, 178, 77, 0.16);
+}
+
+.battle-table .board-row--rune .row-plank {
+  box-shadow:
+    inset 0 0 20px rgba(192, 132, 252, 0.16),
+    0 0.22rem 0 #1d142a,
+    0 0.22rem 0 1px rgba(8, 5, 12, 0.85),
+    0 0.5rem 0.72rem rgba(0, 0, 0, 0.38);
+}
+
+.battle-table .board-row--target .row-plank {
+  box-shadow:
+    inset 0 0 22px rgba(252, 211, 77, 0.12),
+    0 0.22rem 0 #33230e,
+    0 0.22rem 0 1px rgba(12, 8, 3, 0.85),
+    0 0 22px rgba(252, 211, 77, 0.24);
+}
+
+.battle-table .board-row--target .row-score {
+  transform: translateZ(calc(var(--z-score) + 4px));
+}
+
+/* Карты на поле — почти вертикальные миниатюры, стоящие на плашке. */
+.battle-table .row-units {
+  perspective: 760px;
+  perspective-origin: 50% 58%;
+}
+
+.battle-table .unit-card {
+  transform-origin: 50% 100%;
+  transform: rotateX(var(--card-stand)) translateZ(var(--z-card));
+  animation: unit-in-3d 0.24s ease-out both;
+  box-shadow:
+    0 0.12rem 0 #120c08,
+    0 0.24rem 0 #0a0705,
+    0 0.36rem 0 1px rgba(4, 3, 2, 0.72),
+    0 0.58rem 0.8rem rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 240, 190, 0.12);
+}
+
+.battle-table .unit-card--frozen {
+  box-shadow:
+    0 0.12rem 0 #102232,
+    0 0.24rem 0 #08131d,
+    inset 0 0 14px rgba(56, 189, 248, 0.16),
+    0 0.58rem 0.8rem rgba(0, 0, 0, 0.48);
+}
+
+@keyframes unit-in-3d {
+  from {
+    opacity: 0;
+    transform: rotateX(var(--card-stand)) translateY(8px) translateZ(-10px)
+      scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(var(--card-stand)) translateZ(var(--z-card));
+  }
+}
+
+/* Бронзовая вставка между половинами — приподнятый над столом брусок. */
+.battle-table .center-strip {
+  transform: translateZ(var(--z-strip));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.16),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0.24rem 0 #1a110a,
+    0 0.24rem 0 1px rgba(6, 4, 2, 0.9),
+    0 0.62rem 0.95rem rgba(0, 0, 0, 0.48);
+}
+
+/* Рука веером: у каждой карты своя перспектива и наклон, на наведении она выравнивается. */
+.hand-slot {
+  perspective: 900px;
+  perspective-origin: 50% 82%;
+}
+
+.hand-card {
+  transform-origin: 50% 86%;
+  transform: rotateX(8deg);
+  transition:
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    filter 0.18s ease,
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+  box-shadow:
+    0 0.16rem 0 #120d08,
+    0 0.32rem 0 #090604,
+    0 0.9rem 1.5rem rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 184, 0.08);
+}
+
+.hand-slot:hover .hand-card,
+.hand-slot:focus-within .hand-card {
+  transform: rotateX(0deg) translateZ(14px);
+}
+
+.hand-slot[data-selected="true"] .hand-card {
+  transform: rotateX(0deg) translateZ(18px);
+}
+
+.hand-slot[data-selected="true"] .hand-card {
+  box-shadow:
+    0 0 0 2px rgba(252, 211, 77, 0.55),
+    0 0.16rem 0 #1c1409,
+    0 0.32rem 0 #0d0905,
+    0 1rem 1.8rem rgba(0, 0, 0, 0.58),
+    0 0 42px rgba(252, 211, 77, 0.3);
+}
+
+/* Невысокие окна: наклон мягче, чтобы стол помещался без прокрутки. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .battle-wrap {
+    perspective: 1800px;
+  }
+
+  .battle-table {
+    --table-tilt: 7deg;
+    --z-panel: 8px;
+    --z-pile: 8px;
+    --z-strip: 12px;
+    --z-plank: 4px;
+    --z-score: 10px;
+    --z-card: 4px;
+    --card-stand: -7deg;
+  }
+
+  .hand-fan {
+    padding-bottom: 1.1rem;
+  }
+}
+
+/* Узкие экраны: 3D-наклон отключается, чтобы стол и рука читались на телефоне. */
+@media (max-width: 760px) {
+  .battle-wrap {
+    perspective: none;
+  }
+
+  .battle-table {
+    transform: none;
+    box-shadow:
+      0 0 0 1px rgba(10, 6, 3, 0.82),
+      inset 0 0 0 1px rgba(255, 230, 170, 0.07),
+      inset 0 18px 40px rgba(0, 0, 0, 0.3),
+      0 10px 26px rgba(0, 0, 0, 0.5);
+  }
+
+  .battle-table .table-player,
+  .battle-table .pile,
+  .battle-table .board-row .row-score,
+  .battle-table .board-row .row-plank,
+  .battle-table .board-row--target .row-score,
+  .battle-table .center-strip {
+    transform: none;
+  }
+
+  .battle-table .pile-stack {
+    transform: none;
+  }
+
+  .battle-table .row-units {
+    perspective: none;
+  }
+
+  .battle-table .unit-card {
+    transform: none;
+    animation: unit-in 0.22s ease-out both;
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 240, 190, 0.12);
+  }
+
+  .battle-table .unit-card--frozen {
+    box-shadow:
+      inset 0 0 14px rgba(56, 189, 248, 0.16),
+      0 4px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .hand-slot {
+    perspective: none;
+  }
+
+  .hand-card,
+  .hand-slot:hover .hand-card,
+  .hand-slot:focus-within .hand-card,
+  .hand-slot[data-selected="true"] .hand-card {
+    transform: none;
+  }
+}

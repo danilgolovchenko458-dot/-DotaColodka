@@ -22,6 +22,12 @@
 - [Art Nouveau](https://en.wikipedia.org/wiki/Art_Nouveau) — растительный орнамент и «линии удара хлыста»: из них собрана оплётка-филигрань рамок и панелей.
 - [Elder Futhark](https://en.wikipedia.org/wiki/Elder_Futhark) — знаки рун ᛏ, ᚱ, ᛟ как эмблемы рунных карт.
 
+## 3D-перспектива и объём стола
+
+- [MDN: perspective](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective) — перспектива родителя и точка схода, без которых `rotateX` и `translateZ` остаются плоскими; отсюда наклон столешницы и глубина вынесенных панелей.
+- [MDN: transform-style](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-style) — `preserve-3d` держит дочерние слои в одной 3D-сцене, чтобы ряды, медальоны и карты жили на разной глубине.
+- [MDN: translateZ()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translateZ) — вынос медальонов, плашек, стопок и центральной вставки к зрителю; карты на поле стоят почти вертикально контр-наклоном к столу.
+
 ## Живой фон и атмосфера
 
 - [Gwent: The Witcher Card Game — конструктор колоды (референс владельца)](https://www.playgwent.com/) — тёмная антикварная бронза и глубокий сине-зелёный, кожаная фактура старого фона, приглушённый свет и золотая оплётка панелей; фон поддерживает фракцию и не спорит с картами.
