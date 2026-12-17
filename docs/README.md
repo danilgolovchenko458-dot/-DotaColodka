@@ -18,6 +18,7 @@ Next.js (App Router, TypeScript) и Tailwind CSS для интерфейса, Co
 
 Решения живут в [journal.md](journal.md), новые сверху, у каждого постоянное имя. Те, что определяют всё остальное:
 
+- [⚖️ live-wallpaper-gwent-mood](journal.md) — настроение живого фона по референсу Gwent: антикварная бронза, сине-зелёная тень, кожаная зернистость.
 - [⚖️ live-wallpaper-background](journal.md) — анимированный canvas-фон под экранами игры, следующий за выбранной стороной.
 - [⚖️ side-buffs-and-deck-menu](journal.md) — меню партии, баффы сторон и выбор колоды из предложенных карт.
 - [⚖️ weather-runes-banner-and-filigree](journal.md) — погода, руны, знамёна и золотая оплётка карт.

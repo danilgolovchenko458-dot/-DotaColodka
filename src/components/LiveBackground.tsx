@@ -56,97 +56,99 @@ const POINTER_RADIUS = 150;
 const TAU = Math.PI * 2;
 const SMALL_SCREEN = 768;
 
+// Палитры выдержаны в духе старого «Гвинта»: тёмная антикварная бронза,
+// глубокий сине-зелёный в тенях, приглушённый свет и ни одного неонового тона.
 const LIGHT: Palette = {
-  bgTop: [25, 16, 6],
-  bgMid: [12, 8, 4],
-  bgBottom: [4, 3, 2],
-  glowA: [255, 178, 62],
+  bgTop: [27, 20, 10],
+  bgMid: [14, 12, 9],
+  bgBottom: [6, 13, 13],
+  glowA: [255, 190, 88],
   glowAX: 0.5,
-  glowAY: -0.06,
-  glowAR: 0.95,
-  glowAAlpha: 0.3,
-  glowB: [238, 170, 44],
-  glowBX: 0.84,
-  glowBY: 0.74,
-  glowBR: 0.6,
-  glowBAlpha: 0.14,
-  particleA: [255, 220, 132],
-  particleB: [255, 172, 64],
-  particleAlpha: 0.85,
+  glowAY: -0.05,
+  glowAR: 0.92,
+  glowAAlpha: 0.24,
+  glowB: [34, 112, 98],
+  glowBX: 0.82,
+  glowBY: 0.92,
+  glowBR: 0.62,
+  glowBAlpha: 0.12,
+  particleA: [255, 224, 148],
+  particleB: [240, 172, 72],
+  particleAlpha: 0.82,
   particleSpeed: 1,
-  fogColor: [190, 130, 48],
-  fogAlpha: 0.045,
+  fogColor: [184, 134, 58],
+  fogAlpha: 0.05,
   starColor: [255, 236, 190],
-  starAlpha: 0.16,
-  rayColor: [255, 218, 132],
-  rayAlpha: 0.2,
-  waveColor: [255, 186, 72],
-  waveAlpha: 0.13,
+  starAlpha: 0.14,
+  rayColor: [255, 220, 138],
+  rayAlpha: 0.17,
+  waveColor: [246, 188, 88],
+  waveAlpha: 0.11,
   flashColor: [255, 220, 150],
   flashAlpha: 0,
-  vignetteAlpha: 0.5,
+  vignetteAlpha: 0.58,
 };
 
 const DARK: Palette = {
-  bgTop: [11, 5, 19],
-  bgMid: [7, 3, 12],
-  bgBottom: [18, 4, 10],
-  glowA: [128, 52, 214],
+  bgTop: [14, 7, 22],
+  bgMid: [9, 6, 14],
+  bgBottom: [20, 5, 13],
+  glowA: [120, 56, 204],
   glowAX: 0.5,
-  glowAY: 1.04,
+  glowAY: 1.03,
   glowAR: 0.95,
-  glowAAlpha: 0.34,
-  glowB: [190, 24, 66],
+  glowAAlpha: 0.3,
+  glowB: [178, 32, 76],
   glowBX: 0.16,
-  glowBY: 0.18,
+  glowBY: 0.2,
   glowBR: 0.62,
-  glowBAlpha: 0.22,
-  particleA: [206, 166, 255],
-  particleB: [244, 76, 110],
-  particleAlpha: 0.82,
+  glowBAlpha: 0.2,
+  particleA: [200, 166, 250],
+  particleB: [236, 88, 116],
+  particleAlpha: 0.8,
   particleSpeed: 1.25,
-  fogColor: [92, 38, 148],
-  fogAlpha: 0.15,
-  starColor: [228, 210, 255],
-  starAlpha: 0.8,
+  fogColor: [86, 40, 138],
+  fogAlpha: 0.14,
+  starColor: [226, 212, 250],
+  starAlpha: 0.74,
   rayColor: [180, 120, 255],
   rayAlpha: 0,
-  waveColor: [170, 36, 96],
-  waveAlpha: 0.06,
-  flashColor: [196, 128, 255],
-  flashAlpha: 0.42,
-  vignetteAlpha: 0.62,
+  waveColor: [160, 36, 92],
+  waveAlpha: 0.055,
+  flashColor: [190, 128, 250],
+  flashAlpha: 0.36,
+  vignetteAlpha: 0.65,
 };
 
 const NEUTRAL: Palette = {
-  bgTop: [12, 11, 20],
-  bgMid: [8, 8, 14],
-  bgBottom: [5, 5, 10],
-  glowA: [176, 138, 82],
-  glowAX: 0.26,
-  glowAY: 0.08,
-  glowAR: 0.72,
-  glowAAlpha: 0.14,
-  glowB: [104, 86, 148],
-  glowBX: 0.78,
-  glowBY: 0.86,
-  glowBR: 0.72,
-  glowBAlpha: 0.16,
-  particleA: [214, 190, 156],
-  particleB: [158, 142, 198],
-  particleAlpha: 0.55,
+  bgTop: [22, 18, 13],
+  bgMid: [12, 12, 12],
+  bgBottom: [7, 17, 17],
+  glowA: [178, 132, 68],
+  glowAX: 0.5,
+  glowAY: 0.02,
+  glowAR: 0.78,
+  glowAAlpha: 0.12,
+  glowB: [30, 102, 92],
+  glowBX: 0.5,
+  glowBY: 1,
+  glowBR: 0.85,
+  glowBAlpha: 0.17,
+  particleA: [210, 180, 126],
+  particleB: [108, 160, 146],
+  particleAlpha: 0.5,
   particleSpeed: 0.8,
-  fogColor: [104, 96, 132],
-  fogAlpha: 0.075,
-  starColor: [206, 204, 226],
-  starAlpha: 0.42,
+  fogColor: [70, 94, 86],
+  fogAlpha: 0.11,
+  starColor: [214, 204, 182],
+  starAlpha: 0.34,
   rayColor: [220, 190, 140],
   rayAlpha: 0,
-  waveColor: [128, 112, 152],
-  waveAlpha: 0.055,
+  waveColor: [50, 110, 100],
+  waveAlpha: 0.07,
   flashColor: [150, 130, 190],
   flashAlpha: 0,
-  vignetteAlpha: 0.55,
+  vignetteAlpha: 0.62,
 };
 
 const PALETTES: Record<LiveTheme, Palette> = {
@@ -311,6 +313,39 @@ type FlashState = {
   duration: number;
 };
 
+const GRAIN_TILE = 160;
+
+/**
+ * Тайл зернистости под старую кожу: рисуется один раз и повторяется паттерном,
+ * поэтому фактура не стоит покадровых вычислений.
+ */
+let grainTileCache: HTMLCanvasElement | null = null;
+
+function getGrainTile(): HTMLCanvasElement | null {
+  if (grainTileCache) return grainTileCache;
+  const tile = document.createElement("canvas");
+  tile.width = GRAIN_TILE;
+  tile.height = GRAIN_TILE;
+  const tileCtx = tile.getContext("2d");
+  if (!tileCtx) return null;
+  const image = tileCtx.createImageData(GRAIN_TILE, GRAIN_TILE);
+  const rnd = createRandom(424242);
+  for (let i = 0; i < image.data.length; i += 4) {
+    // Светлые и тёмные крупинки с прозрачностью: на тёмном фоне дают
+    // шероховатость старой кожи, не поднимая общую яркость.
+    const bright = rnd() > 0.5;
+    const tone = bright ? 255 : 0;
+    const strength = Math.abs(rnd() - 0.5) * 2;
+    image.data[i] = tone;
+    image.data[i + 1] = tone;
+    image.data[i + 2] = tone;
+    image.data[i + 3] = Math.round(strength * 88);
+  }
+  tileCtx.putImageData(image, 0, 0);
+  grainTileCache = tile;
+  return tile;
+}
+
 export function LiveBackground({
   theme,
   interactive = true,
@@ -337,6 +372,11 @@ export function LiveBackground({
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = motionQuery.matches;
 
+    const grainTile = getGrainTile();
+    const grainPattern = grainTile
+      ? ctx.createPattern(grainTile, "repeat")
+      : null;
+
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -354,6 +394,10 @@ export function LiveBackground({
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (grainPattern && typeof DOMMatrix !== "undefined") {
+        // Держим размер крупинки в CSS-пикселях независимо от плотности экрана.
+        grainPattern.setTransform(new DOMMatrix().scale(1 / dpr));
+      }
     };
 
     const particles = makeParticles();
@@ -388,6 +432,14 @@ export function LiveBackground({
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+    };
+
+    const drawGrain = () => {
+      if (!grainPattern) return;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = grainPattern;
       ctx.fillRect(0, 0, width, height);
     };
 
@@ -699,6 +751,7 @@ export function LiveBackground({
 
     const drawAnimatedFrame = (p: Palette, now: number, dt: number) => {
       drawBackground(p);
+      drawGrain();
       drawAmbient(p, now);
       drawFlash(p, now);
       drawRays(p, now);
@@ -715,6 +768,7 @@ export function LiveBackground({
       activeTheme = targetThemeRef.current;
       transition = null;
       drawBackground(target);
+      drawGrain();
       drawAmbientStatic(target);
       drawVignette(target);
     };
