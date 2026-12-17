@@ -1,4 +1,5 @@
 import { CARDS } from "./cards";
+import { duckBattleMusic } from "./battle-music";
 
 /** Герои, у которых есть реплика при выборе карты (mp3 лежит в public/voice). */
 export const HERO_VOICE_IDS: readonly string[] = CARDS.filter(
@@ -43,6 +44,7 @@ export function stopHeroVoice(): void {
     // некоторые браузеры не дают сбросить время до загрузки метаданных
   }
   current = null;
+  duckBattleMusic(false);
 }
 
 /**
@@ -61,10 +63,14 @@ export function playHeroVoice(defId: string): boolean {
   }
   current = audio;
   const clear = () => {
-    if (current === audio) current = null;
+    if (current === audio) {
+      current = null;
+      duckBattleMusic(false);
+    }
   };
   audio.addEventListener("ended", clear, { once: true });
   const started = audio.play();
+  duckBattleMusic(true);
   if (started && typeof started.catch === "function") {
     started.catch(clear);
   }

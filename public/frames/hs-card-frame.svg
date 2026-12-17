@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
+  <!-- Резная бронзовая рама карты: 9-slice, срез 32 (см. .card-frame в globals.css). -->
+  <defs>
+    <linearGradient id="bronze" x1="8" y1="4" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7e0a8"/>
+      <stop offset="0.16" stop-color="#d2a656"/>
+      <stop offset="0.36" stop-color="#96682e"/>
+      <stop offset="0.54" stop-color="#6b461b"/>
+      <stop offset="0.72" stop-color="#b3843f"/>
+      <stop offset="0.88" stop-color="#d9b166"/>
+      <stop offset="1" stop-color="#8a5e27"/>
+    </linearGradient>
+    <linearGradient id="goldRail" x1="10" y1="8" x2="86" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1c1"/>
+      <stop offset="0.28" stop-color="#e3b96c"/>
+      <stop offset="0.56" stop-color="#9c6e2d"/>
+      <stop offset="0.8" stop-color="#e6be70"/>
+      <stop offset="1" stop-color="#7c5523"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0be"/>
+      <stop offset="0.45" stop-color="#d3a455"/>
+      <stop offset="1" stop-color="#6e481c"/>
+    </linearGradient>
+    <radialGradient id="stud" cx="0.34" cy="0.28" r="0.82">
+      <stop offset="0" stop-color="#fff6d6"/>
+      <stop offset="0.38" stop-color="#e0b66a"/>
+      <stop offset="1" stop-color="#4a2f11"/>
+    </radialGradient>
+    <g id="corner">
+      <!-- Тень под завитками -->
+      <path d="M28 6.2C21.2 7.4 15.6 10.2 12 14.4 9.8 17 9.1 20.2 10.6 22.7 12.2 25.4 16.1 26 18.5 24 20.6 22.2 20.6 18.9 18.4 17.5 16.9 16.4 15 17 14.4 18.7" stroke="#120a04" stroke-width="4.6" stroke-linecap="round" opacity="0.88"/>
+      <path d="M14.4 12C10.2 15.6 7.4 21.2 6.2 28" stroke="#120a04" stroke-width="4.6" stroke-linecap="round" opacity="0.88"/>
+      <path d="M26.4 5.2C28.2 4.5 29.9 5.3 30.5 6.9 31 8.4 30.1 9.8 28.6 10.1" stroke="#120a04" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+      <path d="M5.2 26.4C4.5 28.2 5.3 29.9 6.9 30.5 8.4 31 9.8 30.1 10.1 28.6" stroke="#120a04" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+      <!-- Золотые завитки -->
+      <path d="M28 6.2C21.2 7.4 15.6 10.2 12 14.4 9.8 17 9.1 20.2 10.6 22.7 12.2 25.4 16.1 26 18.5 24 20.6 22.2 20.6 18.9 18.4 17.5 16.9 16.4 15 17 14.4 18.7" stroke="url(#leaf)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M14.4 12C10.2 15.6 7.4 21.2 6.2 28" stroke="url(#leaf)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M26.4 5.2C28.2 4.5 29.9 5.3 30.5 6.9 31 8.4 30.1 9.8 28.6 10.1" stroke="url(#leaf)" stroke-width="1.35" stroke-linecap="round"/>
+      <path d="M5.2 26.4C4.5 28.2 5.3 29.9 6.9 30.5 8.4 31 9.8 30.1 10.1 28.6" stroke="url(#leaf)" stroke-width="1.35" stroke-linecap="round"/>
+      <!-- Блики на завитках -->
+      <path d="M27.2 6.6C21.1 7.8 16.1 10.5 12.8 14.4" stroke="#ffeec0" stroke-width="0.75" stroke-linecap="round" opacity="0.85"/>
+      <path d="M14.4 12.8C10.5 16.1 7.8 21.1 6.6 27.2" stroke="#ffeec0" stroke-width="0.75" stroke-linecap="round" opacity="0.85"/>
+      <!-- Угловая пластина с самоцветом -->
+      <path d="M14.4 6.4 21.6 13.6 14.4 20.8 7.2 13.6Z" fill="#1f1408" stroke="#090502" stroke-width="1.5"/>
+      <path d="M14.4 8 20 13.6 14.4 19.2 8.8 13.6Z" fill="url(#stud)" stroke="#f6da99" stroke-width="0.9"/>
+      <path d="M14.4 8V19.2M8.8 13.6H20" stroke="#7b5423" stroke-width="0.6" opacity="0.75"/>
+      <path d="M14.4 8 20 13.6H14.4Z" fill="#fff3cf" opacity="0.24"/>
+      <!-- Заклёпки -->
+      <circle cx="9.6" cy="9.6" r="3.2" fill="#170f07"/>
+      <circle cx="9.6" cy="9.6" r="2.25" fill="url(#stud)" stroke="#f4d593" stroke-width="0.5"/>
+      <circle cx="23.6" cy="7.3" r="2.15" fill="#170f07"/>
+      <circle cx="23.6" cy="7.3" r="1.4" fill="url(#stud)"/>
+      <circle cx="7.3" cy="23.6" r="2.15" fill="#170f07"/>
+      <circle cx="7.3" cy="23.6" r="1.4" fill="url(#stud)"/>
+      <!-- Малые листья у края -->
+      <path d="M25.4 8.6C26.8 7.9 28.2 8.6 28.7 10" stroke="#ffe9b4" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
+      <path d="M8.6 25.4C7.9 26.8 8.6 28.2 10 28.7" stroke="#ffe9b4" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
+    </g>
+  </defs>
+
+  <!-- Тёмный внешний кант -->
+  <rect x="1.5" y="1.5" width="93" height="93" rx="13" stroke="#070403" stroke-width="3"/>
+  <!-- Выпуклая бронзовая полоса -->
+  <rect x="4.8" y="4.8" width="86.4" height="86.4" rx="10.2" stroke="url(#bronze)" stroke-width="8.6"/>
+  <!-- Верхний блик и нижняя тень полосы -->
+  <rect x="3.9" y="3.9" width="88.2" height="88.2" rx="11" stroke="#ffedbd" stroke-width="1.15" opacity="0.6"/>
+  <rect x="2.9" y="2.9" width="90.2" height="90.2" rx="11.8" stroke="#1a0e05" stroke-width="1.15" opacity="0.85"/>
+  <!-- Тёмная канавка -->
+  <rect x="10.4" y="10.4" width="75.2" height="75.2" rx="6" stroke="#0d0703" stroke-width="2.8"/>
+  <!-- Двойной золотой ободок: выпуклый рельс -->
+  <rect x="12.9" y="12.9" width="70.2" height="70.2" rx="4.8" stroke="url(#goldRail)" stroke-width="2.3"/>
+  <rect x="11.6" y="11.6" width="72.8" height="72.8" rx="5.8" stroke="#fff0bf" stroke-width="0.75" opacity="0.55"/>
+  <!-- Вторая канавка и тонкий внутренний ободок -->
+  <rect x="15.5" y="15.5" width="65" height="65" rx="3.8" stroke="#120b05" stroke-width="1.4"/>
+  <rect x="17.5" y="17.5" width="61" height="61" rx="3" stroke="#e8c57c" stroke-width="1.05" opacity="0.9"/>
+  <!-- Внутренняя тень на содержимое карты -->
+  <rect x="19.2" y="19.2" width="57.6" height="57.6" rx="2.4" stroke="#000000" stroke-width="1.5" opacity="0.5"/>
+
+  <!-- Угловые завитки с заклёпками -->
+  <use href="#corner"/>
+  <use href="#corner" transform="rotate(90 48 48)"/>
+  <use href="#corner" transform="rotate(180 48 48)"/>
+  <use href="#corner" transform="rotate(270 48 48)"/>
+</svg>

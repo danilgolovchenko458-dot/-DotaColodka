@@ -41,13 +41,16 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
+import { startBattleMusic, stopBattleMusic } from "../../game/battle-music";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { useLiveBackgroundTheme } from "../background-theme";
 import { liveThemeForSide } from "../LiveBackground";
+import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
+import { MusicToggle, useMusicPreference } from "./music-toggle";
 
 const AI_DELAY_MS = 800;
 
@@ -131,6 +134,7 @@ export function GameBoard() {
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
+  const [musicEnabled, setMusicEnabled] = useMusicPreference();
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -213,8 +217,14 @@ export function GameBoard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setup, game, rulesOpen, zoom, hoverCard, focusCard, selectedUnit]);
 
-  // Ушли со страницы или закончили партию — реплика замолкает.
-  useEffect(() => () => stopHeroVoice(), []);
+  // Ушли со страницы — реплика и боевая музыка замолкают.
+  useEffect(
+    () => () => {
+      stopHeroVoice();
+      stopBattleMusic();
+    },
+    [],
+  );
   useEffect(() => {
     if (game && game.phase !== "playing") stopHeroVoice();
   }, [game]);
@@ -228,6 +238,8 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    if (musicEnabled) startBattleMusic();
+    else stopBattleMusic();
   };
 
   const rematch = () => {
@@ -243,16 +255,29 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    if (musicEnabled) startBattleMusic();
+    else stopBattleMusic();
   };
 
   const backToMenu = () => {
     stopHeroVoice();
+    stopBattleMusic();
     setGame(null);
     setSelected(null);
     setRulesOpen(false);
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+  };
+
+  const toggleMusic = () => {
+    const next = !musicEnabled;
+    setMusicEnabled(next);
+    if (!next) {
+      stopBattleMusic();
+      return;
+    }
+    if (setup && game) startBattleMusic();
   };
 
   if (!setup || !game) {
@@ -376,6 +401,7 @@ export function GameBoard() {
           Game 1 <span className="game-title-sub">· карточная партия</span>
         </Link>
         <div className="flex items-center gap-2">
+          <MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />
           <button
             type="button"
             className="btn-ghost"
@@ -883,6 +909,7 @@ function BoardUnit({
           {ability.icon}
         </span>
       ) : null}
+      <CardFrame />
     </div>
   );
 }
@@ -990,6 +1017,7 @@ function HandFan({
                   <span className="hc-latin">{def.latin}</span>
                   <span className="hc-text">{rule}</span>
                 </span>
+                <CardFrame />
               </button>
             </div>
           );

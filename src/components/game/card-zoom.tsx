@@ -17,6 +17,7 @@ import {
   cardScope,
 } from "../../game/cards";
 import type { Side } from "../../game/cards";
+import { CardFrame } from "./card-frame";
 
 export type ZoomOrigin = "hand" | "board" | "collection";
 
@@ -212,6 +213,8 @@ export function CardZoom({
 
           <p className="cz-hint">Q или Esc — закрыть</p>
         </div>
+
+        <CardFrame />
       </div>
     </div>
   );
