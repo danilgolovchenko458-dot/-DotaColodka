@@ -1,8 +1,12 @@
-import type { Side } from "./cards";
+import { ROWS, cardById } from "./cards";
+import type { Row, Side } from "./cards";
 import { otherSide, pass, playCard, playerPower } from "./engine";
 import type { GameState } from "./engine";
 
-export type AiAction = { type: "play"; uid: string } | { type: "pass" };
+export type AiAction =
+  { type: "play"; uid: string; row?: Row } | { type: "pass" };
+
+type PlayChoice = { uid: string; row?: Row };
 
 /** Одна карта в руке «стоит» немного больше своей силы: карты — запас на раунды. */
 const CARD_ADVANTAGE = 2.5;
@@ -12,8 +16,8 @@ function evaluate(state: GameState, side: Side): number {
   const me = state.players[side];
   const them = state.players[opponent];
   return (
-    playerPower(me) -
-    playerPower(them) +
+    playerPower(state, side) -
+    playerPower(state, opponent) +
     CARD_ADVANTAGE * (me.hand.length - them.hand.length)
   );
 }
@@ -21,38 +25,47 @@ function evaluate(state: GameState, side: Side): number {
 function bestPlay(
   state: GameState,
   side: Side,
-): { uid: string; next: GameState; score: number } | null {
-  let best: { uid: string; next: GameState; score: number } | null = null;
+): { choice: PlayChoice; next: GameState; score: number } | null {
+  let best: { choice: PlayChoice; next: GameState; score: number } | null =
+    null;
   for (const unit of state.players[side].hand) {
-    const next = playCard(state, side, unit.uid);
-    if (next === state) continue;
-    const score = evaluate(next, side);
-    if (!best || score > best.score) {
-      best = { uid: unit.uid, next, score };
+    const def = cardById(unit.defId);
+    // Знамя кладётся в любой свой ряд — перебираем все три.
+    const targets: (Row | undefined)[] =
+      def.kind === "banner" ? ROWS : [undefined];
+    for (const row of targets) {
+      const next = row
+        ? playCard(state, side, unit.uid, row)
+        : playCard(state, side, unit.uid);
+      if (next === state) continue;
+      const score = evaluate(next, side);
+      if (!best || score > best.score) {
+        best = { choice: { uid: unit.uid, row }, next, score };
+      }
     }
   }
   return best;
 }
 
 /** Жадно подбирает карты, пока своя сила не станет больше чужой. */
-function planToOvertake(state: GameState, side: Side): string[] | null {
+function planToOvertake(state: GameState, side: Side): PlayChoice[] | null {
   const opponent = otherSide(side);
   let sim = state;
-  const plan: string[] = [];
+  const plan: PlayChoice[] = [];
 
   for (let step = 0; step < 20; step++) {
-    const mine = playerPower(sim.players[side]);
-    const theirs = playerPower(sim.players[opponent]);
+    const mine = playerPower(sim, side);
+    const theirs = playerPower(sim, opponent);
     if (mine > theirs) return plan;
     if (sim.phase !== "playing" || sim.turn !== side) break;
     const play = bestPlay(sim, side);
     if (!play) break;
-    plan.push(play.uid);
+    plan.push(play.choice);
     sim = play.next;
   }
 
-  const mine = playerPower(sim.players[side]);
-  const theirs = playerPower(sim.players[opponent]);
+  const mine = playerPower(sim, side);
+  const theirs = playerPower(sim, opponent);
   return plan.length > 0 && mine > theirs ? plan : null;
 }
 
@@ -67,8 +80,8 @@ export function chooseAiAction(state: GameState, side: Side): AiAction | null {
   if (me.passed) return null;
   if (me.hand.length === 0) return { type: "pass" };
 
-  const myPower = playerPower(me);
-  const theirPower = playerPower(opponent);
+  const myPower = playerPower(state, side);
+  const theirPower = playerPower(state, otherSide(side));
   const mustWin = state.round === 3 || opponent.roundWins === 1;
 
   if (opponent.passed) {
@@ -76,8 +89,9 @@ export function chooseAiAction(state: GameState, side: Side): AiAction | null {
     const plan = planToOvertake(state, side);
     if (!plan) return { type: "pass" };
     const budget = mustWin ? Number.POSITIVE_INFINITY : 2;
-    return plan.length <= budget
-      ? { type: "play", uid: plan[0] }
+    const first = plan[0];
+    return plan.length <= budget && first
+      ? { type: "play", uid: first.uid, row: first.row }
       : { type: "pass" };
   }
 
@@ -88,7 +102,7 @@ export function chooseAiAction(state: GameState, side: Side): AiAction | null {
 
   const play = bestPlay(state, side);
   if (!play) return { type: "pass" };
-  return { type: "play", uid: play.uid };
+  return { type: "play", uid: play.choice.uid, row: play.choice.row };
 }
 
 export function applyAiAction(
@@ -97,5 +111,7 @@ export function applyAiAction(
   action: AiAction,
 ): GameState {
   if (action.type === "pass") return pass(state, side);
-  return playCard(state, side, action.uid);
+  return action.row
+    ? playCard(state, side, action.uid, action.row)
+    : playCard(state, side, action.uid);
 }

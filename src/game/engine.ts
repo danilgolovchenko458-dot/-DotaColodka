@@ -2,6 +2,7 @@ import { ROWS, ROW_INFO, SIDE_INFO, SIDES, cardById, deckIds } from "./cards";
 import type { Ability, CardDef, Row, Side } from "./cards";
 
 export const HAND_SIZE = 10;
+export const RUNE_BONUS = 2;
 
 export type Rng = () => number;
 
@@ -9,7 +10,7 @@ export type Unit = {
   uid: string;
   defId: string;
   power: number;
-  row: Row;
+  row: Row | null;
   ability: Ability;
 };
 
@@ -19,6 +20,10 @@ export type PlayerState = {
   hand: Unit[];
   discard: Unit[];
   board: Record<Row, Unit[]>;
+  /** Руны, усиливающие свой ряд до конца раунда. */
+  runes: Record<Row, boolean>;
+  /** Ряды, укрытые знаменем от погоды до конца раунда. */
+  banners: Record<Row, boolean>;
   passed: boolean;
   roundWins: number;
 };
@@ -36,6 +41,8 @@ export type GameState = {
   starter: Side;
   phase: Phase;
   players: Record<Side, PlayerState>;
+  /** Активная погода по рядам: бьёт по ряду обеих сторон. */
+  weather: Record<Row, boolean>;
   roundWinner: Side | "draw" | null;
   winner: Side | "draw" | null;
   nextUid: number;
@@ -55,6 +62,14 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
   return result;
 }
 
+function freshRows(): Record<Row, boolean> {
+  return { melee: false, ranged: false, siege: false };
+}
+
+function freshBoard(): Record<Row, Unit[]> {
+  return { melee: [], ranged: [], siege: [] };
+}
+
 function makeUnit(def: CardDef, uid: number): Unit {
   return {
     uid: `u${uid}`,
@@ -69,8 +84,9 @@ export function unitName(unit: Unit): string {
   return cardById(unit.defId).name;
 }
 
-function freshBoard(): Record<Row, Unit[]> {
-  return { melee: [], ranged: [], siege: [] };
+function rowOf(def: CardDef): Row {
+  if (!def.row) throw new Error(`У карты ${def.id} нет ряда`);
+  return def.row;
 }
 
 function toDiscard(unit: Unit): Unit {
@@ -90,12 +106,43 @@ function drawCards(player: PlayerState, count: number): number {
   return drawn;
 }
 
-export function rowPower(player: PlayerState, row: Row): number {
-  return player.board[row].reduce((sum, unit) => sum + unit.power, 0);
+/** Кладёт карту в ряд; если в ряду горит руна, карта сразу получает её бонус. */
+function placeOnBoard(player: PlayerState, row: Row, unit: Unit): void {
+  unit.row = row;
+  if (player.runes[row]) unit.power += RUNE_BONUS;
+  player.board[row].push(unit);
 }
 
-export function playerPower(player: PlayerState): number {
-  return ROWS.reduce((sum, row) => sum + rowPower(player, row), 0);
+function applyRune(player: PlayerState, row: Row): void {
+  if (player.runes[row]) return;
+  player.runes[row] = true;
+  for (const unit of player.board[row]) unit.power += RUNE_BONUS;
+}
+
+/** Погода действует на ряд, пока он не укрыт знаменем. */
+export function isRowWeathered(
+  state: GameState,
+  side: Side,
+  row: Row,
+): boolean {
+  return state.weather[row] && !state.players[side].banners[row];
+}
+
+/** Видимая сила карты: под погодой — 1, иначе накопленная сила. */
+export function unitPower(state: GameState, side: Side, unit: Unit): number {
+  if (unit.row && isRowWeathered(state, side, unit.row)) return 1;
+  return unit.power;
+}
+
+export function rowPower(state: GameState, side: Side, row: Row): number {
+  return state.players[side].board[row].reduce(
+    (sum, unit) => sum + unitPower(state, side, unit),
+    0,
+  );
+}
+
+export function playerPower(state: GameState, side: Side): number {
+  return ROWS.reduce((sum, row) => sum + rowPower(state, side, row), 0);
 }
 
 export function createGame(rng: Rng = Math.random): GameState {
@@ -111,6 +158,8 @@ export function createGame(rng: Rng = Math.random): GameState {
       hand,
       discard: [],
       board: freshBoard(),
+      runes: freshRows(),
+      banners: freshRows(),
       passed: false,
       roundWins: 0,
     };
@@ -122,6 +171,7 @@ export function createGame(rng: Rng = Math.random): GameState {
     starter: "radiant",
     phase: "playing",
     players: { radiant: makePlayer("radiant"), dire: makePlayer("dire") },
+    weather: freshRows(),
     roundWinner: null,
     winner: null,
     nextUid,
@@ -146,8 +196,22 @@ export function canPlayCard(
   return player.hand.some((unit) => unit.uid === uid);
 }
 
-export function playCard(state: GameState, side: Side, uid: string): GameState {
+/**
+ * Разыгрывает карту из руки. Герой, погода и руна сами знают свой ряд;
+ * знамени нужен targetRow — любой свой ряд.
+ */
+export function playCard(
+  state: GameState,
+  side: Side,
+  uid: string,
+  targetRow?: Row,
+): GameState {
   if (!canPlayCard(state, side, uid)) return state;
+  const pending = state.players[side].hand.find((unit) => unit.uid === uid);
+  if (!pending) return state;
+  const pendingDef = cardById(pending.defId);
+  if (pendingDef.kind === "banner" && !targetRow) return state;
+  if (targetRow && !ROWS.includes(targetRow)) return state;
 
   const next = structuredClone(state);
   const player = next.players[side];
@@ -156,20 +220,66 @@ export function playCard(state: GameState, side: Side, uid: string): GameState {
   const [unit] = player.hand.splice(index, 1);
   if (!unit) return state;
 
-  const name = unitName(unit);
+  const def = cardById(unit.defId);
+  const name = def.name;
   const sideName = SIDE_INFO[side].name;
 
-  if (unit.ability === "spy") {
-    enemy.board[unit.row].push(unit);
-    const drawn = drawCards(player, 2);
-    pushLog(
-      next,
-      `${sideName}: «${name}» уходит шпионить к сопернику, вы берёте ${drawn} карт${drawn === 1 ? "у" : "ы"}.`,
-      side,
-    );
-  } else {
-    player.board[unit.row].push(unit);
-    applyAbility(next, side, unit);
+  switch (def.kind) {
+    case "hero": {
+      const row = unit.row ?? rowOf(def);
+      if (unit.ability === "spy") {
+        placeOnBoard(enemy, row, unit);
+        const drawn = drawCards(player, 2);
+        pushLog(
+          next,
+          `${sideName}: «${name}» уходит шпионить к сопернику, вы берёте ${drawn} карт${drawn === 1 ? "у" : "ы"}.`,
+          side,
+        );
+      } else {
+        placeOnBoard(player, row, unit);
+        applyAbility(next, side, unit);
+      }
+      break;
+    }
+    case "weather": {
+      const row = rowOf(def);
+      next.weather[row] = true;
+      pushLog(
+        next,
+        `${sideName}: «${name}» — погода в ряду «${ROW_INFO[row].name}»: сила карт ряда становится 1.`,
+        side,
+      );
+      player.discard.push(toDiscard(unit));
+      break;
+    }
+    case "clear": {
+      next.weather = freshRows();
+      pushLog(next, `${sideName}: «${name}» — вся погода развеялась.`, side);
+      player.discard.push(toDiscard(unit));
+      break;
+    }
+    case "rune": {
+      const row = rowOf(def);
+      applyRune(player, row);
+      pushLog(
+        next,
+        `${sideName}: «${name}» — карты в ряду «${ROW_INFO[row].name}» получают +${RUNE_BONUS} к силе.`,
+        side,
+      );
+      player.discard.push(toDiscard(unit));
+      break;
+    }
+    case "banner": {
+      const row = targetRow as Row;
+      player.banners[row] = true;
+      pushLog(
+        next,
+        `${sideName}: «${name}» укрывает ряд «${ROW_INFO[row].name}» от погоды.`,
+        side,
+      );
+      player.discard.push(toDiscard(unit));
+      break;
+    }
   }
 
   const opponent = next.players[otherSide(side)];
@@ -185,11 +295,12 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
   const enemy = state.players[otherSide(side)];
   const name = unitName(unit);
   const sideName = SIDE_INFO[side].name;
-  const rowName = ROW_INFO[unit.row].name;
+  const row = unit.row ?? rowOf(cardById(unit.defId));
+  const rowName = ROW_INFO[row].name;
 
   switch (unit.ability) {
     case "morale": {
-      const allies = player.board[unit.row].filter((u) => u.uid !== unit.uid);
+      const allies = player.board[row].filter((u) => u.uid !== unit.uid);
       for (const ally of allies) ally.power += 1;
       pushLog(
         state,
@@ -199,7 +310,7 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       break;
     }
     case "commander": {
-      const allies = player.board[unit.row].filter((u) => u.uid !== unit.uid);
+      const allies = player.board[row].filter((u) => u.uid !== unit.uid);
       for (const ally of allies) ally.power *= 2;
       pushLog(
         state,
@@ -209,7 +320,7 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       break;
     }
     case "volley": {
-      const targets = enemy.board[unit.row];
+      const targets = enemy.board[row];
       if (targets.length === 0) {
         pushLog(
           state,
@@ -220,12 +331,19 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       }
       let target = targets[0];
       for (const candidate of targets) {
-        if (candidate.power > target.power) target = candidate;
+        const visible = unitPower(state, enemy.side, candidate);
+        const bestVisible = unitPower(state, enemy.side, target);
+        if (
+          visible > bestVisible ||
+          (visible === bestVisible && candidate.power > target.power)
+        ) {
+          target = candidate;
+        }
       }
       const targetName = unitName(target);
       target.power -= 2;
       if (target.power <= 0) {
-        enemy.board[unit.row] = targets.filter((u) => u.uid !== target.uid);
+        enemy.board[row] = targets.filter((u) => u.uid !== target.uid);
         enemy.discard.push(toDiscard(target));
         pushLog(
           state,
@@ -235,25 +353,31 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       } else {
         pushLog(
           state,
-          `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) теряет 2 силы, осталось ${target.power}.`,
+          `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) теряет 2 силы, осталось ${unitPower(state, enemy.side, target)}.`,
           side,
         );
       }
       break;
     }
     case "heal": {
-      const fallen = player.discard;
+      const fallen = player.discard.filter(
+        (u) => cardById(u.defId).kind === "hero",
+      );
       if (fallen.length === 0) {
-        pushLog(state, `${sideName}: «${name}» — лекарь, но сброс пуст.`, side);
+        pushLog(
+          state,
+          `${sideName}: «${name}» — лекарь, но в сбросе нет героев.`,
+          side,
+        );
         break;
       }
       let best = fallen[0];
       for (const candidate of fallen) {
         if (candidate.power > best.power) best = candidate;
       }
-      const revived: Unit = { ...best, row: unit.row };
-      player.discard = fallen.filter((u) => u.uid !== best.uid);
-      player.board[unit.row].push(revived);
+      const revived: Unit = { ...best, row };
+      player.discard = player.discard.filter((u) => u.uid !== best.uid);
+      placeOnBoard(player, row, revived);
       pushLog(
         state,
         `${sideName}: «${name}» — лекарь возвращает «${unitName(revived)}» в ряд «${rowName}».`,
@@ -306,8 +430,8 @@ function settle(state: GameState): void {
 }
 
 function finishRound(state: GameState): void {
-  const radiant = playerPower(state.players.radiant);
-  const dire = playerPower(state.players.dire);
+  const radiant = playerPower(state, "radiant");
+  const dire = playerPower(state, "dire");
   const round = state.round;
 
   if (radiant > dire) {
@@ -360,6 +484,7 @@ export function startNextRound(state: GameState): GameState {
   const next = structuredClone(state);
   const previousStarter = next.starter;
   next.round += 1;
+  next.weather = freshRows();
 
   for (const side of SIDES) {
     const player = next.players[side];
@@ -367,6 +492,8 @@ export function startNextRound(state: GameState): GameState {
       player.discard.push(...player.board[row].map(toDiscard));
       player.board[row] = [];
     }
+    player.runes = freshRows();
+    player.banners = freshRows();
     player.passed = false;
     drawCards(player, next.round === 2 ? 2 : 1);
   }

@@ -2,21 +2,33 @@ export type Row = "melee" | "ranged" | "siege";
 export type Ability =
   "none" | "morale" | "volley" | "heal" | "spy" | "commander";
 export type Side = "radiant" | "dire";
+export type SpecialKind = "weather" | "clear" | "rune" | "banner";
+export type CardKind = "hero" | SpecialKind;
 
 export type CardDef = {
   id: string;
   /** Русское имя на карте. */
   name: string;
-  /** Оригинальное имя героя Dota 2. */
+  /** Оригинальное имя героя Dota 2 или английское имя особой карты. */
   latin: string;
   side: Side;
-  row: Row;
+  /** Герой или особая карта: погода, ясная погода, руна, знамя. */
+  kind: CardKind;
+  /** Ряд героя или ряд погоды/руны; null у знамени и ясной погоды. */
+  row: Row | null;
   power: number;
   ability: Ability;
 };
 
 export const ROWS: Row[] = ["melee", "ranged", "siege"];
 export const SIDES: Side[] = ["radiant", "dire"];
+
+export const SPECIAL_KINDS: SpecialKind[] = [
+  "weather",
+  "clear",
+  "rune",
+  "banner",
+];
 
 export const ROW_INFO: Record<Row, { name: string; icon: string }> = {
   melee: { name: "Ближний бой", icon: "⚔" },
@@ -61,6 +73,50 @@ export const ABILITY_INFO: Record<
   },
 };
 
+export const WEATHER_INFO: Record<
+  Row,
+  { name: string; latin: string; icon: string }
+> = {
+  melee: { name: "Трескучий мороз", latin: "Biting Frost", icon: "❄" },
+  ranged: { name: "Кромешный туман", latin: "Impenetrable Fog", icon: "☁" },
+  siege: { name: "Проливной дождь", latin: "Torrential Rain", icon: "🌧" },
+};
+
+export const RUNE_INFO: Record<
+  Row,
+  { name: string; latin: string; icon: string }
+> = {
+  melee: { name: "Руна войны", latin: "Rune of War", icon: "ᛏ" },
+  ranged: { name: "Руна охоты", latin: "Rune of the Hunt", icon: "ᚱ" },
+  siege: { name: "Руна осады", latin: "Rune of Siege", icon: "ᛟ" },
+};
+
+export const SPECIAL_INFO: Record<
+  SpecialKind,
+  { name: string; icon: string; text: string }
+> = {
+  weather: {
+    name: "Погода",
+    icon: "❄",
+    text: "Сила всех карт этого ряда у обеих сторон становится 1",
+  },
+  clear: {
+    name: "Ясная погода",
+    icon: "☀",
+    text: "Снимает всю погоду со всех рядов",
+  },
+  rune: {
+    name: "Руна",
+    icon: "ᛏ",
+    text: "Ваши карты в ряду получают +2 к силе до конца раунда",
+  },
+  banner: {
+    name: "Знамя",
+    icon: "⚑",
+    text: "Укрывает ряд от погоды до конца раунда",
+  },
+};
+
 export const CARDS: CardDef[] = [
   // Свет, ближний бой
   {
@@ -68,6 +124,7 @@ export const CARDS: CardDef[] = [
     name: "Кунка",
     latin: "Kunkka",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "commander",
@@ -77,6 +134,7 @@ export const CARDS: CardDef[] = [
     name: "Дракон-рыцарь",
     latin: "Dragon Knight",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "morale",
@@ -86,6 +144,7 @@ export const CARDS: CardDef[] = [
     name: "Экс",
     latin: "Axe",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "morale",
@@ -95,6 +154,7 @@ export const CARDS: CardDef[] = [
     name: "Джаггернаут",
     latin: "Juggernaut",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "none",
@@ -104,6 +164,7 @@ export const CARDS: CardDef[] = [
     name: "Эршейкер",
     latin: "Earthshaker",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "volley",
@@ -113,6 +174,7 @@ export const CARDS: CardDef[] = [
     name: "Легион Командир",
     latin: "Legion Commander",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "none",
@@ -122,6 +184,7 @@ export const CARDS: CardDef[] = [
     name: "Пивовар",
     latin: "Brewmaster",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "none",
@@ -131,6 +194,7 @@ export const CARDS: CardDef[] = [
     name: "Охотник за головами",
     latin: "Bounty Hunter",
     side: "radiant",
+    kind: "hero",
     row: "melee",
     power: 2,
     ability: "spy",
@@ -141,6 +205,7 @@ export const CARDS: CardDef[] = [
     name: "Кристальная дева",
     latin: "Crystal Maiden",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 3,
     ability: "morale",
@@ -150,6 +215,7 @@ export const CARDS: CardDef[] = [
     name: "Лина",
     latin: "Lina",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 6,
     ability: "volley",
@@ -159,6 +225,7 @@ export const CARDS: CardDef[] = [
     name: "Ветряная лучница",
     latin: "Windranger",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 5,
     ability: "volley",
@@ -168,6 +235,7 @@ export const CARDS: CardDef[] = [
     name: "Дроу",
     latin: "Drow Ranger",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 6,
     ability: "volley",
@@ -177,6 +245,7 @@ export const CARDS: CardDef[] = [
     name: "Снайпер",
     latin: "Sniper",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 4,
     ability: "volley",
@@ -186,6 +255,7 @@ export const CARDS: CardDef[] = [
     name: "Мирана",
     latin: "Mirana",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 7,
     ability: "none",
@@ -195,6 +265,7 @@ export const CARDS: CardDef[] = [
     name: "Зевс",
     latin: "Zeus",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 8,
     ability: "volley",
@@ -204,6 +275,7 @@ export const CARDS: CardDef[] = [
     name: "Даззл",
     latin: "Dazzle",
     side: "radiant",
+    kind: "hero",
     row: "ranged",
     power: 3,
     ability: "heal",
@@ -214,6 +286,7 @@ export const CARDS: CardDef[] = [
     name: "Течис",
     latin: "Techies",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "volley",
@@ -223,6 +296,7 @@ export const CARDS: CardDef[] = [
     name: "Лесоруб",
     latin: "Timbersaw",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 8,
     ability: "none",
@@ -232,6 +306,7 @@ export const CARDS: CardDef[] = [
     name: "Гиррокоптер",
     latin: "Gyrocopter",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "volley",
@@ -241,6 +316,7 @@ export const CARDS: CardDef[] = [
     name: "Тинкер",
     latin: "Tinker",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "morale",
@@ -250,6 +326,7 @@ export const CARDS: CardDef[] = [
     name: "Клокверк",
     latin: "Clockwerk",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "none",
@@ -259,6 +336,7 @@ export const CARDS: CardDef[] = [
     name: "Пророк природы",
     latin: "Nature's Prophet",
     side: "radiant",
+    kind: "hero",
     row: "siege",
     power: 7,
     ability: "none",
@@ -270,6 +348,7 @@ export const CARDS: CardDef[] = [
     name: "Пудж",
     latin: "Pudge",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 8,
     ability: "none",
@@ -279,6 +358,7 @@ export const CARDS: CardDef[] = [
     name: "Король призраков",
     latin: "Wraith King",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "morale",
@@ -288,6 +368,7 @@ export const CARDS: CardDef[] = [
     name: "Хаос Найт",
     latin: "Chaos Knight",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 8,
     ability: "none",
@@ -297,6 +378,7 @@ export const CARDS: CardDef[] = [
     name: "Ночной охотник",
     latin: "Night Stalker",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "none",
@@ -306,6 +388,7 @@ export const CARDS: CardDef[] = [
     name: "Дум",
     latin: "Doom",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 7,
     ability: "none",
@@ -315,6 +398,7 @@ export const CARDS: CardDef[] = [
     name: "Тидахантер",
     latin: "Tidehunter",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "commander",
@@ -324,6 +408,7 @@ export const CARDS: CardDef[] = [
     name: "Кровоискатель",
     latin: "Bloodseeker",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 6,
     ability: "volley",
@@ -333,6 +418,7 @@ export const CARDS: CardDef[] = [
     name: "Нежить",
     latin: "Undying",
     side: "dire",
+    kind: "hero",
     row: "melee",
     power: 5,
     ability: "heal",
@@ -343,6 +429,7 @@ export const CARDS: CardDef[] = [
     name: "Шедоу Фиенд",
     latin: "Shadow Fiend",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 8,
     ability: "volley",
@@ -352,6 +439,7 @@ export const CARDS: CardDef[] = [
     name: "Лич",
     latin: "Lich",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 5,
     ability: "volley",
@@ -361,6 +449,7 @@ export const CARDS: CardDef[] = [
     name: "Некрофос",
     latin: "Necrophos",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 6,
     ability: "none",
@@ -370,6 +459,7 @@ export const CARDS: CardDef[] = [
     name: "Варлок",
     latin: "Warlock",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 5,
     ability: "morale",
@@ -379,6 +469,7 @@ export const CARDS: CardDef[] = [
     name: "Ведьмак-доктор",
     latin: "Witch Doctor",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 4,
     ability: "heal",
@@ -388,6 +479,7 @@ export const CARDS: CardDef[] = [
     name: "Веномансер",
     latin: "Venomancer",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 5,
     ability: "volley",
@@ -397,6 +489,7 @@ export const CARDS: CardDef[] = [
     name: "Бэйн",
     latin: "Bane",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 2,
     ability: "spy",
@@ -406,6 +499,7 @@ export const CARDS: CardDef[] = [
     name: "Пророчица смерти",
     latin: "Death Prophet",
     side: "dire",
+    kind: "hero",
     row: "ranged",
     power: 6,
     ability: "none",
@@ -416,6 +510,7 @@ export const CARDS: CardDef[] = [
     name: "Пугна",
     latin: "Pugna",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 7,
     ability: "volley",
@@ -425,6 +520,7 @@ export const CARDS: CardDef[] = [
     name: "Шаман теней",
     latin: "Shadow Shaman",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "morale",
@@ -434,6 +530,7 @@ export const CARDS: CardDef[] = [
     name: "Повелитель зверей",
     latin: "Beastmaster",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "none",
@@ -443,6 +540,7 @@ export const CARDS: CardDef[] = [
     name: "Ликан",
     latin: "Lycan",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "none",
@@ -452,6 +550,7 @@ export const CARDS: CardDef[] = [
     name: "Бруда",
     latin: "Broodmother",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "none",
@@ -461,9 +560,174 @@ export const CARDS: CardDef[] = [
     name: "Визаж",
     latin: "Visage",
     side: "dire",
+    kind: "hero",
     row: "siege",
     power: 6,
     ability: "volley",
+  },
+
+  // Свет, особые карты: 3 погоды, ясная погода, 3 руны, знамя
+  {
+    id: "radiant-frost",
+    name: "Трескучий мороз",
+    latin: "Biting Frost",
+    side: "radiant",
+    kind: "weather",
+    row: "melee",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-fog",
+    name: "Кромешный туман",
+    latin: "Impenetrable Fog",
+    side: "radiant",
+    kind: "weather",
+    row: "ranged",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-rain",
+    name: "Проливной дождь",
+    latin: "Torrential Rain",
+    side: "radiant",
+    kind: "weather",
+    row: "siege",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-clear",
+    name: "Ясная погода",
+    latin: "Clear Weather",
+    side: "radiant",
+    kind: "clear",
+    row: null,
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-rune-melee",
+    name: "Руна войны",
+    latin: "Rune of War",
+    side: "radiant",
+    kind: "rune",
+    row: "melee",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-rune-ranged",
+    name: "Руна охоты",
+    latin: "Rune of the Hunt",
+    side: "radiant",
+    kind: "rune",
+    row: "ranged",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-rune-siege",
+    name: "Руна осады",
+    latin: "Rune of Siege",
+    side: "radiant",
+    kind: "rune",
+    row: "siege",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "radiant-banner",
+    name: "Знамя Света",
+    latin: "Banner of the Radiant",
+    side: "radiant",
+    kind: "banner",
+    row: null,
+    power: 0,
+    ability: "none",
+  },
+
+  // Тьма, особые карты: 3 погоды, ясная погода, 3 руны, знамя
+  {
+    id: "dire-frost",
+    name: "Трескучий мороз",
+    latin: "Biting Frost",
+    side: "dire",
+    kind: "weather",
+    row: "melee",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-fog",
+    name: "Кромешный туман",
+    latin: "Impenetrable Fog",
+    side: "dire",
+    kind: "weather",
+    row: "ranged",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-rain",
+    name: "Проливной дождь",
+    latin: "Torrential Rain",
+    side: "dire",
+    kind: "weather",
+    row: "siege",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-clear",
+    name: "Ясная погода",
+    latin: "Clear Weather",
+    side: "dire",
+    kind: "clear",
+    row: null,
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-rune-melee",
+    name: "Руна войны",
+    latin: "Rune of War",
+    side: "dire",
+    kind: "rune",
+    row: "melee",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-rune-ranged",
+    name: "Руна охоты",
+    latin: "Rune of the Hunt",
+    side: "dire",
+    kind: "rune",
+    row: "ranged",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-rune-siege",
+    name: "Руна осады",
+    latin: "Rune of Siege",
+    side: "dire",
+    kind: "rune",
+    row: "siege",
+    power: 0,
+    ability: "none",
+  },
+  {
+    id: "dire-banner",
+    name: "Знамя Тьмы",
+    latin: "Banner of the Dire",
+    side: "dire",
+    kind: "banner",
+    row: null,
+    power: 0,
+    ability: "none",
   },
 ];
 
@@ -478,6 +742,30 @@ export function cardById(id: string): CardDef {
 /** Портрет героя Dota 2 для карты: файл лежит в public/heroes. */
 export function cardArt(id: string): string {
   return `/heroes/${id}.png`;
+}
+
+/** Знак карты: способность героя или эмблема особой карты. */
+export function cardIcon(def: CardDef): string {
+  if (def.kind === "hero") return ABILITY_INFO[def.ability].icon;
+  if (def.kind === "weather" && def.row) return WEATHER_INFO[def.row].icon;
+  if (def.kind === "rune" && def.row) return RUNE_INFO[def.row].icon;
+  return SPECIAL_INFO[def.kind].icon;
+}
+
+/** Короткое правило карты для карточки в руке и памятки. */
+export function cardRule(def: CardDef): string {
+  return def.kind === "hero"
+    ? ABILITY_INFO[def.ability].text
+    : SPECIAL_INFO[def.kind].text;
+}
+
+/** Куда ложится карта: ряд героя, ряд погоды/руны или «любой свой ряд» у знамени. */
+export function cardScope(def: CardDef): string {
+  if (def.kind === "banner")
+    return `${SPECIAL_INFO.banner.icon} любой свой ряд`;
+  if (def.kind === "clear") return `${SPECIAL_INFO.clear.icon} все ряды`;
+  if (def.row) return `${ROW_INFO[def.row].icon} ${ROW_INFO[def.row].name}`;
+  return "";
 }
 
 export function deckIds(side: Side): string[] {
