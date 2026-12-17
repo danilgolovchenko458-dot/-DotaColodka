@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LiveBackground, type LiveTheme } from "./LiveBackground";
+import { LiveWallpaper } from "./LiveWallpaper";
+import type { LiveTheme } from "./LiveBackground";
 
 type LiveThemeSetter = (theme: LiveTheme) => void;
 
@@ -26,7 +27,7 @@ export function LiveBackgroundProvider({ children }: { children: ReactNode }) {
 
   return (
     <LiveThemeContext.Provider value={setTheme}>
-      {showsLiveBackground(pathname) ? <LiveBackground theme={theme} /> : null}
+      {showsLiveBackground(pathname) ? <LiveWallpaper theme={theme} /> : null}
       {children}
     </LiveThemeContext.Provider>
   );
