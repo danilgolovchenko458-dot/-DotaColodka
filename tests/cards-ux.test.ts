@@ -110,3 +110,50 @@ describe("плотные текстуры рядов и просмотр кар�
     expect(css).toContain(".card-zoom");
   });
 });
+
+describe("очки силы и игровой шрифт", () => {
+  it("на рядах нет очков силы, общая сила стороны остаётся", () => {
+    const board = readFileSync(
+      join(process.cwd(), "src", "components", "game", "game-board.tsx"),
+      "utf8",
+    );
+    expect(board).not.toContain("row-score");
+    expect(board).not.toContain("rowPower");
+    expect(board).not.toContain("Сила ряда");
+    expect(board).toContain("table-score");
+    expect(board).toContain("Общая сила");
+
+    const css = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(css).not.toContain(".row-score");
+  });
+
+  it("игровые шрифты Russo One и Play лежат локально и подключены без внешней сети", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(css).toContain('font-family: "Russo One";');
+    expect(css).toContain('font-family: "Play";');
+    expect(css).toMatch(/--font-display:\s*"Russo One"/);
+    expect(css).toMatch(/--font-body:\s*"Play"/);
+    expect(css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(css).not.toMatch(/@import\s+url\(/);
+
+    const fontsDir = join(process.cwd(), "public", "fonts");
+    const referenced = [...css.matchAll(/url\("\/fonts\/([^"]+)"\)/g)].map(
+      (match) => match[1],
+    );
+    expect(referenced.length).toBeGreaterThanOrEqual(6);
+    for (const name of referenced) {
+      const file = join(fontsDir, name);
+      expect(existsSync(file), `нет шрифта ${name}`).toBe(true);
+      const bytes = readFileSync(file);
+      expect(bytes.subarray(0, 4).toString("ascii")).toBe("wOF2");
+    }
+    expect(existsSync(join(fontsDir, "OFL-RussoOne.txt"))).toBe(true);
+    expect(existsSync(join(fontsDir, "OFL-Play.txt"))).toBe(true);
+  });
+});

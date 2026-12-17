@@ -37,7 +37,6 @@ import {
   pass,
   playCard,
   playerPower,
-  rowPower,
   startNextRound,
   unitPower,
 } from "../../game/engine";
@@ -592,7 +591,6 @@ function TableHalf({
             .filter(Boolean)
             .join(" ");
           const hasEffects = weatherHere || rune || protectedRow;
-          const rowTotal = rowPower(game, side, row);
           return (
             <div
               key={row}
@@ -601,13 +599,6 @@ function TableHalf({
               data-owner={side}
               data-icon={ROW_INFO[row].icon}
             >
-              <div
-                className="row-score"
-                title={`Сила ряда «${ROW_INFO[row].name}»`}
-                aria-label={`Сила ряда «${ROW_INFO[row].name}»: ${rowTotal}`}
-              >
-                {rowTotal}
-              </div>
               <div className="row-plank">
                 <div className="row-emblem">
                   <span className="row-icon" aria-hidden="true">
