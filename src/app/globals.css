@@ -2756,3 +2756,1773 @@ body {
     min-height: 2.3rem;
   }
 }
+
+/* ---------- Стол партии в духе Gwent ---------- */
+
+.battle-wrap {
+  justify-content: center;
+  min-height: 0;
+  padding: 0 1rem 0.1rem;
+}
+
+.battle-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.55rem 0.6rem 0.6rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(214, 174, 100, 0.42);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(9, 7, 5, 0.34) 0%,
+      rgba(9, 7, 5, 0.12) 22%,
+      rgba(9, 7, 5, 0.1) 76%,
+      rgba(9, 7, 5, 0.38) 100%
+    ),
+    radial-gradient(
+      120% 100% at 50% 50%,
+      transparent 46%,
+      rgba(6, 5, 4, 0.42) 100%
+    ),
+    url("/table/battlefield-map.svg") center / cover no-repeat,
+    #0b0908;
+  box-shadow:
+    0 0 0 1px rgba(10, 6, 3, 0.82),
+    inset 0 0 0 1px rgba(255, 230, 170, 0.07),
+    inset 0 18px 40px rgba(0, 0, 0, 0.3),
+    0 22px 55px rgba(0, 0, 0, 0.55);
+}
+
+.battle-table::before {
+  content: "";
+  position: absolute;
+  inset: 0.28rem;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(246, 207, 122, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.32);
+}
+
+.battle-table > * {
+  position: relative;
+  z-index: 1;
+}
+
+.table-half {
+  --half-glow: rgba(226, 178, 77, 0.08);
+  position: relative;
+  display: grid;
+  grid-template-columns: 13.6rem minmax(0, 1fr) 5.3rem;
+  align-items: stretch;
+  gap: 0.55rem;
+  border-radius: 0.6rem;
+  background: radial-gradient(
+    230px 100% at 0% 50%,
+    var(--half-glow),
+    transparent 74%
+  );
+}
+
+.table-half--dire {
+  --half-glow: rgba(178, 58, 78, 0.16);
+}
+
+.table-half--radiant {
+  --half-glow: rgba(48, 154, 120, 0.15);
+}
+
+.table-rail {
+  min-width: 0;
+}
+
+.table-rail--info {
+  display: flex;
+  align-items: center;
+}
+
+.table-rail--piles {
+  display: flex;
+  align-items: stretch;
+}
+
+.table-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+/* Карточка стороны слева: эмблема, имя, бафф, рука, кристаллы и общая сила. */
+.table-player {
+  --side-glow: rgba(226, 178, 77, 0.12);
+  --side-edge: rgba(226, 178, 77, 0.32);
+  --side-ink: #f2e2bc;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.55rem 0.5rem 0.55rem 0.6rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--side-edge);
+  background:
+    radial-gradient(130% 110% at 0% 0%, var(--side-glow), transparent 62%),
+    linear-gradient(160deg, rgba(40, 29, 19, 0.82), rgba(18, 13, 9, 0.88));
+  backdrop-filter: blur(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.1),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.table-player::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--side-edge),
+    transparent
+  );
+}
+
+.table-player--dire {
+  --side-glow: rgba(190, 64, 82, 0.22);
+  --side-edge: rgba(236, 132, 144, 0.42);
+  --side-ink: #f6c3c9;
+}
+
+.table-player--radiant {
+  --side-glow: rgba(58, 166, 126, 0.2);
+  --side-edge: rgba(132, 222, 180, 0.42);
+  --side-ink: #c7f0d6;
+}
+
+.table-player--active {
+  border-color: rgba(252, 211, 77, 0.68);
+  box-shadow:
+    0 0 0 1px rgba(252, 211, 77, 0.16),
+    0 0 20px rgba(226, 178, 77, 0.16),
+    inset 0 1px 0 rgba(255, 240, 190, 0.12);
+}
+
+.table-player-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.table-player-id {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.table-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 50%;
+  border: 1px solid var(--side-edge);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 240, 200, 0.18),
+    rgba(22, 15, 9, 0.94) 72%
+  );
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--side-ink);
+  text-shadow: 0 0 10px var(--side-glow);
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 11, 6, 0.6),
+    inset 0 0 10px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.table-player-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.table-player .side-name {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.05em;
+  color: var(--side-ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+}
+
+.table-player-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.table-player .side-latin {
+  font-size: 0.54rem;
+  letter-spacing: 0.14em;
+  color: #a89a7e;
+}
+
+.table-player .side-tag {
+  padding: 0.04rem 0.32rem;
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+}
+
+.table-player-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.table-player-tags .side-buff {
+  gap: 0.18rem;
+  padding: 0.06rem 0.34rem;
+  font-size: 0.54rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.table-hand-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.34rem;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 207, 122, 0.38);
+  background: rgba(12, 9, 6, 0.55);
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: #f3e2b8;
+  white-space: nowrap;
+}
+
+.table-player .crystals {
+  margin-top: 0.04rem;
+}
+
+.table-player .crystal {
+  width: 0.68rem;
+  height: 0.68rem;
+}
+
+.table-player .pass-tag {
+  padding: 0.05rem 0.34rem;
+  font-size: 0.52rem;
+}
+
+.table-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 3.7rem;
+  height: 3.7rem;
+  border-radius: 50%;
+  border: 2px solid rgba(238, 201, 129, 0.62);
+  background: radial-gradient(
+    circle at 35% 28%,
+    #7a5c30 0%,
+    #3a2a17 55%,
+    #1c140c 100%
+  );
+  box-shadow:
+    inset 0 0 0 2px rgba(20, 13, 7, 0.75),
+    inset 0 0 12px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(226, 178, 77, 0.14);
+}
+
+.table-score-num {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff3cf;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(246, 207, 122, 0.25);
+}
+
+.table-score-label {
+  margin-top: 0.06rem;
+  font-size: 0.44rem;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #d7c39a;
+}
+
+/* Стопки карт справа: рука, колода и сброс с видимыми числами. */
+.piles {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.pile {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.pile-stack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.6rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(238, 199, 125, 0.52);
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(226, 178, 77, 0.24),
+      transparent 62%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 236, 196, 0.05) 0 3px,
+      transparent 3px 7px
+    ),
+    linear-gradient(160deg, #3a2a1a, #17100a);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.pile-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0.15rem -0.15rem -0.15rem 0.15rem;
+  z-index: -1;
+  border-radius: 0.28rem;
+  border: 1px solid rgba(238, 199, 125, 0.28);
+  background: rgba(24, 16, 10, 0.92);
+}
+
+.pile--radiant .pile-stack {
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(88, 190, 146, 0.36),
+      transparent 62%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 236, 196, 0.05) 0 3px,
+      transparent 3px 7px
+    ),
+    linear-gradient(160deg, #243a30, #101a15);
+}
+
+.pile--dire .pile-stack {
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(196, 76, 92, 0.38),
+      transparent 62%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 236, 196, 0.05) 0 3px,
+      transparent 3px 7px
+    ),
+    linear-gradient(160deg, #3a1c22, #180d10);
+}
+
+.pile--discard .pile-stack {
+  border-color: rgba(238, 199, 125, 0.34);
+  background: linear-gradient(160deg, #2d2218, #140e09);
+}
+
+.pile-sigil {
+  position: relative;
+  z-index: 1;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.9;
+  text-shadow: 0 0 8px currentColor;
+}
+
+.pile--radiant .pile-sigil {
+  color: #a7e8c4;
+}
+
+.pile--dire .pile-sigil {
+  color: #f3b5be;
+}
+
+.pile-face {
+  position: absolute;
+  inset: 0.12rem;
+  width: calc(100% - 0.24rem);
+  height: calc(100% - 0.24rem);
+  border-radius: 0.2rem;
+  object-fit: cover;
+  object-position: 50% 20%;
+  pointer-events: none;
+}
+
+.pile-count {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.22rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.08rem;
+  height: 1.08rem;
+  padding: 0 0.18rem;
+  border-radius: 999px;
+  border: 1px solid rgba(40, 25, 10, 0.8);
+  background: radial-gradient(circle at 35% 30%, #ffe9ad, #d6a144 70%, #a87424);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #1c1307;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.pile-label {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 0.54rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #d8c49a;
+  white-space: nowrap;
+}
+
+.pile--empty {
+  opacity: 0.5;
+}
+
+/* Ряды-плашки: круглый медальон силы, эмблема ряда и карты на доске. */
+.board-row {
+  --row: #f0b34a;
+  --row-soft: rgba(240, 179, 74, 0.16);
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.45rem minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.3rem;
+  min-height: 4.95rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.board-row::before {
+  content: none;
+  display: none;
+}
+
+.board-row--melee {
+  --row: #f0b34a;
+  --row-soft: rgba(240, 179, 74, 0.17);
+}
+
+.board-row--ranged {
+  --row: #4fd1a5;
+  --row-soft: rgba(79, 209, 165, 0.15);
+}
+
+.board-row--siege {
+  --row: #b79cff;
+  --row-soft: rgba(183, 156, 255, 0.16);
+}
+
+.row-score {
+  align-self: center;
+  justify-self: center;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 189, 120, 0.62);
+  background: radial-gradient(
+    circle at 35% 28%,
+    #6f5530 0%,
+    #342615 58%,
+    #190f08 100%
+  );
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 11, 6, 0.7),
+    inset 0 0 10px rgba(0, 0, 0, 0.55),
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    0 0 14px var(--row-soft);
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--row);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.7),
+    0 0 8px var(--row-soft);
+}
+
+.row-plank {
+  display: grid;
+  grid-template-columns: 5.1rem minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.2rem 0.42rem 0.2rem 0.26rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(226, 178, 77, 0.24);
+  background:
+    radial-gradient(130% 160% at 0% 50%, var(--row-soft), transparent 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 200, 0.024) 0 2px,
+      transparent 2px 13px,
+      rgba(0, 0, 0, 0.06) 13px 15px,
+      transparent 15px 25px
+    ),
+    linear-gradient(180deg, rgba(43, 31, 20, 0.56), rgba(19, 13, 8, 0.72));
+  backdrop-filter: blur(1.5px) saturate(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 3px 8px rgba(0, 0, 0, 0.22);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.row-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  min-width: 0;
+  padding-right: 0.24rem;
+  border-right: 1px solid rgba(226, 178, 77, 0.14);
+}
+
+.row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 50%;
+  border: 1px solid var(--row);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 240, 200, 0.15),
+    rgba(18, 12, 7, 0.92) 72%
+  );
+  font-size: 1rem;
+  line-height: 1;
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.3),
+    inset 0 0 8px rgba(0, 0, 0, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    0 0 12px var(--row-soft);
+  filter: none;
+}
+
+.row-name {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: #f3e6c8;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(0, 0, 0, 0.55);
+}
+
+.row-effects {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  flex-wrap: wrap;
+  min-height: 0.95rem;
+  padding-left: 0;
+}
+
+.row-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.16rem;
+  border-radius: 999px;
+  font-size: 0.52rem;
+  line-height: 1;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.row-units {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  min-height: 4.3rem;
+  padding: 0.16rem 0.3rem 0.16rem 0.1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 178, 77, 0.35) transparent;
+  border-radius: 0.35rem;
+}
+
+.row-empty {
+  margin: 0 auto;
+  font-size: 0.6rem;
+  color: rgba(237, 222, 190, 0.26);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.row-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.85rem;
+  border-radius: 0.35rem;
+  border: 1px dashed rgba(252, 211, 77, 0.68);
+  background: linear-gradient(
+    90deg,
+    rgba(252, 211, 77, 0.04),
+    rgba(252, 211, 77, 0.13)
+  );
+  cursor: pointer;
+  color: #fde68a;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: background 0.15s ease;
+}
+
+.row-pick:hover {
+  background: rgba(252, 211, 77, 0.19);
+}
+
+/* Карты на поле — вертикальные мини-карты с портретом, силой и именем. */
+.unit-card {
+  --row: #f59e0b;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  flex: 0 0 auto;
+  width: 3.5rem;
+  height: 4.6rem;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.38rem;
+  border: 1px solid rgba(238, 199, 125, 0.46);
+  background: linear-gradient(180deg, #2a2019, #15100c);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 240, 190, 0.12);
+  animation: unit-in 0.22s ease-out both;
+}
+
+.unit-card--radiant {
+  border-color: rgba(126, 217, 178, 0.62);
+  background: linear-gradient(180deg, #1d2a24, #0e1512);
+}
+
+.unit-card--dire {
+  border-color: rgba(235, 130, 140, 0.6);
+  background: linear-gradient(180deg, #2e181c, #150b0e);
+}
+
+.unit-face {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: #0f1117;
+  object-fit: cover;
+  object-position: 50% 22%;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.unit-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 6, 4, 0.08) 0%,
+    rgba(8, 6, 4, 0) 42%,
+    rgba(8, 6, 4, 0.72) 76%,
+    rgba(8, 6, 4, 0.94) 100%
+  );
+}
+
+.unit-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: block;
+  padding: 0.95rem 0.12rem 0.16rem;
+  min-width: 0;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.unit-name {
+  display: block;
+  max-width: 100%;
+  font-size: 0.48rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fdf3d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.unit-latin {
+  display: none;
+}
+
+.unit-power {
+  position: absolute;
+  top: 0.14rem;
+  left: 0.14rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.42rem;
+  height: 1.42rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 240, 190, 0.65);
+  background: radial-gradient(circle at 35% 30%, #5a4629, #1d150a 72%);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff7e0;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px rgba(8, 6, 4, 0.45);
+}
+
+.unit-card--radiant .unit-power {
+  border-color: rgba(146, 224, 190, 0.72);
+}
+
+.unit-card--dire .unit-power {
+  border-color: rgba(246, 170, 178, 0.72);
+}
+
+.unit-power.unit-power--buffed {
+  color: #bbf7d0;
+  border-color: rgba(134, 239, 172, 0.85);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(74, 222, 128, 0.4);
+}
+
+.unit-power.unit-power--hurt {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.85);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(248, 113, 113, 0.32);
+}
+
+.unit-power.unit-power--frozen {
+  color: #e0f2fe;
+  background: radial-gradient(circle at 35% 30%, #2b5d9c, #0c2340 72%);
+  border-color: rgba(125, 211, 252, 0.88);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(56, 189, 248, 0.45);
+}
+
+.unit-ability {
+  position: absolute;
+  top: 0.14rem;
+  right: 0.14rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.08rem;
+  height: 1.08rem;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(246, 207, 122, 0.48);
+  background: rgba(10, 8, 6, 0.82);
+  font-size: 0.56rem;
+  line-height: 1;
+  color: #fde68a;
+}
+
+.unit-card--frozen {
+  border-color: rgba(125, 211, 252, 0.55);
+  box-shadow:
+    inset 0 0 14px rgba(56, 189, 248, 0.16),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.unit-card--frozen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(96, 165, 250, 0.3),
+    rgba(14, 116, 144, 0.18)
+  );
+}
+
+/* Состояния ряда: погода, знамя, руна и допустимый для хода ряд. */
+.board-row.board-row--weather,
+.board-row.board-row--banner,
+.board-row.board-row--rune,
+.board-row.board-row--target {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.board-row--weather .row-plank {
+  border-color: rgba(125, 211, 252, 0.52);
+  background:
+    radial-gradient(
+      120% 170% at 50% 0%,
+      rgba(125, 211, 252, 0.24),
+      transparent 64%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(220, 244, 255, 0.03) 0 2px,
+      transparent 2px 13px,
+      rgba(0, 0, 0, 0.08) 13px 15px,
+      transparent 15px 25px
+    ),
+    linear-gradient(180deg, rgba(22, 48, 72, 0.82), rgba(10, 24, 39, 0.9));
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.18),
+    0 0 14px rgba(56, 189, 248, 0.12);
+}
+
+.board-row--weather .row-emblem {
+  border-right-color: rgba(125, 211, 252, 0.2);
+}
+
+.board-row--weather .row-icon {
+  border-color: rgba(125, 211, 252, 0.7);
+  filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.65));
+}
+
+.board-row--weather .row-name {
+  color: #d7ecfb;
+}
+
+.board-row--banner .row-plank {
+  border-color: rgba(246, 207, 122, 0.56);
+  box-shadow:
+    inset 0 0 20px rgba(246, 207, 122, 0.12),
+    0 0 14px rgba(226, 178, 77, 0.14);
+}
+
+.board-row--rune .row-plank {
+  border-color: rgba(192, 132, 252, 0.28);
+  box-shadow:
+    inset 0 0 20px rgba(192, 132, 252, 0.16),
+    0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.board-row--target .row-plank,
+.board-row.board-row--target .row-plank {
+  border-color: rgba(252, 211, 77, 0.86);
+  background:
+    radial-gradient(
+      130% 160% at 0% 50%,
+      rgba(252, 211, 77, 0.24),
+      transparent 52%
+    ),
+    linear-gradient(180deg, rgba(88, 64, 32, 0.8), rgba(44, 31, 15, 0.9));
+  box-shadow:
+    inset 0 0 22px rgba(252, 211, 77, 0.12),
+    0 0 22px rgba(252, 211, 77, 0.22);
+}
+
+.board-row--target .row-score {
+  border-color: #ffe08a;
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 11, 6, 0.7),
+    inset 0 0 10px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(252, 211, 77, 0.5);
+}
+
+/* Бронзовая вставка между половинами: раунд, статус, подсказка и «Пас». */
+.center-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0.28rem 0;
+  padding: 0.34rem 0.85rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(226, 178, 77, 0.34);
+  background:
+    radial-gradient(
+      260px 70px at 50% 0%,
+      rgba(226, 178, 77, 0.12),
+      transparent 72%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 190, 0.02) 0 2px,
+      transparent 2px 12px
+    ),
+    linear-gradient(180deg, rgba(64, 47, 26, 0.97), rgba(29, 20, 12, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.14),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.center-strip::after {
+  display: none;
+}
+
+.center-strip::before {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  top: 2px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 230, 170, 0.28) 22%,
+    rgba(255, 230, 170, 0.28) 78%,
+    transparent
+  );
+}
+
+.round-label {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: #d2bd8c;
+}
+
+.round-status {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff4d2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.center-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.center-strip .btn-pass {
+  padding: 0.4rem 1.3rem;
+  font-size: 0.8rem;
+  border-radius: 0.45rem;
+  border-color: rgba(238, 199, 125, 0.62);
+  background: linear-gradient(
+    180deg,
+    rgba(138, 97, 34, 0.72),
+    rgba(54, 35, 12, 0.86)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 184, 0.28),
+    0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* Стол на средних экранах: левая карточка и стопки чуть уже. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .battle-wrap {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  .battle-table {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
+
+  .table-half {
+    grid-template-columns: 11.6rem minmax(0, 1fr) 4.6rem;
+    gap: 0.42rem;
+  }
+
+  .table-player {
+    gap: 0.35rem;
+    padding: 0.42rem 0.4rem 0.42rem 0.48rem;
+  }
+
+  .table-emblem {
+    width: 2.15rem;
+    height: 2.15rem;
+    font-size: 1rem;
+  }
+
+  .table-player .side-name {
+    font-size: 0.92rem;
+  }
+
+  .table-player-tags .side-buff {
+    font-size: 0.5rem;
+  }
+
+  .table-score {
+    width: 3.3rem;
+    height: 3.3rem;
+  }
+
+  .table-score-num {
+    font-size: 1.1rem;
+  }
+
+  .pile-stack {
+    width: 1.85rem;
+    height: 2.25rem;
+  }
+
+  .pile-stack::before {
+    inset: 0.13rem -0.13rem -0.13rem 0.13rem;
+  }
+
+  .pile-label {
+    font-size: 0.49rem;
+  }
+
+  .board-row {
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 0.22rem;
+  }
+
+  .row-score {
+    width: 1.95rem;
+    height: 1.95rem;
+    font-size: 0.84rem;
+  }
+
+  .row-plank {
+    grid-template-columns: 4.1rem minmax(0, 1fr);
+    gap: 0.22rem;
+    padding: 0.16rem 0.32rem 0.16rem 0.2rem;
+  }
+
+  .row-emblem {
+    padding-right: 0.18rem;
+  }
+
+  .row-icon {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.84rem;
+  }
+}
+
+/* Невысокие экраны ноутбуков: компактный стол, чтобы партия помещалась без прокрутки. */
+@media (max-height: 980px) and (min-width: 761px) {
+  .battle-wrap {
+    padding-bottom: 0.1rem;
+  }
+
+  .battle-table {
+    padding: 0.3rem 0.5rem 0.34rem;
+    border-radius: 0.85rem;
+  }
+
+  .table-half {
+    gap: 0.45rem;
+  }
+
+  .table-rows {
+    gap: 0.24rem;
+  }
+
+  .board-row {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0.22rem;
+    min-height: 4.55rem;
+  }
+
+  .row-score {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.86rem;
+  }
+
+  .row-plank {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+    gap: 0.22rem;
+    padding: 0.14rem 0.36rem 0.14rem 0.22rem;
+  }
+
+  .row-emblem {
+    gap: 0.08rem;
+    padding-right: 0.2rem;
+  }
+
+  .row-icon {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 0.84rem;
+  }
+
+  .row-name {
+    font-size: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+
+  .row-effects {
+    min-height: 0.85rem;
+    gap: 0.12rem;
+  }
+
+  .row-badge {
+    min-width: 0.85rem;
+    height: 0.85rem;
+    padding: 0 0.14rem;
+    font-size: 0.48rem;
+  }
+
+  .row-units {
+    min-height: 3.85rem;
+    gap: 0.24rem;
+    padding: 0.12rem 0.26rem 0.12rem 0.06rem;
+  }
+
+  .unit-card {
+    width: 3rem;
+    height: 3.85rem;
+    border-radius: 0.34rem;
+  }
+
+  .unit-power {
+    top: 0.12rem;
+    left: 0.12rem;
+    min-width: 1.3rem;
+    height: 1.3rem;
+    font-size: 0.7rem;
+  }
+
+  .unit-ability {
+    top: 0.12rem;
+    right: 0.12rem;
+    width: 0.98rem;
+    height: 0.98rem;
+    font-size: 0.52rem;
+  }
+
+  .unit-body {
+    padding: 0.82rem 0.1rem 0.13rem;
+  }
+
+  .unit-name {
+    font-size: 0.46rem;
+  }
+
+  .table-player {
+    gap: 0.35rem;
+    padding: 0.42rem 0.4rem 0.42rem 0.48rem;
+  }
+
+  .table-emblem {
+    width: 2.15rem;
+    height: 2.15rem;
+    font-size: 1rem;
+  }
+
+  .table-player-main {
+    gap: 0.24rem;
+  }
+
+  .table-player .side-name {
+    font-size: 0.94rem;
+  }
+
+  .table-player .side-latin {
+    font-size: 0.52rem;
+  }
+
+  .table-player-tags .side-buff {
+    padding: 0.05rem 0.3rem;
+    font-size: 0.52rem;
+  }
+
+  .table-hand-chip {
+    padding: 0.05rem 0.32rem;
+    font-size: 0.55rem;
+  }
+
+  .table-score {
+    width: 3.35rem;
+    height: 3.35rem;
+  }
+
+  .table-score-num {
+    font-size: 1.1rem;
+  }
+
+  .table-player .crystal {
+    width: 0.64rem;
+    height: 0.64rem;
+  }
+
+  .piles {
+    gap: 0.24rem;
+  }
+
+  .pile {
+    gap: 0.28rem;
+  }
+
+  .pile-stack {
+    width: 1.95rem;
+    height: 2.35rem;
+  }
+
+  .pile-stack::before {
+    inset: 0.14rem -0.14rem -0.14rem 0.14rem;
+  }
+
+  .pile-count {
+    right: -0.18rem;
+    bottom: -0.18rem;
+    min-width: 0.98rem;
+    height: 0.98rem;
+    font-size: 0.62rem;
+  }
+
+  .pile-label {
+    font-size: 0.5rem;
+  }
+
+  .center-strip {
+    gap: 0.75rem;
+    margin: 0.22rem 0;
+    padding: 0.2rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+
+  .round-label {
+    font-size: 0.57rem;
+  }
+
+  .round-status {
+    font-size: 0.82rem;
+  }
+
+  .center-hint {
+    font-size: 0.72rem;
+  }
+
+  .center-strip .btn-pass {
+    padding: 0.32rem 1.1rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* Ноутбуки повыше: тот же компактный стол, но ряды и карты крупнее. */
+@media (min-height: 860px) and (max-height: 980px) and (min-width: 761px) {
+  .board-row {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: 0.26rem;
+    min-height: 5.45rem;
+  }
+
+  .row-score {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 0.92rem;
+  }
+
+  .row-plank {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.26rem;
+    padding: 0.18rem 0.4rem 0.18rem 0.28rem;
+  }
+
+  .row-emblem {
+    gap: 0.12rem;
+  }
+
+  .row-icon {
+    width: 1.92rem;
+    height: 1.92rem;
+    font-size: 0.9rem;
+  }
+
+  .row-name {
+    font-size: 0.54rem;
+  }
+
+  .row-effects {
+    min-height: 0.9rem;
+  }
+
+  .row-units {
+    min-height: 4.55rem;
+    gap: 0.28rem;
+    padding: 0.16rem 0.3rem 0.16rem 0.08rem;
+  }
+
+  .unit-card {
+    width: 3.45rem;
+    height: 4.7rem;
+    border-radius: 0.38rem;
+  }
+
+  .unit-power {
+    top: 0.14rem;
+    left: 0.14rem;
+    min-width: 1.42rem;
+    height: 1.42rem;
+    font-size: 0.76rem;
+  }
+
+  .unit-ability {
+    top: 0.14rem;
+    right: 0.14rem;
+    width: 1.06rem;
+    height: 1.06rem;
+    font-size: 0.56rem;
+  }
+
+  .unit-body {
+    padding: 0.98rem 0.12rem 0.16rem;
+  }
+
+  .unit-name {
+    font-size: 0.48rem;
+  }
+}
+
+/* Совсем низкие окна: ещё компактнее и чуть меньше отступ руки. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .battle-table {
+    padding: 0.26rem 0.5rem 0.28rem;
+  }
+
+  .table-rows {
+    gap: 0.2rem;
+  }
+
+  .board-row {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.2rem;
+    min-height: 4.05rem;
+  }
+
+  .row-score {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 0.78rem;
+  }
+
+  .row-plank {
+    grid-template-columns: 3.85rem minmax(0, 1fr);
+    gap: 0.2rem;
+    padding: 0.1rem 0.3rem 0.1rem 0.18rem;
+  }
+
+  .row-emblem {
+    gap: 0.04rem;
+    padding-right: 0.16rem;
+  }
+
+  .row-icon {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.74rem;
+  }
+
+  .row-name {
+    font-size: 0.45rem;
+    letter-spacing: 0.03em;
+  }
+
+  .row-effects {
+    min-height: 0.76rem;
+    gap: 0.1rem;
+  }
+
+  .row-badge {
+    min-width: 0.76rem;
+    height: 0.76rem;
+    padding: 0 0.1rem;
+    font-size: 0.44rem;
+  }
+
+  .row-units {
+    min-height: 3.45rem;
+    gap: 0.2rem;
+    padding: 0.1rem 0.22rem 0.1rem 0.04rem;
+  }
+
+  .unit-card {
+    width: 2.65rem;
+    height: 3.35rem;
+    border-radius: 0.3rem;
+  }
+
+  .unit-power {
+    top: 0.1rem;
+    left: 0.1rem;
+    min-width: 1.18rem;
+    height: 1.18rem;
+    font-size: 0.64rem;
+  }
+
+  .unit-ability {
+    top: 0.1rem;
+    right: 0.1rem;
+    width: 0.9rem;
+    height: 0.9rem;
+    font-size: 0.48rem;
+  }
+
+  .unit-body {
+    padding: 0.72rem 0.08rem 0.1rem;
+  }
+
+  .unit-name {
+    font-size: 0.42rem;
+  }
+
+  .center-strip {
+    margin: 0.18rem 0;
+    padding: 0.16rem 0.7rem;
+  }
+
+  .hand-fan {
+    padding-top: 0.95rem;
+    padding-bottom: 1rem;
+  }
+}
+
+/* Узкие экраны: половина стола — компактная шапка и ряды под ней. */
+@media (max-width: 760px) {
+  .battle-wrap {
+    justify-content: flex-start;
+    padding: 0.35rem 0.45rem 0.1rem;
+  }
+
+  .battle-table {
+    padding: 0.4rem 0.4rem 0.45rem;
+    border-radius: 0.75rem;
+  }
+
+  .battle-table::before {
+    inset: 0.2rem;
+    border-radius: 0.58rem;
+  }
+
+  .table-half {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "info piles"
+      "rows rows";
+    gap: 0.4rem;
+    background: none;
+  }
+
+  .table-rail--info {
+    grid-area: info;
+  }
+
+  .table-rail--piles {
+    grid-area: piles;
+    align-items: center;
+  }
+
+  .table-rows {
+    grid-area: rows;
+    gap: 0.28rem;
+  }
+
+  .table-player {
+    gap: 0.3rem;
+    padding: 0.38rem 0.42rem;
+  }
+
+  .table-emblem {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.95rem;
+  }
+
+  .table-player .side-name {
+    font-size: 0.9rem;
+  }
+
+  .table-player .side-latin {
+    display: none;
+  }
+
+  .table-player-tags .side-buff {
+    padding: 0.05rem 0.28rem;
+    font-size: 0.48rem;
+  }
+
+  .table-hand-chip {
+    padding: 0.05rem 0.28rem;
+    font-size: 0.5rem;
+  }
+
+  .table-score {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  .table-score-num {
+    font-size: 1rem;
+  }
+
+  .table-score-label {
+    font-size: 0.4rem;
+  }
+
+  .piles {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.42rem;
+    width: auto;
+  }
+
+  .pile {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.14rem;
+    width: auto;
+  }
+
+  .pile-stack {
+    width: 1.9rem;
+    height: 2.35rem;
+  }
+
+  .pile-stack::before {
+    inset: 0.12rem -0.12rem -0.12rem 0.12rem;
+  }
+
+  .pile-count {
+    right: -0.24rem;
+    bottom: -0.24rem;
+    min-width: 0.95rem;
+    height: 0.95rem;
+    padding: 0 0.14rem;
+    font-size: 0.6rem;
+  }
+
+  .pile-label {
+    font-size: 0.44rem;
+    letter-spacing: 0.04em;
+  }
+
+  .board-row {
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+    gap: 0.22rem;
+    min-height: 4.25rem;
+  }
+
+  .row-score {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-width: 1.5px;
+    font-size: 0.78rem;
+  }
+
+  .row-plank {
+    grid-template-columns: 3.7rem minmax(0, 1fr);
+    gap: 0.2rem;
+    padding: 0.16rem 0.28rem 0.16rem 0.2rem;
+  }
+
+  .row-emblem {
+    gap: 0.08rem;
+    padding-right: 0.16rem;
+  }
+
+  .row-icon {
+    display: inline-flex;
+    width: 1.65rem;
+    height: 1.65rem;
+    font-size: 0.78rem;
+  }
+
+  .row-name {
+    font-size: 0.46rem;
+    letter-spacing: 0.03em;
+  }
+
+  .row-effects {
+    min-height: 0.8rem;
+    gap: 0.1rem;
+  }
+
+  .row-badge {
+    min-width: 0.8rem;
+    height: 0.8rem;
+    padding: 0 0.12rem;
+    font-size: 0.44rem;
+  }
+
+  .row-units {
+    min-height: 3.9rem;
+    gap: 0.22rem;
+    padding: 0.14rem 0.2rem 0.14rem 0.06rem;
+  }
+
+  .unit-card {
+    width: 2.95rem;
+    height: 3.85rem;
+    max-width: none;
+  }
+
+  .unit-power {
+    top: 0.12rem;
+    left: 0.12rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.68rem;
+  }
+
+  .unit-ability {
+    top: 0.12rem;
+    right: 0.12rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    font-size: 0.5rem;
+  }
+
+  .unit-body {
+    padding: 0.8rem 0.1rem 0.12rem;
+  }
+
+  .unit-name {
+    font-size: 0.44rem;
+  }
+
+  .center-strip {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    margin: 0.3rem 0;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.55rem;
+  }
+
+  .round-label {
+    font-size: 0.55rem;
+  }
+
+  .round-status {
+    font-size: 0.8rem;
+  }
+
+  .center-hint {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 0.68rem;
+    text-align: left;
+    -webkit-line-clamp: 1;
+  }
+
+  .center-strip .btn-pass {
+    padding: 0.32rem 0.95rem;
+    font-size: 0.74rem;
+  }
+}

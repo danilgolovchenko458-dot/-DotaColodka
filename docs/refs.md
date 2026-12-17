@@ -25,6 +25,7 @@
 ## Живой фон и атмосфера
 
 - [Gwent: The Witcher Card Game — конструктор колоды (референс владельца)](https://www.playgwent.com/) — тёмная антикварная бронза и глубокий сине-зелёный, кожаная фактура старого фона, приглушённый свет и золотая оплётка панелей; фон поддерживает фракцию и не спорит с картами.
+- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — стол из тёмного дерева и бронзы: половины соперника и игрока, ряды-плашки с круглыми эмблемами и медальонами силы ряда, карточки сторон с общей силой в медальоне, стопки колоды и сброса с числом карт справа, рука веером внизу.
 - [Codrops: Creative CSS & Canvas experiments](https://tympanus.net/codrops/) — каталог приёмов с canvas-частицами, туманом и интерактивом на `requestAnimationFrame`.
 - [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-контекст, `requestAnimationFrame`, `devicePixelRatio` и очистка слушателей.
 - [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза анимации, когда вкладка скрыта.
