@@ -1,8 +1,18 @@
-import { ROWS, ROW_INFO, SIDE_INFO, SIDES, cardById, deckIds } from "./cards";
+import {
+  ROWS,
+  ROW_INFO,
+  SIDE_INFO,
+  SIDES,
+  cardById,
+  deckProblem,
+  defaultDeckIds,
+} from "./cards";
 import type { Ability, CardDef, Row, Side } from "./cards";
 
 export const HAND_SIZE = 10;
 export const RUNE_BONUS = 2;
+export const DAWN_BONUS = 1;
+export const HARVEST_BONUS = 1;
 
 export type Rng = () => number;
 
@@ -24,8 +34,16 @@ export type PlayerState = {
   runes: Record<Row, boolean>;
   /** Ряды, укрытые знаменем от погоды до конца раунда. */
   banners: Record<Row, boolean>;
+  /** Благословение зари (Свет) ещё не израсходовано в этом раунде. */
+  dawnReady: boolean;
   passed: boolean;
   roundWins: number;
+};
+
+/** Настройки матча из меню: сторона игрока и собранная им колода. */
+export type GameSetup = {
+  playerSide?: Side;
+  playerDeck?: string[];
 };
 
 export type Phase = "playing" | "roundEnd" | "gameOver";
@@ -145,10 +163,26 @@ export function playerPower(state: GameState, side: Side): number {
   return ROWS.reduce((sum, row) => sum + rowPower(state, side, row), 0);
 }
 
-export function createGame(rng: Rng = Math.random): GameState {
+export function createGame(
+  rng: Rng = Math.random,
+  setup: GameSetup = {},
+): GameState {
+  const playerSide = setup.playerSide ?? "radiant";
+  const enemySide = otherSide(playerSide);
+  const decks: Record<Side, string[]> = {
+    radiant: defaultDeckIds("radiant"),
+    dire: defaultDeckIds("dire"),
+  };
+  if (setup.playerDeck) {
+    const problem = deckProblem(playerSide, setup.playerDeck);
+    if (problem) throw new Error(problem);
+    decks[playerSide] = [...setup.playerDeck];
+  }
+  decks[enemySide] = defaultDeckIds(enemySide);
+
   let nextUid = 1;
   const makePlayer = (side: Side): PlayerState => {
-    const cards = shuffle(deckIds(side), rng).map((id) =>
+    const cards = shuffle(decks[side], rng).map((id) =>
       makeUnit(cardById(id), nextUid++),
     );
     const hand = cards.splice(0, HAND_SIZE);
@@ -160,6 +194,7 @@ export function createGame(rng: Rng = Math.random): GameState {
       board: freshBoard(),
       runes: freshRows(),
       banners: freshRows(),
+      dawnReady: true,
       passed: false,
       roundWins: 0,
     };
@@ -236,6 +271,15 @@ export function playCard(
           side,
         );
       } else {
+        if (side === "radiant" && player.dawnReady) {
+          player.dawnReady = false;
+          unit.power += DAWN_BONUS;
+          pushLog(
+            next,
+            `${sideName}: «${name}» получает благословение зари: +${DAWN_BONUS} к силе.`,
+            side,
+          );
+        }
         placeOnBoard(player, row, unit);
         applyAbility(next, side, unit);
       }
@@ -350,6 +394,14 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
           `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) уничтожен.`,
           side,
         );
+        if (side === "dire") {
+          unit.power += HARVEST_BONUS;
+          pushLog(
+            state,
+            `${sideName}: «${name}» — тёмная жатва, +${HARVEST_BONUS} к силе.`,
+            side,
+          );
+        }
       } else {
         pushLog(
           state,
@@ -494,6 +546,7 @@ export function startNextRound(state: GameState): GameState {
     }
     player.runes = freshRows();
     player.banners = freshRows();
+    player.dawnReady = true;
     player.passed = false;
     drawCards(player, next.round === 2 ? 2 : 1);
   }

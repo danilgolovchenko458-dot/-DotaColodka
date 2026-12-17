@@ -1,10 +1,23 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CARDS, cardArt, cardById, deckIds } from "../src/game/cards";
+import {
+  CARDS,
+  DECK_HERO_COUNT,
+  DECK_SIZE,
+  DECK_SPECIAL_COUNT,
+  SIDE_BUFF_INFO,
+  cardArt,
+  cardById,
+  deckProblem,
+  defaultDeckIds,
+  poolIds,
+} from "../src/game/cards";
 import type { Row, Side } from "../src/game/cards";
 import { applyAiAction, chooseAiAction } from "../src/game/ai";
 import {
+  DAWN_BONUS,
+  HARVEST_BONUS,
   RUNE_BONUS,
   canPlayCard,
   createGame,
@@ -43,55 +56,42 @@ function giveCard(state: GameState, side: Side, defId: string): Unit {
   return inHand;
 }
 
-/** Берёт из руки карту-героя и кладёт её на поле в указанный ряд с нужной силой. */
+let testUid = 0;
+
+/** Кладёт на поле тестового героя нужной стороны, не трогая руку и колоду. */
 function placeUnit(
   state: GameState,
   side: Side,
   row: Row,
   power: number,
 ): Unit {
-  const player = state.players[side];
-  const hero = [...player.hand]
-    .reverse()
-    .find((u) => cardById(u.defId).kind === "hero");
-  if (!hero) {
-    const deckIndex = player.deck.findIndex(
-      (u) => cardById(u.defId).kind === "hero",
-    );
-    if (deckIndex < 0) throw new Error("В колоде нет героев");
-    const [fromDeck] = player.deck.splice(deckIndex, 1);
-    if (!fromDeck) throw new Error("В колоде нет героев");
-    fromDeck.row = row;
-    fromDeck.power = power;
-    player.board[row].push(fromDeck);
-    return fromDeck;
-  }
-  const index = player.hand.findIndex((u) => u.uid === hero.uid);
-  const [unit] = player.hand.splice(index, 1);
-  if (!unit) throw new Error("В руке нет героя");
-  unit.row = row;
-  unit.power = power;
-  player.board[row].push(unit);
+  const heroes = CARDS.filter(
+    (card) => card.side === side && card.kind === "hero",
+  );
+  testUid += 1;
+  const def = heroes[testUid % heroes.length];
+  if (!def) throw new Error("Нет героев для теста");
+  const unit: Unit = {
+    uid: `test-${testUid}`,
+    defId: def.id,
+    power,
+    row,
+    ability: def.ability,
+  };
+  state.players[side].board[row].push(unit);
   return unit;
 }
 
-describe("колода и старт партии", () => {
-  it("у каждой стороны 30 карт: 22 героя и 8 особых, 10 в руке, 20 в колоде", () => {
+describe("коллекция, колода и старт партии", () => {
+  it("коллекция стороны — 30 карт, а на матч идёт колода из 22: 16 героев и 6 особых", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     expect(heroes).toHaveLength(44);
     expect(CARDS).toHaveLength(60);
     expect(new Set(CARDS.map((c) => c.id)).size).toBe(60);
-    expect(deckIds("radiant")).toHaveLength(30);
-    expect(deckIds("dire")).toHaveLength(30);
 
-    const game = createGame(seededRng(1));
     for (const side of ["radiant", "dire"] as Side[]) {
-      const player = game.players[side];
-      expect(player.hand).toHaveLength(10);
-      expect(player.deck).toHaveLength(20);
-      const all = [...player.hand, ...player.deck];
-      expect(new Set(all.map((u) => u.uid)).size).toBe(30);
-
+      const pool = poolIds(side).map(cardById);
+      expect(pool).toHaveLength(30);
       const rowCounts = { melee: 0, ranged: 0, siege: 0 };
       const kindCounts = {
         hero: 0,
@@ -102,8 +102,7 @@ describe("колода и старт партии", () => {
       };
       const weatherRows: Row[] = [];
       const runeRows: Row[] = [];
-      for (const unit of all) {
-        const def = cardById(unit.defId);
+      for (const def of pool) {
         kindCounts[def.kind] += 1;
         if (def.kind === "hero" && def.row) rowCounts[def.row] += 1;
         if (def.kind === "weather" && def.row) weatherRows.push(def.row);
@@ -119,6 +118,47 @@ describe("колода и старт партии", () => {
       });
       expect([...weatherRows].sort()).toEqual(["melee", "ranged", "siege"]);
       expect([...runeRows].sort()).toEqual(["melee", "ranged", "siege"]);
+
+      const deck = defaultDeckIds(side);
+      expect(deck).toHaveLength(DECK_SIZE);
+      expect(DECK_SIZE).toBe(22);
+      expect(new Set(deck).size).toBe(DECK_SIZE);
+      expect(deckProblem(side, deck)).toBeNull();
+      const deckDefs = deck.map(cardById);
+      const deckHeroes = deckDefs.filter((def) => def.kind === "hero");
+      expect(deckHeroes).toHaveLength(DECK_HERO_COUNT);
+      expect(deckDefs.length - deckHeroes.length).toBe(DECK_SPECIAL_COUNT);
+      expect(deckDefs.every((def) => def.side === side)).toBe(true);
+      const deckRows = { melee: 0, ranged: 0, siege: 0 };
+      for (const def of deckHeroes) {
+        if (def.row) deckRows[def.row] += 1;
+      }
+      expect(deckRows).toEqual({ melee: 6, ranged: 6, siege: 4 });
+      const specialKinds = deckDefs
+        .filter((def) => def.kind !== "hero")
+        .map((def) => def.kind)
+        .sort();
+      expect(specialKinds).toEqual([
+        "banner",
+        "clear",
+        "rune",
+        "weather",
+        "weather",
+        "weather",
+      ]);
+    }
+
+    const game = createGame(seededRng(1));
+    for (const side of ["radiant", "dire"] as Side[]) {
+      const player = game.players[side];
+      expect(player.hand).toHaveLength(10);
+      expect(player.deck).toHaveLength(12);
+      const all = [...player.hand, ...player.deck];
+      expect(new Set(all.map((u) => u.uid)).size).toBe(22);
+      expect(all.map((u) => u.defId).sort()).toEqual(
+        [...defaultDeckIds(side)].sort(),
+      );
+      expect(player.dawnReady).toBe(true);
     }
     expect(game.round).toBe(1);
     expect(game.turn).toBe("radiant");
@@ -126,6 +166,62 @@ describe("колода и старт партии", () => {
     expect(game.players.radiant.roundWins).toBe(0);
     expect(game.players.dire.roundWins).toBe(0);
     expect(game.weather).toEqual({ melee: false, ranged: false, siege: false });
+  });
+
+  it("колода игрока из меню попадает в матч, бот берёт набор по умолчанию", () => {
+    const direDeck = defaultDeckIds("dire").map((id) =>
+      id === "doom"
+        ? "lycan"
+        : id === "dire-rune-melee"
+          ? "dire-rune-siege"
+          : id,
+    );
+    expect(deckProblem("dire", direDeck)).toBeNull();
+    const game = createGame(seededRng(50), {
+      playerSide: "dire",
+      playerDeck: direDeck,
+    });
+    expect(game.starter).toBe("radiant");
+    expect(game.turn).toBe("radiant");
+    const direCards = [...game.players.dire.hand, ...game.players.dire.deck]
+      .map((u) => u.defId)
+      .sort();
+    expect(direCards).toEqual([...direDeck].sort());
+    const radiantCards = [
+      ...game.players.radiant.hand,
+      ...game.players.radiant.deck,
+    ]
+      .map((u) => u.defId)
+      .sort();
+    expect(radiantCards).toEqual([...defaultDeckIds("radiant")].sort());
+  });
+
+  it("deckProblem отклоняет неполную, чужую, повторную и неизвестную карту", () => {
+    const deck = defaultDeckIds("radiant");
+    const noHero = deck.filter((id) => id !== "juggernaut");
+    expect(deckProblem("radiant", noHero)).toContain("16 героев");
+    const noSpecial = deck.filter((id) => id !== "radiant-frost");
+    expect(deckProblem("radiant", noSpecial)).toContain("6 особых");
+    const spareHero = poolIds("radiant").find(
+      (id) =>
+        cardById(id).kind === "hero" &&
+        cardById(id).row === "melee" &&
+        !deck.includes(id),
+    );
+    expect(spareHero).toBeDefined();
+    expect(deckProblem("radiant", [...noHero, spareHero!])).toBeNull();
+    expect(
+      deckProblem("radiant", [...deck.slice(0, 21), "juggernaut"]),
+    ).toContain("дважды");
+    expect(deckProblem("radiant", [...noHero, "pudge"])).toContain(
+      "не из коллекции",
+    );
+    expect(deckProblem("radiant", [...deck.slice(0, 21), "nope"])).toContain(
+      "Неизвестная",
+    );
+    expect(() =>
+      createGame(seededRng(51), { playerSide: "radiant", playerDeck: noHero }),
+    ).toThrow();
   });
 });
 
@@ -146,15 +242,16 @@ describe("портреты героев", () => {
 });
 
 describe("ходы и способности", () => {
-  it("карта ложится в свой ряд, ход переходит сопернику", () => {
+  it("карта ложится в свой ряд, первый герой Света получает благословение, ход переходит сопернику", () => {
     const game = createGame(seededRng(3));
     const jug = giveCard(game, "radiant", "juggernaut");
     const afterPlay = playCard(game, "radiant", jug.uid);
 
     expect(afterPlay.players.radiant.board.melee).toHaveLength(1);
     expect(afterPlay.players.radiant.board.melee[0].defId).toBe("juggernaut");
-    expect(rowPower(afterPlay, "radiant", "melee")).toBe(7);
-    expect(playerPower(afterPlay, "radiant")).toBe(7);
+    expect(rowPower(afterPlay, "radiant", "melee")).toBe(7 + DAWN_BONUS);
+    expect(playerPower(afterPlay, "radiant")).toBe(7 + DAWN_BONUS);
+    expect(afterPlay.players.radiant.dawnReady).toBe(false);
     expect(afterPlay.turn).toBe("dire");
     expect(canPlayCard(afterPlay, "radiant", jug.uid)).toBe(false);
 
@@ -184,9 +281,10 @@ describe("ходы и способности", () => {
     const next = playCard(game, "radiant", cm.uid);
 
     const ranged = next.players.radiant.board.ranged;
-    expect(ranged.map((u) => u.power)).toEqual([6, 3]);
+    // Кристальная дева — первый герой Света: 3 + 1 от благословения зари.
+    expect(ranged.map((u) => u.power)).toEqual([6, 3 + DAWN_BONUS]);
     expect(rowPower(next, "radiant", "melee")).toBe(4);
-    expect(rowPower(next, "radiant", "ranged")).toBe(9);
+    expect(rowPower(next, "radiant", "ranged")).toBe(5 + 4 + 1);
   });
 
   it("полководец удваивает силу остальных своих карт в ряду", () => {
@@ -197,7 +295,8 @@ describe("ходы и способности", () => {
     const next = playCard(game, "radiant", kunkka.uid);
 
     const powers = next.players.radiant.board.melee.map((u) => u.power);
-    expect(powers).toEqual([10, 6, 7]);
+    // Кунка получает +1 от благословения зари, союзники удвоены.
+    expect(powers).toEqual([10, 6, 7 + DAWN_BONUS]);
   });
 
   it("залп бьёт сильнейшую карту врага в том же ряду", () => {
@@ -222,13 +321,13 @@ describe("ходы и способности", () => {
     expect(next.players.dire.board.melee).toHaveLength(0);
     expect(next.players.dire.discard.map((u) => u.uid)).toContain(victim.uid);
     expect(next.players.dire.discard[0].power).toBeGreaterThan(0);
-    expect(rowPower(next, "radiant", "melee")).toBe(6);
+    expect(rowPower(next, "radiant", "melee")).toBe(6 + DAWN_BONUS);
   });
 
   it("лекарь возвращает сильнейшую карту из сброса в свой ряд", () => {
     const game = createGame(seededRng(15));
     const player = game.players.radiant;
-    const weak = giveCard(game, "radiant", "brewmaster");
+    const weak = giveCard(game, "radiant", "dragon-knight");
     player.hand = player.hand.filter((u) => u.uid !== weak.uid);
     weak.power = 4;
     const strong = giveCard(game, "radiant", "mirana");
@@ -243,7 +342,12 @@ describe("ходы и способности", () => {
     expect(ranged.map((u) => u.uid)).not.toContain(weak.uid);
     expect(next.players.radiant.discard.map((u) => u.uid)).toEqual([weak.uid]);
     expect(ranged.find((u) => u.uid === strong.uid)?.row).toBe("ranged");
-    expect(rowPower(next, "radiant", "ranged")).toBe(11);
+    // Даззл получает благословение зари, а вернувшаяся Мирана — нет.
+    expect(ranged.find((u) => u.uid === strong.uid)?.power).toBe(8);
+    expect(ranged.find((u) => u.uid === dazzle.uid)?.power).toBe(
+      3 + DAWN_BONUS,
+    );
+    expect(rowPower(next, "radiant", "ranged")).toBe(8 + 3 + DAWN_BONUS);
   });
 
   it("шпион встаёт к врагу, а сыгравший берёт 2 карты", () => {
@@ -258,6 +362,8 @@ describe("ходы и способности", () => {
     expect(next.players.radiant.hand).toHaveLength(handBefore - 1 + 2);
     expect(next.players.radiant.deck).toHaveLength(deckBefore - 2);
     expect(playerPower(next, "dire")).toBe(2);
+    // Шпион не получает и не расходует благословение зари.
+    expect(next.players.radiant.dawnReady).toBe(true);
     expect(next.turn).toBe("dire");
   });
 });
@@ -363,7 +469,9 @@ describe("погода, руны и знамёна", () => {
     state = pass(state, "dire");
     const jug = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", jug.uid);
-    expect(rowPower(state, "radiant", "melee")).toBe(5 + RUNE_BONUS + 7 + 2);
+    // Джаггернаут — первый герой Света в раунде: руна +2 и благословение зари +1.
+    const runeRowPower = 5 + RUNE_BONUS + 7 + RUNE_BONUS + DAWN_BONUS;
+    expect(rowPower(state, "radiant", "melee")).toBe(runeRowPower);
     expect(rowPower(state, "dire", "melee")).toBe(6);
 
     state = playCard(
@@ -377,7 +485,7 @@ describe("погода, руны и знамёна", () => {
     const banner = giveCard(state, "radiant", "radiant-banner");
     state = playCard(state, "radiant", banner.uid, "melee");
     expect(state.players.radiant.banners.melee).toBe(true);
-    expect(rowPower(state, "radiant", "melee")).toBe(5 + RUNE_BONUS + 7 + 2);
+    expect(rowPower(state, "radiant", "melee")).toBe(runeRowPower);
     expect(rowPower(state, "dire", "melee")).toBe(1);
   });
 
@@ -483,12 +591,149 @@ describe("погода, руны и знамёна", () => {
         ranged: false,
         siege: false,
       });
+      expect(state.players[side].dawnReady).toBe(true);
     }
     // Раунд 2 начинает Тьма; она пасует, и Свет играет героя без старого бонуса руны.
     state = pass(state, "dire");
     const jug = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", jug.uid);
-    expect(rowPower(state, "radiant", "melee")).toBe(7);
+    expect(rowPower(state, "radiant", "melee")).toBe(7 + DAWN_BONUS);
+  });
+});
+
+describe("баффы сторон", () => {
+  it("Свет: первый герой из руки за раунд получает +1, второй — нет; в новом раунде бафф возвращается", () => {
+    let state = createGame(seededRng(60));
+    const jug = giveCard(state, "radiant", "juggernaut");
+    state = playCard(state, "radiant", jug.uid);
+    expect(
+      state.players.radiant.board.melee.find((u) => u.uid === jug.uid)?.power,
+    ).toBe(7 + DAWN_BONUS);
+    expect(state.players.radiant.dawnReady).toBe(false);
+    expect(
+      state.log.some((e) =>
+        e.text
+          .toLowerCase()
+          .includes(SIDE_BUFF_INFO.radiant.name.toLowerCase()),
+      ),
+    ).toBe(true);
+
+    state = pass(state, "dire");
+    const timber = giveCard(state, "radiant", "timbersaw");
+    state = playCard(state, "radiant", timber.uid);
+    expect(
+      state.players.radiant.board.siege.find((u) => u.uid === timber.uid)
+        ?.power,
+    ).toBe(8);
+
+    state = pass(state, "radiant");
+    expect(state.phase).toBe("roundEnd");
+    expect(state.roundWinner).toBe("radiant");
+    state = startNextRound(state);
+    expect(state.round).toBe(2);
+    expect(state.players.radiant.dawnReady).toBe(true);
+    expect(state.starter).toBe("radiant");
+
+    const kunkka = giveCard(state, "radiant", "kunkka");
+    state = playCard(state, "radiant", kunkka.uid);
+    expect(
+      state.players.radiant.board.melee.find((u) => u.uid === kunkka.uid)
+        ?.power,
+    ).toBe(7 + DAWN_BONUS);
+  });
+
+  it("Свет: руна не расходует благословение, а шпион его не расходует и не получает", () => {
+    let state = createGame(seededRng(61));
+    state = playCard(
+      state,
+      "radiant",
+      giveCard(state, "radiant", "radiant-rune-melee").uid,
+    );
+    expect(state.players.radiant.dawnReady).toBe(true);
+
+    state = pass(state, "dire");
+    const spy = giveCard(state, "radiant", "bounty-hunter");
+    state = playCard(state, "radiant", spy.uid);
+    expect(state.players.radiant.dawnReady).toBe(true);
+    const onEnemy = state.players.dire.board.melee.find(
+      (u) => u.uid === spy.uid,
+    );
+    expect(onEnemy?.power).toBe(2);
+    expect(state.turn).toBe("radiant");
+
+    const kunkka = giveCard(state, "radiant", "kunkka");
+    state = playCard(state, "radiant", kunkka.uid);
+    expect(
+      state.players.radiant.board.melee.find((u) => u.uid === kunkka.uid)
+        ?.power,
+    ).toBe(7 + RUNE_BONUS + DAWN_BONUS);
+    expect(state.players.radiant.dawnReady).toBe(false);
+  });
+
+  it("Свет: герой, возвращённый Лекарем, благословение не получает", () => {
+    const game = createGame(seededRng(62));
+    const player = game.players.radiant;
+    const fallen = giveCard(game, "radiant", "mirana");
+    player.hand = player.hand.filter((u) => u.uid !== fallen.uid);
+    fallen.power = 7;
+    player.discard.push(fallen);
+    const dazzle = giveCard(game, "radiant", "dazzle");
+    const next = playCard(game, "radiant", dazzle.uid);
+    const ranged = next.players.radiant.board.ranged;
+    expect(ranged.find((u) => u.uid === dazzle.uid)?.power).toBe(
+      3 + DAWN_BONUS,
+    );
+    expect(ranged.find((u) => u.uid === fallen.uid)?.power).toBe(7);
+  });
+
+  it("Тьма: залп, уничтоживший вражескую карту, даёт герою +1 к силе", () => {
+    let state = createGame(seededRng(63));
+    placeUnit(state, "radiant", "melee", 2);
+    state = pass(state, "radiant");
+    expect(state.turn).toBe("dire");
+    const blood = giveCard(state, "dire", "bloodseeker");
+    state = playCard(state, "dire", blood.uid);
+    expect(state.players.radiant.board.melee).toHaveLength(0);
+    expect(
+      state.players.dire.board.melee.find((u) => u.uid === blood.uid)?.power,
+    ).toBe(6 + HARVEST_BONUS);
+    expect(rowPower(state, "dire", "melee")).toBe(6 + HARVEST_BONUS);
+    expect(
+      state.log.some((e) =>
+        e.text.toLowerCase().includes(SIDE_BUFF_INFO.dire.name.toLowerCase()),
+      ),
+    ).toBe(true);
+  });
+
+  it("Тьма: недобитый враг и пустой ряд жатву не дают, а Свету убийство залпом +1 не даёт", () => {
+    let state = createGame(seededRng(64));
+    placeUnit(state, "radiant", "melee", 5);
+    state = pass(state, "radiant");
+    const blood = giveCard(state, "dire", "bloodseeker");
+    state = playCard(state, "dire", blood.uid);
+    expect(
+      state.players.dire.board.melee.find((u) => u.uid === blood.uid)?.power,
+    ).toBe(6);
+    expect(rowPower(state, "radiant", "melee")).toBe(3);
+
+    let empty = createGame(seededRng(65));
+    empty = pass(empty, "radiant");
+    const blood2 = giveCard(empty, "dire", "bloodseeker");
+    empty = playCard(empty, "dire", blood2.uid);
+    expect(
+      empty.players.dire.board.melee.find((u) => u.uid === blood2.uid)?.power,
+    ).toBe(6);
+
+    let radiant = createGame(seededRng(66));
+    radiant.players.radiant.dawnReady = false;
+    placeUnit(radiant, "dire", "melee", 2);
+    const shaker = giveCard(radiant, "radiant", "earthshaker");
+    radiant = playCard(radiant, "radiant", shaker.uid);
+    expect(radiant.players.dire.board.melee).toHaveLength(0);
+    expect(
+      radiant.players.radiant.board.melee.find((u) => u.uid === shaker.uid)
+        ?.power,
+    ).toBe(6);
   });
 });
 
@@ -513,7 +758,8 @@ describe("пас и раунды", () => {
     expect(state.roundWinner).toBe("radiant");
     expect(state.players.radiant.roundWins).toBe(1);
     expect(state.players.dire.roundWins).toBe(0);
-    expect(playerPower(state, "radiant")).toBe(15);
+    // Джаггернаут с благословением зари (8) + Лесоруб (8).
+    expect(playerPower(state, "radiant")).toBe(16);
   });
 
   it("пас не в свой ход ничего не меняет", () => {
@@ -754,5 +1000,16 @@ describe("бот", () => {
     expect(action).toMatchObject({ type: "play", uid: rune.uid });
     const next = applyAiAction(state, "dire", action!);
     expect(rowPower(next, "dire", "melee")).toBe(6 + RUNE_BONUS);
+  });
+
+  it("бот за Свет получает благословение зари и ходит первым в первом раунде", () => {
+    let state = createGame(seededRng(43), { playerSide: "dire" });
+    expect(state.turn).toBe("radiant");
+    const jug = giveCard(state, "radiant", "juggernaut");
+    state.players.radiant.hand = [jug];
+    const action = chooseAiAction(state, "radiant");
+    expect(action).toMatchObject({ type: "play", uid: jug.uid });
+    state = applyAiAction(state, "radiant", action!);
+    expect(rowPower(state, "radiant", "melee")).toBe(7 + DAWN_BONUS);
   });
 });

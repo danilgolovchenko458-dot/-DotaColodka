@@ -16,7 +16,9 @@ import {
   ROWS,
   ROW_INFO,
   RUNE_INFO,
+  SIDE_BUFF_INFO,
   SIDE_INFO,
+  SIDES,
   SPECIAL_INFO,
   SPECIAL_KINDS,
   WEATHER_INFO,
@@ -31,6 +33,7 @@ import {
   canPlayCard,
   createGame,
   isRowWeathered,
+  otherSide,
   pass,
   playCard,
   playerPower,
@@ -39,28 +42,30 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, Unit } from "../../game/engine";
+import { GameMenu } from "./game-menu";
 
 const AI_DELAY_MS = 800;
 
+type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
 
 /** Куда можно кликнуть, чтобы разыграть выбранную карту. */
-function playTarget(unit: Unit): Target | null {
+function playTarget(unit: Unit, playerSide: Side): Target | null {
   const def = cardById(unit.defId);
   const row = unit.row ?? def.row;
   switch (def.kind) {
     case "hero":
       if (!row) return null;
       return {
-        owner: unit.ability === "spy" ? "dire" : "radiant",
+        owner: unit.ability === "spy" ? otherSide(playerSide) : playerSide,
         rows: [row],
       };
     case "weather":
       return def.row ? { owner: "any", rows: [def.row] } : null;
     case "rune":
-      return def.row ? { owner: "radiant", rows: [def.row] } : null;
+      return def.row ? { owner: playerSide, rows: [def.row] } : null;
     case "banner":
-      return { owner: "radiant", rows: ROWS };
+      return { owner: playerSide, rows: ROWS };
     case "clear":
       return null;
   }
@@ -72,14 +77,15 @@ function targetsOnSide(target: Target | null, side: Side): Row[] {
   return target.rows;
 }
 
-function hintFor(unit: Unit): string {
+function hintFor(unit: Unit, playerSide: Side): string {
   const def = cardById(unit.defId);
   const row = unit.row ?? def.row;
   const rowName = row ? ROW_INFO[row].name : "";
+  const enemySide = otherSide(playerSide);
   switch (def.kind) {
     case "hero":
       return unit.ability === "spy"
-        ? `«${def.name}» → кликните по ряду «${rowName}» на стороне Тьмы`
+        ? `«${def.name}» → кликните по ряду «${rowName}» на стороне ${SIDE_INFO[enemySide].genitive}`
         : `«${def.name}» → кликните по ряду «${rowName}» на своём поле`;
     case "weather":
       return `«${def.name}» → кликните по ряду «${rowName}» на любом поле`;
@@ -92,71 +98,104 @@ function hintFor(unit: Unit): string {
   }
 }
 
+function winsLine(game: GameState): string {
+  const radiant = game.players.radiant.roundWins;
+  const dire = game.players.dire.roundWins;
+  return `Счёт раундов: Свет ${radiant} : ${dire} Тьма`;
+}
+
+function powerLine(game: GameState): string {
+  return `Свет ${playerPower(game, "radiant")} : ${playerPower(game, "dire")} Тьма`;
+}
+
 export function GameBoard() {
+  const [setup, setSetup] = useState<MatchSetup | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setGame(createGame()), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const playerSide: Side = setup?.side ?? "radiant";
+  const enemySide = otherSide(playerSide);
 
   useEffect(() => {
-    if (!game || game.phase !== "playing" || game.turn !== "dire") return;
+    if (!game || game.phase !== "playing" || game.turn !== enemySide) return;
     const timer = window.setTimeout(() => {
       setGame((current) => {
         if (
           !current ||
           current.phase !== "playing" ||
-          current.turn !== "dire"
+          current.turn !== enemySide
         ) {
           return current;
         }
-        const action = chooseAiAction(current, "dire");
+        const action = chooseAiAction(current, enemySide);
         if (!action) return current;
-        return applyAiAction(current, "dire", action);
+        return applyAiAction(current, enemySide, action);
       });
     }, AI_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [game]);
+  }, [game, enemySide]);
 
   const selectedUnit = useMemo(
     () =>
-      game?.players.radiant.hand.find((unit) => unit.uid === selected) ?? null,
-    [game, selected],
+      game?.players[playerSide].hand.find((unit) => unit.uid === selected) ??
+      null,
+    [game, selected, playerSide],
   );
 
-  const newGame = () => {
-    setGame(createGame());
+  const startMatch = (side: Side, deck: string[]) => {
+    setSetup({ side, deck });
+    setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
     setSelected(null);
     setRulesOpen(false);
   };
 
-  if (!game) {
+  const rematch = () => {
+    if (!setup) return;
+    setGame(
+      createGame(Math.random, {
+        playerSide: setup.side,
+        playerDeck: setup.deck,
+      }),
+    );
+    setSelected(null);
+  };
+
+  const backToMenu = () => {
+    setGame(null);
+    setSelected(null);
+    setRulesOpen(false);
+  };
+
+  if (!setup || !game) {
     return (
-      <main className="game-page flex min-h-screen items-center justify-center">
-        <p className="text-sm tracking-widest text-zinc-400 uppercase">
-          Раздача карт…
-        </p>
-      </main>
+      <>
+        <GameMenu
+          initialSide={setup?.side}
+          initialDeck={setup?.deck}
+          onStart={startMatch}
+          onOpenRules={() => setRulesOpen(true)}
+        />
+        {rulesOpen ? (
+          <RulesOverlay onClose={() => setRulesOpen(false)} />
+        ) : null}
+      </>
     );
   }
 
-  const me = game.players.radiant;
-  const enemy = game.players.dire;
+  const me = game.players[playerSide];
+  const enemy = game.players[enemySide];
   const canAct =
-    game.phase === "playing" && game.turn === "radiant" && !me.passed;
-  const myTurn =
-    game.phase === "playing" && game.turn === "radiant" && !me.passed;
+    game.phase === "playing" && game.turn === playerSide && !me.passed;
+  const myTurn = canAct;
 
   const handleSelect = (uid: string) => {
     if (!canAct) return;
     // Ясная погода разыгрывается сразу по клику на карту, без выбора ряда.
     const unit = me.hand.find((item) => item.uid === uid);
     if (unit && cardById(unit.defId).kind === "clear") {
-      if (!canPlayCard(game, "radiant", uid)) return;
-      const next = playCard(game, "radiant", uid);
+      if (!canPlayCard(game, playerSide, uid)) return;
+      const next = playCard(game, playerSide, uid);
       if (next !== game) {
         setGame(next);
         setSelected(null);
@@ -169,12 +208,15 @@ export function GameBoard() {
   const handleRowClick = (owner: Side, row: Row) => {
     if (!game || !selectedUnit || !selected) return;
     const def = cardById(selectedUnit.defId);
-    if (!targetsOnSide(playTarget(selectedUnit), owner).includes(row)) return;
-    if (!canPlayCard(game, "radiant", selected)) return;
+    if (
+      !targetsOnSide(playTarget(selectedUnit, playerSide), owner).includes(row)
+    )
+      return;
+    if (!canPlayCard(game, playerSide, selected)) return;
     const next =
       def.kind === "banner"
-        ? playCard(game, "radiant", selected, row)
-        : playCard(game, "radiant", selected);
+        ? playCard(game, playerSide, selected, row)
+        : playCard(game, playerSide, selected);
     if (next === game) return;
     setGame(next);
     setSelected(null);
@@ -182,7 +224,7 @@ export function GameBoard() {
 
   const handlePass = () => {
     if (!game || !myTurn) return;
-    setGame(pass(game, "radiant"));
+    setGame(pass(game, playerSide));
     setSelected(null);
   };
 
@@ -193,20 +235,22 @@ export function GameBoard() {
   };
 
   const lastLog = game.log[game.log.length - 1];
-  const hint = selectedUnit ? hintFor(selectedUnit) : "";
-  const target = selectedUnit ? playTarget(selectedUnit) : null;
+  const hint = selectedUnit ? hintFor(selectedUnit, playerSide) : "";
+  const target = selectedUnit ? playTarget(selectedUnit, playerSide) : null;
+  const winnerInfo =
+    game.winner && game.winner !== "draw" ? SIDE_INFO[game.winner] : null;
 
   const status =
     game.phase === "roundEnd"
       ? "Раунд завершён"
       : game.phase === "gameOver"
         ? "Матч завершён"
-        : game.turn === "dire"
-          ? "Ход Тьмы…"
+        : game.turn === enemySide
+          ? `Ход ${SIDE_INFO[game.turn].genitive}…`
           : me.passed
-            ? "Вы спасовали — Тьма продолжает"
+            ? `Вы спасовали — ${SIDE_INFO[enemySide].name} продолжает`
             : enemy.passed
-              ? "Тьма спасовала — ваш ход"
+              ? `${SIDE_INFO[enemySide].name}: пас — ваш ход`
               : "Ваш ход";
 
   return (
@@ -223,7 +267,10 @@ export function GameBoard() {
           >
             Правила
           </button>
-          <button type="button" className="btn-ghost" onClick={newGame}>
+          <button type="button" className="btn-ghost" onClick={backToMenu}>
+            В меню
+          </button>
+          <button type="button" className="btn-ghost" onClick={rematch}>
             Заново
           </button>
         </div>
@@ -231,9 +278,10 @@ export function GameBoard() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col gap-2 px-3 pb-2 md:px-6">
         <SideBoard
-          side="dire"
+          side={enemySide}
           game={game}
-          targetRows={targetsOnSide(target, "dire")}
+          top
+          targetRows={targetsOnSide(target, enemySide)}
           onRowClick={handleRowClick}
         />
 
@@ -262,9 +310,10 @@ export function GameBoard() {
         </div>
 
         <SideBoard
-          side="radiant"
+          side={playerSide}
           game={game}
-          targetRows={targetsOnSide(target, "radiant")}
+          isPlayer
+          targetRows={targetsOnSide(target, playerSide)}
           onRowClick={handleRowClick}
         />
       </div>
@@ -283,16 +332,11 @@ export function GameBoard() {
             {game.roundWinner === "radiant"
               ? "Раунд за Светом!"
               : game.roundWinner === "dire"
-                ? "Раунд за Тьмой"
+                ? "Раунд за Тьмой!"
                 : "Ничья в раунде"}
           </h2>
-          <p className="overlay-score">
-            Свет {playerPower(game, "radiant")} : {playerPower(game, "dire")}{" "}
-            Тьма
-          </p>
-          <p className="overlay-line">
-            Счёт раундов: Свет {me.roundWins} : {enemy.roundWins} Тьма
-          </p>
+          <p className="overlay-score">{powerLine(game)}</p>
+          <p className="overlay-line">{winsLine(game)}</p>
           <button
             type="button"
             className="btn-primary mt-5"
@@ -307,25 +351,24 @@ export function GameBoard() {
         <Overlay>
           <p className="overlay-kicker">Матч завершён</p>
           <h2 className="overlay-title">
-            {game.winner === "radiant"
-              ? "Победа Света!"
-              : game.winner === "dire"
-                ? "Победа Тьмы"
-                : "Ничья"}
+            {winnerInfo ? `Победа ${winnerInfo.genitive}!` : "Ничья"}
           </h2>
-          <p className="overlay-score">
-            Счёт раундов: Свет {me.roundWins} : {enemy.roundWins} Тьма
-          </p>
+          <p className="overlay-score">{winsLine(game)}</p>
           <p className="overlay-line">
-            {game.winner === "radiant"
-              ? "Тьма признаёт поражение. Ещё партию?"
-              : game.winner === "dire"
-                ? "На этот раз Тьма оказалась сильнее. Отыграйся!"
+            {game.winner === playerSide
+              ? `${SIDE_INFO[enemySide].name} признаёт поражение. Ещё партию?`
+              : game.winner === enemySide
+                ? `На этот раз ${SIDE_INFO[enemySide].name} берёт верх. Отыграйся!`
                 : "Никто не уступил. Ещё партию?"}
           </p>
-          <button type="button" className="btn-primary mt-5" onClick={newGame}>
-            Новая партия
-          </button>
+          <div className="overlay-actions">
+            <button type="button" className="btn-primary" onClick={rematch}>
+              Реванш
+            </button>
+            <button type="button" className="btn-ghost" onClick={backToMenu}>
+              В меню
+            </button>
+          </div>
         </Overlay>
       ) : null}
 
@@ -337,7 +380,7 @@ export function GameBoard() {
 function Crystals({ wins }: { wins: number }) {
   return (
     <div
-      className="flex items-center gap-1.5"
+      className="crystals flex items-center gap-1.5"
       aria-label={`Кристаллы раундов: ${wins} из 2`}
     >
       {[0, 1].map((index) => (
@@ -355,16 +398,22 @@ function SideBoard({
   game,
   targetRows,
   onRowClick,
+  top = false,
+  isPlayer = false,
 }: {
   side: Side;
   game: GameState;
   targetRows: Row[];
   onRowClick: (owner: Side, row: Row) => void;
+  top?: boolean;
+  isPlayer?: boolean;
 }) {
   const player = game.players[side];
   const info = SIDE_INFO[side];
+  const buff = SIDE_BUFF_INFO[side];
   const active = game.phase === "playing" && game.turn === side;
-  const rows = side === "dire" ? [...ROWS].reverse() : ROWS;
+  const rows = top ? [...ROWS].reverse() : ROWS;
+  const dawnSpent = side === "radiant" && !player.dawnReady;
 
   return (
     <section
@@ -372,12 +421,24 @@ function SideBoard({
       aria-label={`Поле: ${info.name}`}
     >
       <div className="side-head">
-        <div className="flex items-baseline gap-2">
+        <div className="side-head-id">
           <span className="side-name">{info.name}</span>
           <span className="side-latin">{info.latin}</span>
+          <span
+            className={`side-tag ${isPlayer ? "side-tag--you" : ""}`}
+            title={isPlayer ? "Ваша сторона" : "Соперник — бот"}
+          >
+            {isPlayer ? "вы" : "соперник"}
+          </span>
           {player.passed && game.phase === "playing" ? (
             <span className="pass-tag">пас</span>
           ) : null}
+          <span
+            className={`side-buff ${dawnSpent ? "side-buff--spent" : ""}`}
+            title={`${buff.name}: ${dawnSpent ? "уже сработало в этом раунде" : buff.text}`}
+          >
+            <span aria-hidden="true">{buff.icon}</span> {buff.name}
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <Crystals wins={player.roundWins} />
@@ -413,6 +474,7 @@ function SideBoard({
               className={rowClass}
               data-row={row}
               data-owner={side}
+              data-icon={ROW_INFO[row].icon}
             >
               <div className="row-label">
                 <div className="row-label-top">
@@ -641,10 +703,16 @@ function HandFan({
   );
 }
 
-function Overlay({ children }: { children: ReactNode }) {
+function Overlay({
+  children,
+  wide = false,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+}) {
   return (
     <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal">
+      <div className={wide ? "modal modal--rules" : "modal"}>
         <div className="modal-crest" aria-hidden="true">
           ✦
         </div>
@@ -670,25 +738,45 @@ function RulesOverlay({ onClose }: { onClose: () => void }) {
     (row) => `${RUNE_INFO[row].icon} «${RUNE_INFO[row].name}»`,
   ).join(", ");
   return (
-    <Overlay>
+    <Overlay wide>
       <p className="overlay-kicker">Памятка</p>
       <h2 className="overlay-title">Правила партии</h2>
       <ul className="rules-list">
         <li>
-          Вы — <strong>Свет</strong>, бот — <strong>Тьма</strong>. У каждого
-          своя колода из 30 карт: 22 героя (8 ближнего боя, 8 дальнего, 6
-          осадных) и 8 особых карт — 3 погоды, «Ясная погода», 3 руны и знамя.
+          В меню вы выбираете сторону — <strong>Свет</strong> или{" "}
+          <strong>Тьму</strong> — и колоду из предложенных карт. Бот играет за
+          другую сторону её набором по умолчанию.
+        </li>
+        {SIDES.map((side) => {
+          const buff = SIDE_BUFF_INFO[side];
+          return (
+            <li key={side}>
+              <strong>
+                {buff.icon} {SIDE_INFO[side].name} — «{buff.name}»
+              </strong>{" "}
+              — {buff.text}
+            </li>
+          );
+        })}
+        <li>
+          Коллекция каждой стороны — 30 карт: 22 героя (8 ближнего боя, 8
+          дальнего, 6 осадных) и 8 особых карт — 3 погоды, «Ясная погода», 3
+          руны и знамя. В матч идёт выбранная в меню колода из 22 карт: ровно 16
+          героев и 6 особых.
         </li>
         <li>
-          Ходите по очереди: сыграйте карту или скажите «Пас». Герой и руна
-          встают только в свой ряд. Спасовавший больше не играет в этом раунде;
-          когда спасовали оба, раунд выигрывает тот, у кого больше сумма сил на
-          поле с учётом погоды, рун и знамён.
+          Первым в первом раунде ходит <strong>Свет</strong>, даже если вы
+          выбрали Тьму. Дальше первым ходит победитель прошлого раунда, при
+          ничьей — другая сторона. Ходите по очереди: сыграйте карту или скажите
+          «Пас». Герой и руна встают только в свой ряд. Спасовавший больше не
+          играет в этом раунде; когда спасовали оба, раунд выигрывает тот, у
+          кого больше сумма сил на поле с учётом погоды, рун и знамён.
         </li>
         <li>
-          Матч идёт до двух побед. Перед вторым раундом каждый берёт 2 карты,
-          перед третьим — 1. Поле, погода, руны и знамёна очищаются перед новым
-          раундом.
+          Матч идёт до двух побед. Победа в раунде даёт кристалл, при ничьей
+          кристалл не получает никто. Перед вторым раундом каждый берёт 2 карты,
+          перед третьим — 1. Поле, погода, руны, знамёна и благословение зари
+          очищаются перед новым раундом.
         </li>
         {specials.map((item) => (
           <li key={item.key}>

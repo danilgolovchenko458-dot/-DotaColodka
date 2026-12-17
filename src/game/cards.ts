@@ -36,9 +36,31 @@ export const ROW_INFO: Record<Row, { name: string; icon: string }> = {
   siege: { name: "Осадный бой", icon: "🏰" },
 };
 
-export const SIDE_INFO: Record<Side, { name: string; latin: string }> = {
-  radiant: { name: "Свет", latin: "Radiant" },
-  dire: { name: "Тьма", latin: "Dire" },
+export const SIDE_INFO: Record<
+  Side,
+  { name: string; genitive: string; latin: string }
+> = {
+  radiant: { name: "Свет", genitive: "Света", latin: "Radiant" },
+  dire: { name: "Тьма", genitive: "Тьмы", latin: "Dire" },
+};
+
+/** Постоянный бафф стороны: действует и для игрока, и для бота. */
+export const SIDE_BUFF_INFO: Record<
+  Side,
+  { name: string; icon: string; short: string; text: string }
+> = {
+  radiant: {
+    name: "Благословение зари",
+    icon: "☀",
+    short: "первый герой за раунд +1",
+    text: "Первый герой, которого Свет разыгрывает из руки в свой ряд за раунд, получает +1 к силе. Особые карты, шпион и вернувшийся Лекарем герой благословение не получают и не расходуют. В новом раунде оно снова готово.",
+  },
+  dire: {
+    name: "Тёмная жатва",
+    icon: "☾",
+    short: "залп-убийца +1",
+    text: "Когда герой Тьмы способностью «Залп» уничтожает вражескую карту, этот герой получает +1 к силе. Прибавка увеличивает запас силы: под погодой видимая сила всё равно 1, пока ряд не укрыт знаменем.",
+  },
 };
 
 export const ABILITY_INFO: Record<
@@ -768,6 +790,93 @@ export function cardScope(def: CardDef): string {
   return "";
 }
 
-export function deckIds(side: Side): string[] {
+/** Вся коллекция стороны: 22 героя и 8 особых карт — из неё собирается колода. */
+export function poolIds(side: Side): string[] {
   return CARDS.filter((card) => card.side === side).map((card) => card.id);
+}
+
+/** Размер колоды на матч: ровно 16 героев и 6 особых карт. */
+export const DECK_HERO_COUNT = 16;
+export const DECK_SPECIAL_COUNT = 6;
+export const DECK_SIZE = DECK_HERO_COUNT + DECK_SPECIAL_COUNT;
+
+const DEFAULT_HERO_IDS: Record<Side, string[]> = {
+  radiant: [
+    "kunkka",
+    "dragon-knight",
+    "juggernaut",
+    "earthshaker",
+    "legion-commander",
+    "bounty-hunter",
+    "crystal-maiden",
+    "lina",
+    "drow-ranger",
+    "mirana",
+    "zeus",
+    "dazzle",
+    "timbersaw",
+    "techies",
+    "tinker",
+    "natures-prophet",
+  ],
+  dire: [
+    "pudge",
+    "wraith-king",
+    "chaos-knight",
+    "doom",
+    "tidehunter",
+    "bloodseeker",
+    "shadow-fiend",
+    "lich",
+    "necrophos",
+    "warlock",
+    "venomancer",
+    "bane",
+    "pugna",
+    "shadow-shaman",
+    "beastmaster",
+    "visage",
+  ],
+};
+
+const DEFAULT_SPECIAL_SUFFIXES = [
+  "frost",
+  "fog",
+  "rain",
+  "clear",
+  "banner",
+  "rune-melee",
+];
+
+/** Набор колоды по умолчанию: 16 героев (6/6/4 по рядам) и 6 особых карт. */
+export function defaultDeckIds(side: Side): string[] {
+  return [
+    ...DEFAULT_HERO_IDS[side],
+    ...DEFAULT_SPECIAL_SUFFIXES.map((suffix) => `${side}-${suffix}`),
+  ];
+}
+
+/** Проверяет колоду стороны; null — колоду можно брать в бой. */
+export function deckProblem(side: Side, ids: string[]): string | null {
+  const seen = new Set<string>();
+  let heroes = 0;
+  let specials = 0;
+  for (const id of ids) {
+    if (seen.has(id)) return "Карта выбрана дважды";
+    seen.add(id);
+    const card = BY_ID.get(id);
+    if (!card) return `Неизвестная карта: ${id}`;
+    if (card.side !== side) {
+      return `Карта «${card.name}» не из коллекции стороны «${SIDE_INFO[side].name}»`;
+    }
+    if (card.kind === "hero") heroes += 1;
+    else specials += 1;
+  }
+  if (heroes !== DECK_HERO_COUNT) {
+    return `Нужно ровно ${DECK_HERO_COUNT} героев (выбрано ${heroes})`;
+  }
+  if (specials !== DECK_SPECIAL_COUNT) {
+    return `Нужно ровно ${DECK_SPECIAL_COUNT} особых карт (выбрано ${specials})`;
+  }
+  return null;
 }
