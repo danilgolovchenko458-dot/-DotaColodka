@@ -1,0 +1,112 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { CARDS } from "../src/game/cards";
+import { isCardZoomHotkey, isEditableTarget } from "../src/game/hotkeys";
+import { HERO_VOICE_IDS, heroVoiceUrl } from "../src/game/voice";
+
+describe("реплики героев", () => {
+  it("у всех 44 героев есть свой mp3 в public/voice, у особых карт реплики нет", () => {
+    const heroes = CARDS.filter((card) => card.kind === "hero");
+    const specials = CARDS.filter((card) => card.kind !== "hero");
+    expect(heroes).toHaveLength(44);
+    expect([...HERO_VOICE_IDS].sort()).toEqual(
+      heroes.map((card) => card.id).sort(),
+    );
+    for (const card of heroes) {
+      expect(heroVoiceUrl(card.id)).toBe(`/voice/${card.id}.mp3`);
+      const file = join(process.cwd(), "public", "voice", `${card.id}.mp3`);
+      expect(existsSync(file), `нет реплики для ${card.id}`).toBe(true);
+      const bytes = readFileSync(file);
+      expect(bytes.length, `пустая реплика для ${card.id}`).toBeGreaterThan(
+        1000,
+      );
+    }
+    for (const card of specials) {
+      expect(heroVoiceUrl(card.id)).toBeNull();
+    }
+    expect(HERO_VOICE_IDS).toContain("juggernaut");
+    expect(heroVoiceUrl("juggernaut")).toBe("/voice/juggernaut.mp3");
+    expect(heroVoiceUrl("no-such-card")).toBeNull();
+  });
+
+  it("в public/voice лежат только mp3 героев из каталога", () => {
+    const files = readdirSync(join(process.cwd(), "public", "voice")).sort();
+    expect(files).toEqual([...HERO_VOICE_IDS].map((id) => `${id}.mp3`).sort());
+  });
+});
+
+describe("горячая клавиша Q", () => {
+  it("срабатывает на Q в английской и русской раскладке", () => {
+    expect(isCardZoomHotkey({ key: "q", code: "KeyQ" })).toBe(true);
+    expect(isCardZoomHotkey({ key: "Q", code: "KeyQ" })).toBe(true);
+    expect(isCardZoomHotkey({ key: "й", code: "KeyQ" })).toBe(true);
+    expect(isCardZoomHotkey({ key: "й" })).toBe(true);
+  });
+
+  it("не срабатывает на другие клавиши, модификаторы, автоповтор и поля ввода", () => {
+    expect(isCardZoomHotkey({ key: "w", code: "KeyW" })).toBe(false);
+    expect(isCardZoomHotkey({ key: "Escape", code: "Escape" })).toBe(false);
+    expect(
+      isCardZoomHotkey({ key: "q", code: "KeyQ" }, { ctrlKey: true }),
+    ).toBe(false);
+    expect(
+      isCardZoomHotkey({ key: "q", code: "KeyQ" }, { metaKey: true }),
+    ).toBe(false);
+    expect(isCardZoomHotkey({ key: "q", code: "KeyQ" }, { altKey: true })).toBe(
+      false,
+    );
+    expect(isCardZoomHotkey({ key: "q", code: "KeyQ" }, { repeat: true })).toBe(
+      false,
+    );
+    expect(
+      isCardZoomHotkey({ key: "q", code: "KeyQ" }, { editable: true }),
+    ).toBe(false);
+  });
+
+  it("распознаёт поля ввода и редактируемые области", () => {
+    expect(isEditableTarget(null)).toBe(false);
+    expect(isEditableTarget({ tagName: "DIV" } as unknown as EventTarget)).toBe(
+      false,
+    );
+    for (const tagName of ["INPUT", "textarea", "select"]) {
+      expect(isEditableTarget({ tagName } as unknown as EventTarget)).toBe(
+        true,
+      );
+    }
+    expect(
+      isEditableTarget({
+        tagName: "div",
+        isContentEditable: true,
+      } as unknown as EventTarget),
+    ).toBe(true);
+  });
+});
+
+describe("плотные текстуры рядов и просмотр карты", () => {
+  it("текстуры Тьмы и Света лежат в public/table как webp", () => {
+    for (const name of ["dire-rows.webp", "radiant-rows.webp"]) {
+      const file = join(process.cwd(), "public", "table", name);
+      expect(existsSync(file), `нет текстуры ${name}`).toBe(true);
+      const bytes = readFileSync(file);
+      expect(bytes.subarray(0, 4).toString("ascii")).toBe("RIFF");
+      expect(bytes.subarray(8, 12).toString("ascii")).toBe("WEBP");
+      expect(bytes.length, `слишком лёгкая текстура ${name}`).toBeGreaterThan(
+        50_000,
+      );
+    }
+  });
+
+  it("стили подключают обе текстуры, непрозрачные плашки и крупный просмотр", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(css).toContain('url("/table/dire-rows.webp")');
+    expect(css).toContain('url("/table/radiant-rows.webp")');
+    expect(css).toContain(".table-half--dire");
+    expect(css).toContain(".table-half--radiant");
+    expect(css).toContain("backdrop-filter: none;");
+    expect(css).toContain(".card-zoom");
+  });
+});

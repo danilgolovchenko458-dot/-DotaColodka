@@ -42,14 +42,27 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
+import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
+import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { useLiveBackgroundTheme } from "../background-theme";
 import { liveThemeForSide } from "../LiveBackground";
+import { CardZoom } from "./card-zoom";
+import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 
 const AI_DELAY_MS = 800;
 
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
+
+/** Снимок карты из руки для крупного просмотра по Q. */
+function handZoom(unit: Unit): ZoomCard {
+  return {
+    defId: unit.defId,
+    power: unit.power,
+    origin: "hand",
+  };
+}
 
 /** Куда можно кликнуть, чтобы разыграть выбранную карту. */
 function playTarget(unit: Unit, playerSide: Side): Target | null {
@@ -116,6 +129,9 @@ export function GameBoard() {
   const [menuSide, setMenuSide] = useState<Side>("radiant");
   const [selected, setSelected] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
+  const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
+  const [zoom, setZoom] = useState<ZoomCard | null>(null);
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -149,16 +165,75 @@ export function GameBoard() {
       null,
     [game, selected, playerSide],
   );
+  const selectedZoom = selectedUnit ? handZoom(selectedUnit) : null;
+  const zoomCandidate = hoverCard ?? focusCard ?? selectedZoom;
+
+  // Реплики героев в руке подгружаются заранее, чтобы первая фраза звучала сразу.
+  const handVoiceKey =
+    game && setup
+      ? game.players[setup.side].hand.map((unit) => unit.defId).join(",")
+      : "";
+  useEffect(() => {
+    if (!handVoiceKey) return;
+    for (const id of handVoiceKey.split(",")) warmHeroVoice(id);
+  }, [handVoiceKey]);
+
+  // Q открывает и закрывает крупный просмотр карты; Esc закрывает его.
+  useEffect(() => {
+    if (!setup || !game) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (zoom) setZoom(null);
+        return;
+      }
+      if (
+        rulesOpen ||
+        game.phase !== "playing" ||
+        !isCardZoomHotkey(event, {
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          altKey: event.altKey,
+          repeat: event.repeat,
+          editable: isEditableTarget(event.target),
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (zoom) {
+        setZoom(null);
+        return;
+      }
+      const candidate =
+        hoverCard ??
+        focusCard ??
+        (selectedUnit ? handZoom(selectedUnit) : null);
+      if (candidate) setZoom(candidate);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setup, game, rulesOpen, zoom, hoverCard, focusCard, selectedUnit]);
+
+  // Ушли со страницы или закончили партию — реплика замолкает.
+  useEffect(() => () => stopHeroVoice(), []);
+  useEffect(() => {
+    if (game && game.phase !== "playing") stopHeroVoice();
+  }, [game]);
 
   const startMatch = (side: Side, deck: string[]) => {
+    stopHeroVoice();
     setSetup({ side, deck });
     setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
     setSelected(null);
     setRulesOpen(false);
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
   };
 
   const rematch = () => {
     if (!setup) return;
+    stopHeroVoice();
     setGame(
       createGame(Math.random, {
         playerSide: setup.side,
@@ -166,12 +241,19 @@ export function GameBoard() {
       }),
     );
     setSelected(null);
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
   };
 
   const backToMenu = () => {
+    stopHeroVoice();
     setGame(null);
     setSelected(null);
     setRulesOpen(false);
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
   };
 
   if (!setup || !game) {
@@ -180,6 +262,7 @@ export function GameBoard() {
         <GameMenu
           side={menuSide}
           initialDeck={setup?.side === menuSide ? setup.deck : undefined}
+          hotkeysDisabled={rulesOpen}
           onSideChange={setMenuSide}
           onStart={startMatch}
           onOpenRules={() => setRulesOpen(true)}
@@ -201,45 +284,71 @@ export function GameBoard() {
     if (!canAct) return;
     // Ясная погода разыгрывается сразу по клику на карту, без выбора ряда.
     const unit = me.hand.find((item) => item.uid === uid);
-    if (unit && cardById(unit.defId).kind === "clear") {
+    if (!unit) return;
+    const def = cardById(unit.defId);
+    if (def.kind === "clear") {
       if (!canPlayCard(game, playerSide, uid)) return;
       const next = playCard(game, playerSide, uid);
       if (next !== game) {
+        stopHeroVoice();
         setGame(next);
         setSelected(null);
+        setHoverCard(null);
+        setFocusCard(null);
       }
       return;
     }
-    setSelected((current) => (current === uid ? null : uid));
+    if (selected === uid) {
+      stopHeroVoice();
+      setSelected(null);
+      return;
+    }
+    setSelected(uid);
+    if (def.kind === "hero") playHeroVoice(def.id);
+    else stopHeroVoice();
   };
 
   const handleRowClick = (owner: Side, row: Row) => {
     if (!game || !selectedUnit || !selected) return;
-    const def = cardById(selectedUnit.defId);
     if (
       !targetsOnSide(playTarget(selectedUnit, playerSide), owner).includes(row)
     )
       return;
     if (!canPlayCard(game, playerSide, selected)) return;
+    const def = cardById(selectedUnit.defId);
     const next =
       def.kind === "banner"
         ? playCard(game, playerSide, selected, row)
         : playCard(game, playerSide, selected);
     if (next === game) return;
+    stopHeroVoice();
     setGame(next);
     setSelected(null);
+    setHoverCard(null);
+    setFocusCard(null);
   };
 
   const handlePass = () => {
     if (!game || !myTurn) return;
+    stopHeroVoice();
     setGame(pass(game, playerSide));
     setSelected(null);
+    setHoverCard(null);
+    setFocusCard(null);
   };
 
   const handleNextRound = () => {
     if (!game || game.phase !== "roundEnd") return;
+    stopHeroVoice();
     setGame(startNextRound(game));
     setSelected(null);
+    setHoverCard(null);
+    setFocusCard(null);
+  };
+
+  const openZoom = () => {
+    if (game.phase !== "playing" || !zoomCandidate) return;
+    setZoom(zoomCandidate);
   };
 
   const lastLog = game.log[game.log.length - 1];
@@ -292,6 +401,8 @@ export function GameBoard() {
             top
             targetRows={targetsOnSide(target, enemySide)}
             onRowClick={handleRowClick}
+            onHoverCard={setHoverCard}
+            onFocusCard={setFocusCard}
           />
 
           <div className="center-strip">
@@ -308,14 +419,25 @@ export function GameBoard() {
                 <span className="text-zinc-400">{lastLog?.text ?? ""}</span>
               )}
             </div>
-            <button
-              type="button"
-              className="btn-pass"
-              onClick={handlePass}
-              disabled={!myTurn}
-            >
-              Пас
-            </button>
+            <div className="center-actions">
+              <button
+                type="button"
+                className="btn-zoom"
+                onClick={openZoom}
+                disabled={game.phase !== "playing" || !zoomCandidate}
+                title="Посмотреть карту крупно (Q)"
+              >
+                Крупно · Q
+              </button>
+              <button
+                type="button"
+                className="btn-pass"
+                onClick={handlePass}
+                disabled={!myTurn}
+              >
+                Пас
+              </button>
+            </div>
           </div>
 
           <TableHalf
@@ -324,6 +446,8 @@ export function GameBoard() {
             isPlayer
             targetRows={targetsOnSide(target, playerSide)}
             onRowClick={handleRowClick}
+            onHoverCard={setHoverCard}
+            onFocusCard={setFocusCard}
           />
         </section>
       </div>
@@ -333,6 +457,8 @@ export function GameBoard() {
         canAct={canAct}
         selected={selected}
         onSelect={handleSelect}
+        onHoverCard={setHoverCard}
+        onFocusCard={setFocusCard}
       />
 
       {game.phase === "roundEnd" ? (
@@ -383,6 +509,7 @@ export function GameBoard() {
       ) : null}
 
       {rulesOpen ? <RulesOverlay onClose={() => setRulesOpen(false)} /> : null}
+      {zoom ? <CardZoom card={zoom} onClose={() => setZoom(null)} /> : null}
     </main>
   );
 }
@@ -408,6 +535,8 @@ function TableHalf({
   game,
   targetRows,
   onRowClick,
+  onHoverCard,
+  onFocusCard,
   top = false,
   isPlayer = false,
 }: {
@@ -415,6 +544,8 @@ function TableHalf({
   game: GameState;
   targetRows: Row[];
   onRowClick: (owner: Side, row: Row) => void;
+  onHoverCard: (card: ZoomCard | null) => void;
+  onFocusCard: (card: ZoomCard | null) => void;
   top?: boolean;
   isPlayer?: boolean;
 }) {
@@ -528,6 +659,8 @@ function TableHalf({
                       owner={side}
                       power={unitPower(game, side, unit)}
                       frozen={frozen}
+                      onHoverCard={onHoverCard}
+                      onFocusCard={onFocusCard}
                     />
                   ))}
                   {units.length === 0 && !isTarget ? (
@@ -701,11 +834,15 @@ function BoardUnit({
   owner,
   power,
   frozen,
+  onHoverCard,
+  onFocusCard,
 }: {
   unit: Unit;
   owner: Side;
   power: number;
   frozen: boolean;
+  onHoverCard: (card: ZoomCard | null) => void;
+  onFocusCard: (card: ZoomCard | null) => void;
 }) {
   const def = cardById(unit.defId);
   const ability = ABILITY_INFO[unit.ability];
@@ -717,10 +854,27 @@ function BoardUnit({
       : power < def.power
         ? "unit-power unit-power--hurt"
         : "unit-power";
+  const zoomCard: ZoomCard = {
+    defId: unit.defId,
+    power,
+    owner,
+    frozen,
+    origin: "board",
+  };
+  const hover = () => onHoverCard(zoomCard);
+  const leave = () => onHoverCard(null);
+  const focus = () => onFocusCard(zoomCard);
+  const blur = () => onFocusCard(null);
   return (
     <div
       className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""}`}
-      title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""}`}
+      title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""} · Q — крупно`}
+      tabIndex={0}
+      aria-label={`${def.name} (${def.latin}) — сила ${power}${frozen ? ", под погодой" : ""}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}. Нажмите Q, чтобы рассмотреть карту.`}
+      onMouseEnter={hover}
+      onMouseLeave={leave}
+      onFocus={focus}
+      onBlur={blur}
     >
       <span className={powerClass}>{power}</span>
       <img
@@ -747,14 +901,18 @@ function HandFan({
   canAct,
   selected,
   onSelect,
+  onHoverCard,
+  onFocusCard,
 }: {
   hand: Unit[];
   canAct: boolean;
   selected: string | null;
   onSelect: (uid: string) => void;
+  onHoverCard: (card: ZoomCard | null) => void;
+  onFocusCard: (card: ZoomCard | null) => void;
 }) {
   const count = hand.length;
-  const step = count > 1 ? Math.min(3.2, 16 / (count - 1)) : 0;
+  const step = count > 1 ? Math.min(1.5, 8 / (count - 1)) : 0;
 
   return (
     <div className="hand-area relative z-20">
@@ -791,8 +949,13 @@ function HandFan({
                 data-row={def.row ?? undefined}
                 data-can-act={canAct ? "true" : "false"}
                 aria-pressed={isSelected}
-                aria-label={ariaLabel}
+                aria-label={`${ariaLabel}. Нажмите Q, чтобы рассмотреть карту крупно.`}
+                title={`${ariaLabel} · Q — крупно`}
                 onClick={() => onSelect(unit.uid)}
+                onMouseEnter={() => onHoverCard(handZoom(unit))}
+                onMouseLeave={() => onHoverCard(null)}
+                onFocus={() => onFocusCard(handZoom(unit))}
+                onBlur={() => onFocusCard(null)}
               >
                 <span className={`hc-art hc-art--${def.kind}`}>
                   {special ? (

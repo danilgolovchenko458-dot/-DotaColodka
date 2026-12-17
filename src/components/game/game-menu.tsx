@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ABILITY_INFO,
   CARDS,
@@ -22,10 +22,15 @@ import {
   defaultDeckIds,
 } from "../../game/cards";
 import type { CardDef, Side } from "../../game/cards";
+import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
+import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
+import { CardZoom } from "./card-zoom";
+import type { ZoomCard } from "./card-zoom";
 
 type GameMenuProps = {
   side: Side;
   initialDeck?: string[];
+  hotkeysDisabled?: boolean;
   onSideChange: (side: Side) => void;
   onStart: (side: Side, deck: string[]) => void;
   onOpenRules: () => void;
@@ -41,6 +46,7 @@ function startingDeck(side: Side, initialDeck?: string[]): string[] {
 export function GameMenu({
   side,
   initialDeck,
+  hotkeysDisabled = false,
   onSideChange,
   onStart,
   onOpenRules,
@@ -48,6 +54,48 @@ export function GameMenu({
   const [deck, setDeck] = useState<string[]>(() =>
     startingDeck(side, initialDeck),
   );
+  const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
+  const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
+  const [zoom, setZoom] = useState<ZoomCard | null>(null);
+
+  // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (zoom) setZoom(null);
+        return;
+      }
+      if (
+        hotkeysDisabled ||
+        !isCardZoomHotkey(event, {
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          altKey: event.altKey,
+          repeat: event.repeat,
+          editable: isEditableTarget(event.target),
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (zoom) {
+        setZoom(null);
+        return;
+      }
+      const candidate = hoverCard ?? focusCard;
+      if (candidate) setZoom(candidate);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [hotkeysDisabled, hoverCard, focusCard, zoom]);
+
+  // Ушли из меню — реплика замолкает.
+  useEffect(() => () => stopHeroVoice(), []);
+
+  // Реплики героев из колоды подгружаются заранее.
+  useEffect(() => {
+    for (const id of deck) warmHeroVoice(id);
+  }, [deck]);
 
   const pool = useMemo(
     () => CARDS.filter((card) => card.side === side),
@@ -72,24 +120,43 @@ export function GameMenu({
 
   const chooseSide = (next: Side) => {
     if (next === side) return;
+    stopHeroVoice();
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
     onSideChange(next);
     setDeck(defaultDeckIds(next));
   };
 
   const toggleCard = (card: CardDef) => {
-    setDeck((current) => {
-      if (current.includes(card.id)) {
-        return current.filter((id) => id !== card.id);
-      }
-      const heroesInDeck = current.filter(
-        (id) => cardById(id).kind === "hero",
-      ).length;
-      const inCategory =
-        card.kind === "hero" ? heroesInDeck : current.length - heroesInDeck;
-      const limit = card.kind === "hero" ? DECK_HERO_COUNT : DECK_SPECIAL_COUNT;
-      if (inCategory >= limit) return current;
-      return [...current, card.id];
-    });
+    if (deck.includes(card.id)) {
+      stopHeroVoice();
+      setDeck(deck.filter((id) => id !== card.id));
+      return;
+    }
+    const heroesInDeck = deck.filter(
+      (id) => cardById(id).kind === "hero",
+    ).length;
+    const specialsInDeck = deck.length - heroesInDeck;
+    const limit = card.kind === "hero" ? DECK_HERO_COUNT : DECK_SPECIAL_COUNT;
+    if ((card.kind === "hero" ? heroesInDeck : specialsInDeck) >= limit) return;
+    if (card.kind === "hero") playHeroVoice(card.id);
+    else stopHeroVoice();
+    setDeck([...deck, card.id]);
+  };
+
+  const cardHover = (card: CardDef) => {
+    const cardZoom: ZoomCard = {
+      defId: card.id,
+      power: card.power,
+      origin: "collection",
+    };
+    return {
+      onMouseEnter: () => setHoverCard(cardZoom),
+      onMouseLeave: () => setHoverCard(null),
+      onFocus: () => setFocusCard(cardZoom),
+      onBlur: () => setFocusCard(null),
+    };
   };
 
   const buff = SIDE_BUFF_INFO[side];
@@ -207,9 +274,10 @@ export function GameMenu({
                         data-locked={locked ? "true" : "false"}
                         aria-pressed={selected}
                         aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""}`}
+                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""} · Q — крупно`}
                         disabled={locked}
                         onClick={() => toggleCard(card)}
+                        {...cardHover(card)}
                       >
                         <img
                           className="pick-face"
@@ -258,9 +326,10 @@ export function GameMenu({
                         data-locked={locked ? "true" : "false"}
                         aria-pressed={selected}
                         aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""}`}
+                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""} · Q — крупно`}
                         disabled={locked}
                         onClick={() => toggleCard(card)}
+                        {...cardHover(card)}
                       >
                         <span className="pick-sigil" aria-hidden="true">
                           {cardIcon(card)}
@@ -309,6 +378,7 @@ export function GameMenu({
           </div>
         </section>
       </div>
+      {zoom ? <CardZoom card={zoom} onClose={() => setZoom(null)} /> : null}
     </main>
   );
 }
