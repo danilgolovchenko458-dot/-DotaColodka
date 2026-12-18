@@ -39,6 +39,16 @@
 - [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карта на поле берёт высоту от ряда, а ширину — из пропорции 4.15 / 5.35.
 - [MDN: длины относительно вьюпорта](https://developer.mozilla.org/en-US/docs/Web/CSS/length#relative_length_units_based_on_viewport) — `100dvh` и `clamp()` с `vh`/`vw`, чтобы шапка, ряды и рука подстраивались под высоту окна.
 
+## Карта поля, панель стороны, рука и читаемый текст
+
+- [Hearthstone](https://hearthstone.blizzard.com/) — больше карт в руке, чем помещается в веере: рука показывает окно карт и прокручивается стрелками; при наведении карта раскрывается крупной копией, не перекрывая стол модальным окном.
+- [Legends of Runeterra](https://playruneterra.com/) — сторона игрока в одном блоке: портрет-аватар, имя, счётчик силы и стопки руки, колоды и сброса; число карт в руке не дублируется отдельно от стопки.
+- [Gwent: The Witcher Card Game](https://www.playgwent.com/) — карточка стороны с аватаром вместо условного значка и общая сила в её панели; ряд погоды и знамёна читаются поверх приглушённой текстуры.
+- [WAI-ARIA APG: Carousel Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) — окно с кнопками «назад/вперёд» и счётчиком «1–7 из N» для руки: кнопки подписаны, текущее окно озвучивается, фокусная карта возвращается в окно.
+- [MDN: filter](https://developer.mozilla.org/en-US/docs/Web/CSS/filter) — `brightness(0.6) blur(2px)` на отдельном фоновом слое ряда: текстура лавы и леса приглушена и размыта, а карты, эмблемы и подписи поверх остаются резкими.
+- [MDN: text-shadow](https://developer.mozilla.org/en-US/docs/Web/CSS/text-shadow) — тень букв и тёмные подложки под именем, способностью, меткой ряда и правилом, чтобы текст читался на светлом портрете.
+- [MDN: object-fit](https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit) — квадратная аватарка стороны в фаске (`object-fit: cover`) без искажения пропорций.
+
 ## 3D-перспектива и объём стола
 
 - [MDN: perspective](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective) — перспектива родителя и точка схода, без которых `rotateX` и `translateZ` остаются плоскими; отсюда наклон столешницы и глубина вынесенных панелей.
