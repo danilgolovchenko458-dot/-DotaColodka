@@ -8337,7 +8337,7 @@ body {
 .game-page--battle .table-rows {
   display: flex;
   flex-direction: column;
-  gap: clamp(0.24rem, 0.55vh, 0.4rem);
+  gap: clamp(0.12rem, 0.28vh, 0.22rem);
   min-width: 0;
   min-height: 0;
 }
@@ -8371,7 +8371,8 @@ body {
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: 0.16rem 0.35rem 0.16rem 0.28rem;
+  padding: clamp(0.04rem, 0.1vh, 0.08rem) 0.35rem clamp(0.04rem, 0.1vh, 0.08rem)
+    0.28rem;
   overflow: hidden;
   isolation: isolate;
   border-radius: 0.3rem;
@@ -8573,7 +8574,7 @@ body {
   height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 0.04rem clamp(0.18rem, 0.4vw, 0.4rem);
+  padding: 0.02rem clamp(0.18rem, 0.4vw, 0.4rem);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
@@ -8825,7 +8826,7 @@ body {
   color: #e2f5ff;
 }
 
-/* Карты на поле: компактные, с крупным артом, силой в кружке и иконкой способности. */
+/* Карты на поле: крупные, с полноразмерным артом, небольшой силой в кружке и иконкой способности. */
 .game-page--battle .battle-table .unit-card {
   --unit-accent: #b08a3e;
   --card-accent: var(--unit-accent);
@@ -8835,7 +8836,7 @@ body {
   flex-direction: column;
   flex: 0 0 auto;
   width: auto;
-  height: calc(100% - 0.45rem);
+  height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));
   min-height: 0;
   max-height: none;
   max-width: none;
@@ -8874,7 +8875,7 @@ body {
 .game-page--battle .battle-table .unit-card:hover,
 .game-page--battle .battle-table .unit-card:focus-visible {
   z-index: 10;
-  transform: scale(1.08);
+  transform: scale(1.04);
   filter: brightness(1.06);
 }
 
@@ -8944,16 +8945,16 @@ body {
 
 .game-page--battle .battle-table .unit-card .unit-top {
   position: absolute;
-  top: clamp(0.08rem, 0.2vh, 0.14rem);
-  left: clamp(0.08rem, 0.2vh, 0.14rem);
-  right: clamp(0.08rem, 0.2vh, 0.14rem);
+  top: clamp(0.04rem, 0.1vh, 0.08rem);
+  left: clamp(0.04rem, 0.1vh, 0.08rem);
+  right: clamp(0.04rem, 0.1vh, 0.08rem);
   bottom: auto;
   z-index: 4;
   display: flex;
   flex-direction: row-reverse;
   align-items: flex-start;
   justify-content: space-between;
-  gap: clamp(0.06rem, 0.14vh, 0.12rem);
+  gap: clamp(0.04rem, 0.1vh, 0.08rem);
   max-width: none;
   pointer-events: none;
 }
@@ -8969,17 +8970,17 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   order: 1;
-  min-width: clamp(0.92rem, 2vh, 1.5rem);
-  height: clamp(0.92rem, 2vh, 1.5rem);
-  padding: 0 0.06rem;
+  min-width: clamp(0.8rem, 1.7vh, 1.2rem);
+  height: clamp(0.8rem, 1.7vh, 1.2rem);
+  padding: 0 0.04rem;
   border-radius: 50%;
-  border: 2px solid var(--unit-accent, #b08a3e);
+  border: 1.5px solid var(--unit-accent, #b08a3e);
   background: radial-gradient(circle at 35% 28%, #4b341b 0%, #1c120a 70%);
   box-shadow:
     inset 0 1px 2px rgba(255, 225, 170, 0.24),
     0 1px 3px rgba(0, 0, 0, 0.7);
   font-family: var(--font-display);
-  font-size: clamp(0.5rem, 1.15vh, 0.82rem);
+  font-size: clamp(0.5rem, 1.04vh, 0.76rem);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -9866,7 +9867,7 @@ body {
   .game-page--battle .table-rows {
     grid-area: rows;
     flex: 1 1 0;
-    gap: clamp(0.2rem, 0.52vh, 0.38rem);
+    gap: clamp(0.12rem, 0.28vh, 0.22rem);
     min-height: 0;
   }
 
@@ -9886,8 +9887,8 @@ body {
     width: 100%;
     height: 100%;
     min-height: 0;
-    padding: clamp(0.08rem, 0.2vh, 0.16rem) clamp(0.28rem, 0.55vw, 0.55rem)
-      clamp(0.08rem, 0.2vh, 0.16rem) clamp(0.24rem, 0.48vw, 0.46rem);
+    padding: clamp(0.04rem, 0.1vh, 0.08rem) clamp(0.28rem, 0.55vw, 0.55rem)
+      clamp(0.04rem, 0.1vh, 0.08rem) clamp(0.24rem, 0.48vw, 0.46rem);
     border-radius: 0.3rem;
     transform: none;
     transform-style: flat;
@@ -9913,7 +9914,7 @@ body {
     align-items: center;
     height: 100%;
     min-height: 0;
-    padding: 0.04rem clamp(0.18rem, 0.4vw, 0.4rem);
+    padding: 0.02rem clamp(0.18rem, 0.4vw, 0.4rem);
     overflow-x: auto;
     overflow-y: hidden;
     perspective: none;
@@ -9923,7 +9924,7 @@ body {
   .game-page--battle .battle-table .unit-card {
     --card-stand: 0deg;
     width: auto;
-    height: calc(100% - 0.45rem);
+    height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));
     min-height: 0;
     max-height: none;
     max-width: none;
@@ -9939,7 +9940,7 @@ body {
   .game-page--battle .battle-table .unit-card:hover,
   .game-page--battle .battle-table .unit-card:focus-visible {
     z-index: 10;
-    transform: scale(1.08);
+    transform: scale(1.04);
     filter: brightness(1.06);
   }
 
@@ -10215,7 +10216,7 @@ body {
 
   .game-page--battle .board-row {
     flex: 0 0 auto;
-    min-height: 4.3rem;
+    min-height: 4.9rem;
   }
 
   .game-page--battle .table-half .board-row .row-plank {
@@ -10247,18 +10248,18 @@ body {
   }
 
   .game-page--battle .battle-table .row-units {
-    min-height: 4rem;
+    min-height: 4.6rem;
     align-items: center;
     gap: 0.26rem;
-    padding: 0.08rem 0.18rem;
+    padding: 0.06rem 0.18rem;
     perspective: none;
     overflow-x: auto;
     overflow-y: hidden;
   }
 
   .game-page--battle .battle-table .unit-card {
-    width: 3.15rem;
-    height: 3.95rem;
+    width: 3.56rem;
+    height: 4.48rem;
     min-height: 0;
     aspect-ratio: auto;
     transform: none;
@@ -10274,17 +10275,17 @@ body {
   }
 
   .game-page--battle .battle-table .unit-card .unit-top {
-    top: 0.1rem;
-    right: 0.1rem;
-    left: 0.1rem;
+    top: 0.08rem;
+    right: 0.08rem;
+    left: 0.08rem;
   }
 
   .game-page--battle .battle-table .unit-card .unit-power {
-    min-width: 1.02rem;
-    height: 1.02rem;
-    padding: 0 0.1rem;
+    min-width: 0.86rem;
+    height: 0.86rem;
+    padding: 0 0.04rem;
     border-width: 1.5px;
-    font-size: 0.56rem;
+    font-size: 0.5rem;
   }
 
   .game-page--battle .battle-table .unit-card .unit-ability {
@@ -10438,11 +10439,11 @@ body {
   }
 
   .game-page--battle .battle-table .unit-card .unit-power {
-    min-width: clamp(0.72rem, 2vh, 1.5rem);
-    height: clamp(0.72rem, 2vh, 1.5rem);
-    padding: 0 0.04rem;
-    border-width: 1.5px;
-    font-size: clamp(0.46rem, 1.1vh, 0.68rem);
+    min-width: clamp(0.72rem, 1.55vh, 1rem);
+    height: clamp(0.72rem, 1.55vh, 1rem);
+    padding: 0;
+    border-width: 1px;
+    font-size: clamp(0.44rem, 0.98vh, 0.64rem);
   }
 
   .game-page--battle .battle-table .unit-card .unit-ability {

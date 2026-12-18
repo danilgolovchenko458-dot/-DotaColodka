@@ -473,7 +473,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(section).not.toContain(".pile--hand");
   });
 
-  it("карты поля компактные: сила в круглом медальоне и иконка способности, без строки, латиницы и правила", () => {
+  it("карты поля крупные: сила в небольшом круглом медальоне и иконка способности, без строки, латиницы и правила", () => {
     const unit = fnBlock(board, "BoardUnit");
     for (const className of [
       "unit-art",
@@ -519,7 +519,9 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(card).toContain("position: relative;");
     expect(card).toContain("width: auto;");
-    expect(card).toContain("height: calc(100% - 0.45rem);");
+    expect(card).toContain(
+      "height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));",
+    );
     expect(card).toContain("aspect-ratio: 4.3 / 5.4;");
     expect(card).toContain("border: 2px solid var(--unit-accent);");
     expect(card).toContain("transform: none;");
@@ -541,8 +543,21 @@ describe("Деревянный стол в духе Gwent", () => {
       ".game-page--battle .battle-table .unit-card:hover,",
     );
     expect(cardHover).toContain("z-index: 10;");
-    expect(cardHover).toContain("transform: scale(1.08);");
+    expect(cardHover).toContain("transform: scale(1.04);");
     expect(cardHover).toContain("filter: brightness(1.06);");
+
+    const desktopCard = block(
+      desktop,
+      ".game-page--battle .battle-table .unit-card {",
+    );
+    expect(desktopCard).toContain(
+      "height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));",
+    );
+    const desktopCardHover = block(
+      desktop,
+      ".game-page--battle .battle-table .unit-card:hover,",
+    );
+    expect(desktopCardHover).toContain("transform: scale(1.04);");
 
     const art = block(
       section,
@@ -576,7 +591,10 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(power).toContain("display: inline-flex;");
     expect(power).toContain("border-radius: 50%;");
-    expect(power).toContain("border: 2px solid var(--unit-accent, #b08a3e);");
+    expect(power).toContain("border: 1.5px solid var(--unit-accent, #b08a3e);");
+    expect(power).toContain("min-width: clamp(0.8rem, 1.7vh, 1.2rem);");
+    expect(power).toContain("height: clamp(0.8rem, 1.7vh, 1.2rem);");
+    expect(power).toContain("font-size: clamp(0.5rem, 1.04vh, 0.76rem);");
     expect(power).toContain("font-family: var(--font-display);");
     expect(
       block(
@@ -967,10 +985,13 @@ describe("Деревянный стол в духе Gwent", () => {
       mobile,
       ".game-page--battle .battle-table .unit-card {",
     );
-    expect(mobileUnit).toContain("width: 3.15rem;");
-    expect(mobileUnit).toContain("height: 3.95rem;");
+    expect(mobileUnit).toContain("width: 3.56rem;");
+    expect(mobileUnit).toContain("height: 4.48rem;");
     expect(mobileUnit).toContain("aspect-ratio: auto;");
     expect(mobileUnit).toContain("animation: unit-in 0.22s ease-out both;");
+    expect(block(mobile, ".game-page--battle .board-row {")).toContain(
+      "min-height: 4.9rem;",
+    );
     const mobileHover = block(
       mobile,
       ".game-page--battle .battle-table .unit-card:hover,",
@@ -978,12 +999,13 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(mobileHover).toContain("z-index: 1;");
     expect(mobileHover).toContain("transform: none;");
     expect(mobileHover).toContain("filter: none;");
-    expect(
-      block(
-        mobile,
-        ".game-page--battle .battle-table .unit-card .unit-power {",
-      ),
-    ).toContain("min-width: 1.02rem;");
+    const mobilePower = block(
+      mobile,
+      ".game-page--battle .battle-table .unit-card .unit-power {",
+    );
+    expect(mobilePower).toContain("min-width: 0.86rem;");
+    expect(mobilePower).toContain("height: 0.86rem;");
+    expect(mobilePower).toContain("font-size: 0.5rem;");
     const mobileFan = block(mobile, ".game-page--battle .hand-fan {");
     expect(mobileFan).toContain("display: flex;");
     expect(mobileFan).toContain("overflow-x: auto;");
@@ -1029,9 +1051,13 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(top).toContain("top: 0.06rem;");
     expect(top).toContain("gap: 0.04rem;");
-    expect(
-      block(low, ".game-page--battle .battle-table .unit-card .unit-power {"),
-    ).toContain("border-width: 1.5px;");
+    const lowPower = block(
+      low,
+      ".game-page--battle .battle-table .unit-card .unit-power {",
+    );
+    expect(lowPower).toContain("min-width: clamp(0.72rem, 1.55vh, 1rem);");
+    expect(lowPower).toContain("height: clamp(0.72rem, 1.55vh, 1rem);");
+    expect(lowPower).toContain("border-width: 1px;");
     expect(
       block(low, ".game-page--battle .battle-table .unit-card .unit-ability {"),
     ).toContain("min-height: clamp(0.62rem, 1.6vh, 1.35rem);");
