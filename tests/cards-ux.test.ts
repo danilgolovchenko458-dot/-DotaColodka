@@ -112,14 +112,14 @@ describe("плотные текстуры рядов и просмотр кар�
 });
 
 describe("очки силы и игровой шрифт", () => {
-  it("на рядах нет очков силы, общая сила стороны остаётся", () => {
+  it("сила ряда — в круглом медальоне у эмблемы, общая сила стороны остаётся в панели", () => {
     const board = readFileSync(
       join(process.cwd(), "src", "components", "game", "game-board.tsx"),
       "utf8",
     );
-    expect(board).not.toContain("row-score");
-    expect(board).not.toContain("rowPower");
-    expect(board).not.toContain("Сила ряда");
+    expect(board).toContain("rowPower");
+    expect(board).toContain("row-score");
+    expect(board).toContain("Сила ряда");
     expect(board).toContain("table-score");
     expect(board).toContain("Общая сила");
 
@@ -127,7 +127,7 @@ describe("очки силы и игровой шрифт", () => {
       join(process.cwd(), "src", "app", "globals.css"),
       "utf8",
     );
-    expect(css).not.toContain(".row-score");
+    expect(css).toContain(".row-score");
   });
 
   it("игровые шрифты Russo One и Play лежат локально и подключены без внешней сети", () => {

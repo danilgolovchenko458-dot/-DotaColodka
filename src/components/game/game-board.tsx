@@ -38,6 +38,7 @@ import {
   pass,
   playCard,
   playerPower,
+  rowPower,
   startNextRound,
   unitPower,
 } from "../../game/engine";
@@ -418,11 +419,17 @@ export function GameBoard() {
           >
             Правила
           </button>
-          <button type="button" className="btn-ghost" onClick={backToMenu}>
-            В меню
-          </button>
           <button type="button" className="btn-ghost" onClick={rematch}>
             Заново
+          </button>
+          <button
+            type="button"
+            className="btn-close"
+            onClick={backToMenu}
+            aria-label="В меню"
+            title="В меню"
+          >
+            ×
           </button>
         </div>
       </header>
@@ -484,6 +491,8 @@ export function GameBoard() {
             onHoverCard={setHoverCard}
             onFocusCard={setFocusCard}
           />
+
+          <WeatherStrip weather={game.weather} />
         </section>
       </div>
 
@@ -605,7 +614,15 @@ function TableHalf({
       aria-label={`Поле: ${info.name}`}
       data-side={side}
     >
-      <PlayerCard side={side} player={player} game={game} isPlayer={isPlayer} />
+      <div className="table-side">
+        <PlayerCard
+          side={side}
+          player={player}
+          game={game}
+          isPlayer={isPlayer}
+        />
+        <LeaderCard side={side} />
+      </div>
 
       <div
         className="table-rows"
@@ -619,6 +636,7 @@ function TableHalf({
           const protectedRow = player.banners[row];
           const rune = player.runes[row];
           const frozen = isRowWeathered(game, side, row);
+          const rowTotal = rowPower(game, side, row);
           const rowClass = [
             "board-row",
             `board-row--${row}`,
@@ -640,6 +658,13 @@ function TableHalf({
             >
               <div className="row-plank">
                 <span className="row-bg" aria-hidden="true" />
+                <span
+                  className="row-score"
+                  title={`Сила ряда «${ROW_INFO[row].name}»: ${rowTotal}`}
+                  aria-label={`Сила ряда «${ROW_INFO[row].name}»: ${rowTotal}`}
+                >
+                  {rowTotal}
+                </span>
                 <div className="row-emblem">
                   <span className="row-icon" aria-hidden="true">
                     {ROW_INFO[row].icon}
@@ -713,7 +738,42 @@ function TableHalf({
           );
         })}
       </div>
+
+      <PileGroup side={side} player={player} />
     </section>
+  );
+}
+
+/** Карта лидера под панелью стороны: портрет стороны и её постоянный бафф без новой механики. */
+function LeaderCard({ side }: { side: Side }) {
+  const info = SIDE_INFO[side];
+  const buff = SIDE_BUFF_INFO[side];
+  const label = `Лидер ${info.name}: «${buff.name}» — ${buff.text}`;
+  return (
+    <div
+      className={`leader-card leader-card--${side}`}
+      title={label}
+      aria-label={label}
+    >
+      <span className="leader-art" aria-hidden="true">
+        <img
+          className="leader-face"
+          src={
+            side === "radiant"
+              ? "/table/avatar-radiant.jpg"
+              : "/table/avatar-dire.jpg"
+          }
+          alt=""
+          draggable={false}
+        />
+        <span className="leader-art-fade" aria-hidden="true" />
+      </span>
+      <span className="leader-body">
+        <span className="leader-kicker">Лидер</span>
+        <span className="leader-name">{buff.name}</span>
+        <span className="leader-text">{buff.short}</span>
+      </span>
+    </div>
   );
 }
 
@@ -733,6 +793,12 @@ function PlayerCard({
   const active = game.phase === "playing" && game.turn === side;
   const dawnSpent = side === "radiant" && !player.dawnReady;
   const passed = player.passed && game.phase === "playing";
+  const status = passed ? "Пас" : active ? "Ход" : "Ждёт";
+  const statusClass = passed
+    ? "table-status--pass"
+    : active
+      ? "table-status--active"
+      : "";
 
   return (
     <div
@@ -772,9 +838,18 @@ function PlayerCard({
           >
             <span aria-hidden="true">{buff.icon}</span> {buff.name}
           </span>
-          {passed ? <span className="pass-tag">пас</span> : null}
+          <span className={`table-status ${statusClass}`}>{status}</span>
         </div>
-        <Crystals wins={player.roundWins} />
+        <div className="table-player-meta">
+          <span
+            className="table-hand-count"
+            title={`Карт в руке: ${player.hand.length}`}
+          >
+            <span className="table-hand-num">{player.hand.length}</span>
+            <span className="table-hand-label">в руке</span>
+          </span>
+          <Crystals wins={player.roundWins} />
+        </div>
       </div>
       <div
         className="table-score"
@@ -784,7 +859,6 @@ function PlayerCard({
         <span className="table-score-num">{playerPower(game, side)}</span>
         <span className="table-score-label">сила</span>
       </div>
-      <PileGroup side={side} player={player} />
     </div>
   );
 }
@@ -800,13 +874,6 @@ function PileGroup({ side, player }: { side: Side; player: PlayerState }) {
       className={`piles piles--${side}`}
       aria-label={`Карты стороны «${info.name}»: в руке ${player.hand.length}, в колоде ${player.deck.length}, в сбросе ${player.discard.length}`}
     >
-      <Pile
-        kind="hand"
-        side={side}
-        count={player.hand.length}
-        label="рука"
-        title={`Карт в руке: ${player.hand.length}`}
-      />
       <Pile
         kind="deck"
         side={side}
@@ -834,7 +901,7 @@ function Pile({
   title,
   faceId,
 }: {
-  kind: "hand" | "deck" | "discard";
+  kind: "deck" | "discard";
   side: Side;
   count: number;
   label: string;
@@ -859,6 +926,47 @@ function Pile({
   );
 }
 
+/** Нижняя полоса погоды: три слота рядов с активной погодой или «Ясно». */
+function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
+  const summary = ROWS.map(
+    (row) =>
+      `${ROW_INFO[row].name.toLowerCase()} — ${
+        weather[row] ? WEATHER_INFO[row].name : "ясно"
+      }`,
+  ).join(", ");
+  return (
+    <div
+      className="weather-strip"
+      role="group"
+      aria-label={`Погода: ${summary}`}
+    >
+      {ROWS.map((row) => {
+        const on = weather[row];
+        return (
+          <span
+            key={row}
+            className={`weather-slot ${on ? "weather-slot--on" : ""}`}
+            title={
+              on
+                ? `${ROW_INFO[row].name}: ${WEATHER_INFO[row].name}`
+                : `${ROW_INFO[row].name}: ясно`
+            }
+            aria-hidden="true"
+          >
+            <span className="weather-row-icon">{ROW_INFO[row].icon}</span>
+            <span className="weather-row-name">{ROW_INFO[row].name}</span>
+            <span className="weather-name">
+              {on
+                ? `${WEATHER_INFO[row].icon} ${WEATHER_INFO[row].name}`
+                : "Ясно"}
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function BoardUnit({
   unit,
   owner,
@@ -877,7 +985,6 @@ function BoardUnit({
   const def = cardById(unit.defId);
   const ability = ABILITY_INFO[unit.ability];
   const row = unit.row ?? def.row;
-  const rule = unit.ability === "none" ? "" : cardRule(def);
   const powerClass = frozen
     ? "unit-power unit-power--frozen"
     : power > def.power
@@ -918,7 +1025,10 @@ function BoardUnit({
         <span className="unit-top">
           <span className={powerClass}>{power}</span>
           {ability.name ? (
-            <span className="unit-ability">
+            <span
+              className="unit-ability"
+              title={`${ability.name}: ${ability.text}`}
+            >
               <span className="unit-ability-icon" aria-hidden="true">
                 {ability.icon}
               </span>
@@ -926,12 +1036,9 @@ function BoardUnit({
             </span>
           ) : null}
         </span>
-        <span className="unit-row">{cardScope(def)}</span>
       </span>
       <span className="unit-body">
         <span className="unit-name">{def.name}</span>
-        <span className="unit-latin">{def.latin}</span>
-        {rule ? <span className="unit-text">{rule}</span> : null}
       </span>
       <CardFrame />
     </div>
