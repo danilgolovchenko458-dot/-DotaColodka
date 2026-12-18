@@ -38,6 +38,8 @@
 - [MDN: flex](https://developer.mozilla.org/en-US/docs/Web/CSS/flex) — равное растягивание половин и рядов на всю высоту экрана вместо фиксированных высот.
 - [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карта на поле берёт высоту от ряда, а ширину — из пропорции 4.15 / 5.35.
 - [MDN: длины относительно вьюпорта](https://developer.mozilla.org/en-US/docs/Web/CSS/length#relative_length_units_based_on_viewport) — `100dvh` и `clamp()` с `vh`/`vw`, чтобы шапка, ряды и рука подстраивались под высоту окна.
+- [MDN: repeating-linear-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-linear-gradient) — слоистые полосы досок и волокон дерева на столешнице и рядах без растровых текстур.
+- [MDN: box-shadow](https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow) — несколько `inset`-теней собирают плоскую деревянно-бронзовую раму по краю экрана, фаски и внутренние рамки рядов.
 
 ## Карта поля, панель стороны, рука и читаемый текст
 
@@ -69,7 +71,7 @@
 - [MDN: `<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video) — `muted`, `loop`, `playsinline`, `autoplay` и `poster` для фонового видео без звука и с мгновенным первым кадром.
 - [FFmpeg: xfade](https://ffmpeg.org/ffmpeg-filters.html#xfade) — перекрытие первых секунд ролика с его концом, из которого получается бесшовная петля без прыжка на стыке.
 - [Gwent: The Witcher Card Game — конструктор колоды (референс владельца)](https://www.playgwent.com/) — тёмная антикварная бронза и глубокий сине-зелёный, кожаная фактура старого фона, приглушённый свет и золотая оплётка панелей; фон поддерживает фракцию и не спорит с картами.
-- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — стол из тёмного дерева и бронзы: половины соперника и игрока, ряды-плашки с круглыми эмблемами и медальонами силы ряда, карточки сторон с общей силой в медальоне, стопки колоды и сброса с числом карт справа, рука веером внизу.
+- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — тёмно-коричневый деревянный стол на весь экран: шесть горизонтальных рядов с эмбоссированными иконками и круглыми медальонами силы, тёмные панели сторон с портретом, именем, счётчиками, крупным круглым счётом и статусом «Пас», крупная карта лидера под панелью, зелёная колода и красный сброс с числами справа, крестик закрытия, компактные карты поля с силой в кружке и нижняя полоса погоды.
 - [Codrops: Creative CSS & Canvas experiments](https://tympanus.net/codrops/) — каталог приёмов с canvas-частицами, туманом и интерактивом на `requestAnimationFrame`.
 - [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-контекст, `requestAnimationFrame`, `devicePixelRatio` и очистка слушателей.
 - [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза анимации, когда вкладка скрыта.
