@@ -4,10 +4,11 @@
 
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { applyAiAction, chooseAiAction } from "../../game/ai";
@@ -28,7 +29,7 @@ import {
   cardRule,
   cardScope,
 } from "../../game/cards";
-import type { Row, Side } from "../../game/cards";
+import type { CardDef, Row, Side } from "../../game/cards";
 import {
   canPlayCard,
   createGame,
@@ -53,6 +54,8 @@ import { GameMenu } from "./game-menu";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
 
 const AI_DELAY_MS = 800;
+/** Сколько карт рука показывает в веере одновременно; остальные доступны прокруткой окна. */
+const HAND_WINDOW = 7;
 
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
@@ -376,6 +379,12 @@ export function GameBoard() {
   };
 
   const lastLog = game.log[game.log.length - 1];
+  const handPreviewCard =
+    hoverCard?.origin === "hand"
+      ? hoverCard
+      : focusCard?.origin === "hand"
+        ? focusCard
+        : null;
   const hint = selectedUnit ? hintFor(selectedUnit, playerSide) : "";
   const target = selectedUnit ? playTarget(selectedUnit, playerSide) : null;
   const winnerInfo =
@@ -395,7 +404,7 @@ export function GameBoard() {
               : "Ваш ход";
 
   return (
-    <main className="game-page relative flex min-h-screen flex-col text-zinc-100">
+    <main className="game-page game-page--battle relative flex min-h-screen flex-col text-zinc-100">
       <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 md:px-8">
         <Link href="/" className="game-title">
           Game 1 <span className="game-title-sub">· карточная партия</span>
@@ -487,6 +496,11 @@ export function GameBoard() {
         onFocusCard={setFocusCard}
       />
 
+      {/* Крупная копия карты из руки при наведении или фокусе — поверх стола, но под шапкой и модалками. */}
+      {!zoom && !rulesOpen && game.phase === "playing" ? (
+        <HandPreview card={handPreviewCard} />
+      ) : null}
+
       {game.phase === "roundEnd" ? (
         <Overlay>
           <p className="overlay-kicker">Раунд {game.round} завершён</p>
@@ -540,16 +554,9 @@ export function GameBoard() {
   );
 }
 
-/** Декоративные слои физического стола: рама, торцы и блик не ловят клики и скрыты от диктора. */
+/** Декоративная рама стола по краю экрана: не ловит клики и скрыта от диктора. */
 function TableShell() {
-  return (
-    <div className="table-frame" aria-hidden="true">
-      <span className="table-rim" />
-      <span className="table-edge table-edge--front" />
-      <span className="table-edge table-edge--left" />
-      <span className="table-edge table-edge--right" />
-    </div>
-  );
+  return <div className="table-frame" aria-hidden="true" />;
 }
 
 function Crystals({ wins }: { wins: number }) {
@@ -598,14 +605,7 @@ function TableHalf({
       aria-label={`Поле: ${info.name}`}
       data-side={side}
     >
-      <div className="table-rail table-rail--info">
-        <PlayerCard
-          side={side}
-          player={player}
-          game={game}
-          isPlayer={isPlayer}
-        />
-      </div>
+      <PlayerCard side={side} player={player} game={game} isPlayer={isPlayer} />
 
       <div
         className="table-rows"
@@ -639,6 +639,7 @@ function TableHalf({
               data-icon={ROW_INFO[row].icon}
             >
               <div className="row-plank">
+                <span className="row-bg" aria-hidden="true" />
                 <div className="row-emblem">
                   <span className="row-icon" aria-hidden="true">
                     {ROW_INFO[row].icon}
@@ -712,10 +713,6 @@ function TableHalf({
           );
         })}
       </div>
-
-      <div className="table-rail table-rail--piles">
-        <PileGroup side={side} player={player} />
-      </div>
     </section>
   );
 }
@@ -735,7 +732,6 @@ function PlayerCard({
   const buff = SIDE_BUFF_INFO[side];
   const active = game.phase === "playing" && game.turn === side;
   const dawnSpent = side === "radiant" && !player.dawnReady;
-  const emblem = side === "radiant" ? "☀" : "☾";
   const passed = player.passed && game.phase === "playing";
 
   return (
@@ -745,7 +741,16 @@ function PlayerCard({
       <div className="table-player-main">
         <div className="table-player-id">
           <span className="table-emblem" aria-hidden="true">
-            {emblem}
+            <img
+              className="table-avatar"
+              src={
+                side === "radiant"
+                  ? "/table/avatar-radiant.jpg"
+                  : "/table/avatar-dire.jpg"
+              }
+              alt=""
+              draggable={false}
+            />
           </span>
           <span className="table-player-name">
             <span className="side-name">{info.name}</span>
@@ -767,12 +772,6 @@ function PlayerCard({
           >
             <span aria-hidden="true">{buff.icon}</span> {buff.name}
           </span>
-          <span
-            className="table-hand-chip"
-            title={`Карт в руке: ${player.hand.length}`}
-          >
-            рука: {player.hand.length}
-          </span>
           {passed ? <span className="pass-tag">пас</span> : null}
         </div>
         <Crystals wins={player.roundWins} />
@@ -785,6 +784,7 @@ function PlayerCard({
         <span className="table-score-num">{playerPower(game, side)}</span>
         <span className="table-score-label">сила</span>
       </div>
+      <PileGroup side={side} player={player} />
     </div>
   );
 }
@@ -877,6 +877,7 @@ function BoardUnit({
   const def = cardById(unit.defId);
   const ability = ABILITY_INFO[unit.ability];
   const row = unit.row ?? def.row;
+  const rule = unit.ability === "none" ? "" : cardRule(def);
   const powerClass = frozen
     ? "unit-power unit-power--frozen"
     : power > def.power
@@ -906,23 +907,106 @@ function BoardUnit({
       onFocus={focus}
       onBlur={blur}
     >
-      <span className={powerClass}>{power}</span>
-      <img
-        className="unit-face"
-        src={cardArt(def.id)}
-        alt=""
-        draggable={false}
-      />
+      <span className="unit-art">
+        <img
+          className="unit-face"
+          src={cardArt(def.id)}
+          alt=""
+          draggable={false}
+        />
+        <span className="unit-art-fade" aria-hidden="true" />
+        <span className="unit-top">
+          <span className={powerClass}>{power}</span>
+          {ability.name ? (
+            <span className="unit-ability">
+              <span className="unit-ability-icon" aria-hidden="true">
+                {ability.icon}
+              </span>
+              <span className="unit-ability-name">{ability.name}</span>
+            </span>
+          ) : null}
+        </span>
+        <span className="unit-row">{cardScope(def)}</span>
+      </span>
       <span className="unit-body">
         <span className="unit-name">{def.name}</span>
         <span className="unit-latin">{def.latin}</span>
+        {rule ? <span className="unit-text">{rule}</span> : null}
       </span>
-      {unit.ability !== "none" ? (
-        <span className="unit-ability" aria-hidden="true">
-          {ability.icon}
-        </span>
-      ) : null}
       <CardFrame />
+    </div>
+  );
+}
+
+/** Лицевая часть карты руки: та же разметка у веера и у крупной hover-копии. */
+function HandCardFace({ def, power }: { def: CardDef; power: number }) {
+  const ability = ABILITY_INFO[def.ability];
+  const rule = cardRule(def);
+  const special = def.kind !== "hero";
+  const specialKind = def.kind === "hero" ? null : def.kind;
+  const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
+  return (
+    <>
+      <span className={`hc-art hc-art--${def.kind}`}>
+        {special ? (
+          <>
+            <span className="hc-special-bg" aria-hidden="true" />
+            <span className="hc-sigil" aria-hidden="true">
+              {cardIcon(def)}
+            </span>
+          </>
+        ) : (
+          <img
+            className="hc-art-img"
+            src={cardArt(def.id)}
+            alt=""
+            draggable={false}
+          />
+        )}
+        <span className="hc-art-fade" aria-hidden="true" />
+        <span className="hc-top">
+          {special && kindInfo ? (
+            <span className="hc-kind">
+              <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
+            </span>
+          ) : (
+            <>
+              <span className="hc-power">{power}</span>
+              {ability.name ? (
+                <span className="hc-ability">
+                  <span aria-hidden="true">{ability.icon}</span> {ability.name}
+                </span>
+              ) : null}
+            </>
+          )}
+        </span>
+        <span className="hc-row">{cardScope(def)}</span>
+      </span>
+      <span className="hc-body">
+        <span className="hc-name">{def.name}</span>
+        <span className="hc-latin">{def.latin}</span>
+        <span className="hc-text">{rule}</span>
+      </span>
+      <CardFrame />
+    </>
+  );
+}
+
+/** Увеличенная некликабельная копия карты из руки по центру экрана. */
+function HandPreview({ card }: { card: ZoomCard | null }) {
+  if (!card) return null;
+  const def = cardById(card.defId);
+  return (
+    <div className="hand-preview" aria-hidden="true">
+      <div className="hand-preview-card">
+        <div
+          className="hand-card hand-card--preview"
+          data-kind={def.kind}
+          data-row={def.row ?? undefined}
+        >
+          <HandCardFace def={def} power={card.power ?? def.power} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -943,26 +1027,59 @@ function HandFan({
   onFocusCard: (card: ZoomCard | null) => void;
 }) {
   const count = hand.length;
-  const step = count > 1 ? Math.min(1.5, 8 / (count - 1)) : 0;
+  const [windowStart, setWindowStart] = useState(0);
+  const lastWheel = useRef(0);
+  const maxStart = Math.max(0, count - HAND_WINDOW);
+  const start = Math.min(windowStart, maxStart);
+  const visible = hand.slice(start, start + HAND_WINDOW);
+  const shiftWindow = useCallback(
+    (delta: number) => {
+      setWindowStart((current) => {
+        const bounded = Math.min(current, maxStart);
+        return Math.max(0, Math.min(maxStart, bounded + delta));
+      });
+    },
+    [maxStart],
+  );
+
+  const revealCard = (index: number) => {
+    setWindowStart((current) => {
+      const bounded = Math.min(current, maxStart);
+      if (index < bounded) return index;
+      if (index >= bounded + HAND_WINDOW) {
+        return Math.max(0, Math.min(maxStart, index - HAND_WINDOW + 1));
+      }
+      return bounded;
+    });
+  };
 
   return (
     <div className="hand-area relative z-20">
-      <div className="hand-fan" role="group" aria-label="Ваша рука">
-        {hand.map((unit, index) => {
+      <div
+        className="hand-fan"
+        role="group"
+        aria-label="Ваша рука"
+        onWheel={(event) => {
+          if (count <= HAND_WINDOW) return;
+          const delta =
+            Math.abs(event.deltaX) > Math.abs(event.deltaY)
+              ? event.deltaX
+              : event.deltaY;
+          if (Math.abs(delta) < 4) return;
+          const now = Date.now();
+          if (now - lastWheel.current < 90) return;
+          lastWheel.current = now;
+          shiftWindow(delta > 0 ? 1 : -1);
+        }}
+      >
+        {visible.map((unit, visibleIndex) => {
+          const index = start + visibleIndex;
           const def = cardById(unit.defId);
           const ability = ABILITY_INFO[def.ability];
           const rule = cardRule(def);
           const specialKind = def.kind === "hero" ? null : def.kind;
-          const special = specialKind !== null;
-          const offset = index - (count - 1) / 2;
-          const angle = offset * step;
-          const lift = offset * offset * 0.35;
-          const isSelected = selected === unit.uid;
-          const style = {
-            "--angle": `${angle}deg`,
-            "--lift": `${lift}px`,
-          } as CSSProperties;
           const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
+          const isSelected = selected === unit.uid;
           const ariaLabel = kindInfo
             ? `${def.name}, ${kindInfo.name}: ${rule}`
             : `${def.name}, сила ${unit.power}, ${def.row ? ROW_INFO[def.row].name : ""}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
@@ -970,7 +1087,6 @@ function HandFan({
             <div
               key={unit.uid}
               className="hand-slot"
-              style={style}
               data-selected={isSelected ? "true" : undefined}
             >
               <button
@@ -982,60 +1098,53 @@ function HandFan({
                 aria-pressed={isSelected}
                 aria-label={`${ariaLabel}. Нажмите Q, чтобы рассмотреть карту крупно.`}
                 title={`${ariaLabel} · Q — крупно`}
-                onClick={() => onSelect(unit.uid)}
+                onClick={() => {
+                  revealCard(index);
+                  onSelect(unit.uid);
+                }}
                 onMouseEnter={() => onHoverCard(handZoom(unit))}
                 onMouseLeave={() => onHoverCard(null)}
-                onFocus={() => onFocusCard(handZoom(unit))}
+                onFocus={(event) => {
+                  revealCard(index);
+                  if (event.currentTarget.matches(":focus-visible")) {
+                    onFocusCard(handZoom(unit));
+                  }
+                }}
                 onBlur={() => onFocusCard(null)}
               >
-                <span className={`hc-art hc-art--${def.kind}`}>
-                  {special ? (
-                    <>
-                      <span className="hc-special-bg" aria-hidden="true" />
-                      <span className="hc-sigil" aria-hidden="true">
-                        {cardIcon(def)}
-                      </span>
-                    </>
-                  ) : (
-                    <img
-                      className="hc-art-img"
-                      src={cardArt(def.id)}
-                      alt=""
-                      draggable={false}
-                    />
-                  )}
-                  <span className="hc-art-fade" aria-hidden="true" />
-                  <span className="hc-top">
-                    {special && kindInfo ? (
-                      <span className="hc-kind">
-                        <span aria-hidden="true">{kindInfo.icon}</span>{" "}
-                        {kindInfo.name}
-                      </span>
-                    ) : (
-                      <>
-                        <span className="hc-power">{unit.power}</span>
-                        {ability.name ? (
-                          <span className="hc-ability">
-                            <span aria-hidden="true">{ability.icon}</span>{" "}
-                            {ability.name}
-                          </span>
-                        ) : null}
-                      </>
-                    )}
-                  </span>
-                  <span className="hc-row">{cardScope(def)}</span>
-                </span>
-                <span className="hc-body">
-                  <span className="hc-name">{def.name}</span>
-                  <span className="hc-latin">{def.latin}</span>
-                  <span className="hc-text">{rule}</span>
-                </span>
-                <CardFrame />
+                <HandCardFace def={def} power={unit.power} />
               </button>
             </div>
           );
         })}
       </div>
+      {count > HAND_WINDOW ? (
+        <div className="hand-window">
+          <button
+            type="button"
+            className="hand-window-btn"
+            onClick={() => shiftWindow(-1)}
+            disabled={start <= 0}
+            aria-label="Предыдущие карты в руке"
+            title="Предыдущие карты"
+          >
+            ‹
+          </button>
+          <span className="hand-window-count" aria-live="polite">
+            {start + 1}–{start + visible.length} из {count}
+          </span>
+          <button
+            type="button"
+            className="hand-window-btn"
+            onClick={() => shiftWindow(1)}
+            disabled={start >= maxStart}
+            aria-label="Следующие карты в руке"
+            title="Следующие карты"
+          >
+            ›
+          </button>
+        </div>
+      ) : null}
       {count === 0 ? <div className="hand-empty">Карт в руке нет</div> : null}
     </div>
   );
