@@ -5696,7 +5696,7 @@ body {
     box-shadow 0.15s ease;
 }
 
-.table-half .board-row .row-plank > * {
+.table-half .board-row .row-plank > :not(.row-weather) {
   position: relative;
   z-index: 1;
 }
@@ -8478,6 +8478,12 @@ body {
   box-shadow: inset -1px 0 0 rgba(255, 220, 160, 0.06);
 }
 
+/* Медальон силы и эмблема ряда остаются поверх поля погоды. */
+.game-page--battle .table-half .board-row .row-score,
+.game-page--battle .table-half .board-row .row-emblem {
+  z-index: 3;
+}
+
 .game-page--battle .table-half .board-row .row-icon {
   display: inline-flex;
   align-items: center;
@@ -9743,6 +9749,7 @@ body {
   perspective-origin: 50% 44%;
   transform-style: preserve-3d;
   pointer-events: none;
+  animation: weather-camera 9s ease-in-out infinite alternate;
 }
 
 .weather-scene > span {
@@ -10222,6 +10229,324 @@ body {
 .card-zoom[data-kind="clear"] .cz-sigil {
   z-index: 3;
   animation: weather-sigil-float 4.6s ease-in-out infinite alternate;
+}
+
+/* Погода на ряду: объёмное поле поверх карт и дерева — туман, дождь или мороз на разной глубине. */
+.row-weather {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  perspective: 24rem;
+  perspective-origin: 50% 44%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  animation: weather-row-camera 10s ease-in-out infinite alternate;
+}
+
+.row-weather > span {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.row-weather-haze {
+  inset: 0;
+  border-radius: inherit;
+}
+
+.row-weather-stage {
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.row-weather-stage > span {
+  position: absolute;
+  inset: -25%;
+  display: block;
+  pointer-events: none;
+  transform: translateZ(var(--row-z, 0));
+}
+
+/* Кромешный туман: три полосы тумана бесшовно ползут по ряду в разные стороны. */
+.row-weather--ranged .row-weather-haze {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(206, 226, 214, 0.1),
+      rgba(168, 194, 180, 0.16) 52%,
+      rgba(214, 232, 220, 0.12)
+    ),
+    radial-gradient(
+      84% 130% at 50% 50%,
+      rgba(176, 204, 188, 0.16),
+      transparent 76%
+    );
+  mix-blend-mode: screen;
+}
+
+.row-weather--ranged .row-weather-far {
+  --row-z: -1.8rem;
+  top: -22%;
+  right: auto;
+  bottom: -22%;
+  left: -100%;
+  width: 300%;
+  background-repeat: repeat;
+  background-size: 33.3333% 100%;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(
+      30% 55% at 15% 45%,
+      rgba(206, 224, 212, 0.38),
+      transparent 72%
+    ),
+    radial-gradient(
+      26% 42% at 46% 62%,
+      rgba(168, 194, 180, 0.3),
+      transparent 74%
+    ),
+    radial-gradient(
+      32% 50% at 78% 38%,
+      rgba(190, 214, 198, 0.34),
+      transparent 72%
+    );
+  opacity: 0.72;
+  animation: row-fog-drift 27s linear infinite;
+}
+
+.row-weather--ranged .row-weather-mid {
+  --row-z: 0.6rem;
+  top: -22%;
+  right: auto;
+  bottom: -22%;
+  left: -100%;
+  width: 300%;
+  background-repeat: repeat;
+  background-size: 33.3333% 100%;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(
+      34% 52% at 22% 52%,
+      rgba(226, 240, 230, 0.44),
+      transparent 68%
+    ),
+    radial-gradient(
+      28% 46% at 62% 40%,
+      rgba(206, 226, 214, 0.36),
+      transparent 70%
+    ),
+    radial-gradient(
+      32% 48% at 90% 60%,
+      rgba(216, 234, 220, 0.4),
+      transparent 70%
+    );
+  animation: row-fog-drift 17s linear infinite reverse;
+}
+
+.row-weather--ranged .row-weather-near {
+  --row-z: 3.4rem;
+  top: -22%;
+  right: auto;
+  bottom: -22%;
+  left: -100%;
+  width: 300%;
+  background-repeat: repeat;
+  background-size: 33.3333% 100%;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(
+      30% 44% at 18% 46%,
+      rgba(236, 246, 238, 0.44),
+      transparent 66%
+    ),
+    radial-gradient(
+      24% 38% at 56% 58%,
+      rgba(226, 240, 230, 0.4),
+      transparent 68%
+    ),
+    radial-gradient(
+      28% 42% at 84% 44%,
+      rgba(232, 244, 234, 0.38),
+      transparent 68%
+    );
+  opacity: 0.86;
+  animation: row-fog-drift 10.5s linear infinite;
+}
+
+.row-weather--ranged .row-weather-glow {
+  background: radial-gradient(
+    62% 110% at 50% 54%,
+    rgba(214, 238, 220, 0.24),
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  animation: weather-glow-pulse 6.2s ease-in-out infinite;
+}
+
+/* Трескучий мороз: снег на двух планах, ледяные вихри и студёная дымка. */
+.row-weather--melee .row-weather-haze {
+  background:
+    radial-gradient(
+      84% 130% at 50% 50%,
+      rgba(176, 224, 255, 0.12),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(190, 228, 255, 0.16),
+      rgba(120, 190, 245, 0.08) 50%,
+      rgba(200, 236, 255, 0.18)
+    );
+  box-shadow: inset 0 0 1.4rem rgba(125, 211, 252, 0.24);
+}
+
+.row-weather--melee .row-weather-far {
+  --row-z: -2rem;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 1px, transparent 1.7px),
+    radial-gradient(
+      circle,
+      rgba(214, 240, 255, 0.82) 0 0.9px,
+      transparent 1.5px
+    );
+  background-size: 2.4rem 2.2rem;
+  opacity: 0.85;
+  animation: row-snow-far 8s linear infinite;
+}
+
+.row-weather--melee .row-weather-mid {
+  --row-z: 0.4rem;
+  top: -15%;
+  right: auto;
+  bottom: -15%;
+  left: -100%;
+  width: 300%;
+  background-image:
+    radial-gradient(
+      30% 60% at 18% 48%,
+      rgba(190, 228, 255, 0.22),
+      transparent 72%
+    ),
+    radial-gradient(
+      26% 52% at 54% 56%,
+      rgba(216, 240, 255, 0.2),
+      transparent 74%
+    ),
+    radial-gradient(
+      32% 58% at 86% 42%,
+      rgba(170, 214, 250, 0.2),
+      transparent 72%
+    );
+  background-size: 33.3333% 100%;
+  background-repeat: repeat;
+  mix-blend-mode: screen;
+  animation: row-fog-drift 21s linear infinite;
+}
+
+.row-weather--melee .row-weather-near {
+  --row-z: 3.4rem;
+  background-image:
+    radial-gradient(
+      circle,
+      #fff 0 1.6px,
+      rgba(230, 246, 255, 0.9) 1.6px 2.4px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle,
+      rgba(236, 250, 255, 0.92) 0 1.3px,
+      transparent 2.2px
+    );
+  background-size: 3.8rem 3.4rem;
+  opacity: 0.95;
+  animation: row-snow-near 4.6s linear infinite;
+}
+
+.row-weather--melee .row-weather-glow {
+  background: radial-gradient(
+    58% 120% at 50% 50%,
+    rgba(206, 238, 255, 0.28),
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  animation: weather-glow-pulse 5.2s ease-in-out infinite;
+}
+
+/* Проливной дождь: два плана косых струй, синяя мгла и редкая вспышка молнии. */
+.row-weather--siege .row-weather-haze {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(64, 110, 190, 0.2),
+      rgba(40, 76, 140, 0.12) 55%,
+      rgba(24, 46, 96, 0.22)
+    ),
+    radial-gradient(
+      76% 120% at 52% 48%,
+      rgba(110, 160, 240, 0.14),
+      transparent 74%
+    );
+}
+
+.row-weather--siege .row-weather-far {
+  --row-z: -2.2rem;
+  background-image: repeating-linear-gradient(
+    76deg,
+    transparent 0 0.32rem,
+    rgba(176, 212, 255, 0.44) 0.32rem 0.39rem,
+    transparent 0.39rem 0.52rem
+  );
+  opacity: 0.85;
+  animation: row-rain-far 0.95s linear infinite;
+}
+
+.row-weather--siege .row-weather-mid {
+  --row-z: 0.8rem;
+  background-image: repeating-linear-gradient(
+    76deg,
+    transparent 0 0.26rem,
+    rgba(158, 198, 248, 0.3) 0.26rem 0.31rem,
+    transparent 0.31rem 0.42rem
+  );
+  opacity: 0.72;
+  animation: row-rain-mid 1.5s linear infinite;
+}
+
+.row-weather--siege .row-weather-near {
+  --row-z: 3.6rem;
+  background-image: repeating-linear-gradient(
+    76deg,
+    transparent 0 0.58rem,
+    rgba(220, 240, 255, 0.56) 0.58rem 0.7rem,
+    transparent 0.7rem 0.92rem
+  );
+  opacity: 0.92;
+  animation: row-rain-near 0.58s linear infinite;
+}
+
+.row-weather--siege .row-weather-glow {
+  background: radial-gradient(
+    58% 120% at 52% 52%,
+    rgba(140, 190, 255, 0.24),
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  animation: weather-glow-pulse 5.4s ease-in-out infinite;
+}
+
+.row-weather--siege .row-weather-flash {
+  background: radial-gradient(
+    56% 130% at 66% 24%,
+    rgba(236, 246, 255, 0.92),
+    rgba(160, 204, 255, 0.56) 36%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: weather-lightning 7.4s linear infinite;
 }
 
 /* Декоративные псевдоэлементы старой вставки не рисуются. */
@@ -11136,6 +11461,86 @@ body {
   }
 }
 
+@keyframes weather-camera {
+  from {
+    perspective-origin: 34% 40%;
+  }
+  to {
+    perspective-origin: 66% 52%;
+  }
+}
+
+@keyframes weather-row-camera {
+  from {
+    perspective-origin: 38% 42%;
+  }
+  to {
+    perspective-origin: 62% 56%;
+  }
+}
+
+@keyframes row-fog-drift {
+  from {
+    transform: translate3d(0, 0, var(--row-z, 0));
+  }
+  to {
+    transform: translate3d(-33.3333%, 0, var(--row-z, 0));
+  }
+}
+
+@keyframes row-snow-far {
+  from {
+    background-position:
+      0 0,
+      1rem 0.9rem;
+  }
+  to {
+    background-position:
+      -2.4rem 2.2rem,
+      -1.4rem 3.1rem;
+  }
+}
+
+@keyframes row-snow-near {
+  from {
+    background-position:
+      0.3rem 0.4rem,
+      2rem 1.7rem;
+  }
+  to {
+    background-position:
+      -3.5rem 3.8rem,
+      -1.8rem 5.1rem;
+  }
+}
+
+@keyframes row-rain-far {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -1.08rem 4.3rem;
+  }
+}
+
+@keyframes row-rain-mid {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -1.03rem 6.3rem;
+  }
+}
+
+@keyframes row-rain-near {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -2.09rem 6.9rem;
+  }
+}
+
 @keyframes weather-sigil-float {
   from {
     transform: translateY(0.12rem);
@@ -11177,6 +11582,16 @@ body {
   .weather-scene::after,
   .weather-scene *::before,
   .weather-scene *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .row-weather,
+  .row-weather *,
+  .row-weather::before,
+  .row-weather::after,
+  .row-weather *::before,
+  .row-weather *::after {
     animation: none !important;
     transition: none !important;
   }

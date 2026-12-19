@@ -126,6 +126,8 @@
 - [MDN: repeating-conic-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-conic-gradient) — вращающиеся лучи солнца у «Ясной погоды».
 - [MDN: @keyframes](https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes) — циклические анимации частиц, дрейфа облаков, пульса свечения и вспышки молнии; при `prefers-reduced-motion: reduce` все они выключаются.
 - [MDN: transform-style](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-style) и [MDN: translateZ()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translateZ) — слои неба, облаков, частиц и свечения на разной глубине внутри 3D-сцены погоды.
+- [MDN: perspective-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective-origin) — точка схода, которую можно медленно двигать в `@keyframes`: ближние слои погоды смещаются сильнее дальних, и глубина читается в движении.
+- [Gwent: погодные эффекты поверх рядов](https://gwent.fandom.com/wiki/Biting_Frost) — в бою погода — это не только значок и синяя накидка, а туман, дождь или мороз, проходящие по всей линии ряда поверх карт; отсюда поля погоды `.row-weather` на рядах.
 
 ## Карты поля как в Gwent
 

@@ -52,7 +52,7 @@ import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
-import { WeatherScene } from "./weather-scene";
+import { RowWeather, WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
 
@@ -720,6 +720,7 @@ function TableHalf({
                     </button>
                   ) : null}
                 </div>
+                {frozen ? <RowWeather row={row} /> : null}
               </div>
             </div>
           );

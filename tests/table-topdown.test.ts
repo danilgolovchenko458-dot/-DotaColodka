@@ -1235,6 +1235,117 @@ describe("Деревянный стол в духе Gwent", () => {
     );
   });
 
+  it("погода на ряду: 3D-поле тумана, дождя или снега поверх карт ряда и замирание в reduced motion", () => {
+    const weatherScene = read("src/components/game/weather-scene.tsx");
+    expect(weatherScene).toContain("export function RowWeather(");
+    expect(weatherScene).toContain(
+      "weather-scene weather-scene--${row} row-weather row-weather--${row}",
+    );
+    for (const layer of [
+      "row-weather-haze",
+      "row-weather-stage",
+      "row-weather-far",
+      "row-weather-mid",
+      "row-weather-near",
+      "row-weather-glow",
+      "row-weather-flash",
+    ]) {
+      expect(weatherScene, `нет слоя ряда ${layer}`).toContain(layer);
+    }
+
+    expect(board).toContain(
+      'import { RowWeather, WeatherScene } from "./weather-scene";',
+    );
+    const halfFn = fnBlock(board, "TableHalf");
+    expect(halfFn).toContain("{frozen ? <RowWeather row={row} /> : null}");
+    expect(
+      halfFn.indexOf("{frozen ? <RowWeather row={row} /> : null}"),
+    ).toBeGreaterThan(halfFn.indexOf('className="row-units"'));
+    expect(
+      halfFn.indexOf("isRowWeathered(game, side, row)"),
+    ).toBeGreaterThanOrEqual(0);
+
+    // Поле ряда — отдельная 3D-сцена поверх карт, но под медальоном и эмблемой ряда.
+    // Остальные дети ряда остаются в потоке, а сцена погоды — абсолютный оверлей.
+    expect(
+      block(css, ".table-half .board-row .row-plank > :not(.row-weather) {"),
+    ).toContain("position: relative;");
+    const rowWeather = block(section, ".row-weather {");
+    expect(rowWeather).toContain("position: absolute;");
+    expect(rowWeather).toContain("inset: 0;");
+    expect(rowWeather).toContain("z-index: 2;");
+    expect(rowWeather).toContain("overflow: hidden;");
+    expect(rowWeather).toContain("perspective: 24rem;");
+    expect(rowWeather).toContain("transform-style: preserve-3d;");
+    expect(rowWeather).toContain("pointer-events: none;");
+    expect(rowWeather).toContain("animation: weather-row-camera 10s");
+    expect(block(section, ".row-weather-stage > span {")).toContain(
+      "transform: translateZ(var(--row-z, 0));",
+    );
+
+    const scoreLayer = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-score,\n.game-page--battle .table-half .board-row .row-emblem {",
+    );
+    expect(scoreLayer).toContain("z-index: 3;");
+
+    // Туман: три полосы с разной глубиной, скоростью и направлением.
+    for (const layer of ["far", "mid", "near"]) {
+      const fog = block(
+        section,
+        `.row-weather--ranged .row-weather-${layer} {`,
+      );
+      expect(fog).toContain("background-size: 33.3333% 100%;");
+      expect(fog).toContain("animation: row-fog-drift ");
+      expect(fog).toMatch(/--row-z: (-?[\d.]+rem);/);
+    }
+    expect(block(section, ".row-weather--ranged .row-weather-mid {")).toContain(
+      "reverse;",
+    );
+    expect(block(section, "@keyframes row-fog-drift {")).toContain(
+      "translate3d(-33.3333%, 0, var(--row-z, 0));",
+    );
+
+    // Мороз: мелкий и крупный снег, ледяные вихри и стужа.
+    expect(block(section, ".row-weather--melee .row-weather-far {")).toContain(
+      "animation: row-snow-far 8s linear infinite;",
+    );
+    expect(block(section, ".row-weather--melee .row-weather-near {")).toContain(
+      "animation: row-snow-near 4.6s linear infinite;",
+    );
+    expect(block(section, ".row-weather--melee .row-weather-mid {")).toContain(
+      "animation: row-fog-drift 21s linear infinite;",
+    );
+
+    // Дождь: два плана струй, мгла и вспышка молнии.
+    expect(block(section, ".row-weather--siege .row-weather-far {")).toContain(
+      "animation: row-rain-far 0.95s linear infinite;",
+    );
+    expect(block(section, ".row-weather--siege .row-weather-mid {")).toContain(
+      "animation: row-rain-mid 1.5s linear infinite;",
+    );
+    expect(block(section, ".row-weather--siege .row-weather-near {")).toContain(
+      "animation: row-rain-near 0.58s linear infinite;",
+    );
+    expect(
+      block(section, ".row-weather--siege .row-weather-flash {"),
+    ).toContain("animation: weather-lightning 7.4s linear infinite;");
+
+    // Камера: ближние слои сцены и ряда смещаются сильнее дальних.
+    expect(block(section, ".weather-scene {")).toContain(
+      "animation: weather-camera 9s ease-in-out infinite alternate;",
+    );
+    expect(block(section, "@keyframes weather-camera {")).toContain(
+      "perspective-origin: 34% 40%;",
+    );
+    expect(block(section, "@keyframes weather-row-camera {")).toContain(
+      "perspective-origin: 62% 56%;",
+    );
+    expect(
+      block(section, "@media (prefers-reduced-motion: reduce) {"),
+    ).toContain(".row-weather,");
+  });
+
   it("шапка с крестиком возврата, правила и полоса погоды под половиной игрока", () => {
     const headerStart = board.indexOf("<header");
     const headerEnd = board.indexOf("</header>", headerStart);

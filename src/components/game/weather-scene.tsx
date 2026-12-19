@@ -1,4 +1,4 @@
-import type { CardDef } from "../../game/cards";
+import type { CardDef, Row } from "../../game/cards";
 
 /**
  * Объёмная 3D-сцена внутри арта погодной карты или «Ясной погоды»:
@@ -24,6 +24,29 @@ export function WeatherScene({ def }: { def: CardDef }) {
       <span className="weather-fx weather-fx--near" />
       <span className="weather-glow" />
       <span className="weather-flash" />
+    </span>
+  );
+}
+
+/**
+ * Поле погоды ряда: когда погода действует, поверх карт и дерева ряда
+ * идут объёмные слои тумана, дождя или снега на разной глубине.
+ */
+export function RowWeather({ row }: { row: Row }) {
+  return (
+    <span
+      className={`weather-scene weather-scene--${row} row-weather row-weather--${row}`}
+      data-weather={row}
+      aria-hidden="true"
+    >
+      <span className="row-weather-haze" />
+      <span className="row-weather-stage">
+        <span className="row-weather-far" />
+        <span className="row-weather-mid" />
+        <span className="row-weather-near" />
+        <span className="row-weather-glow" />
+        <span className="row-weather-flash" />
+      </span>
     </span>
   );
 }
