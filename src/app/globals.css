@@ -753,10 +753,6 @@ body {
     inset 0 0 0 1px rgba(246, 207, 122, 0.14);
 }
 
-.board-row--rune {
-  box-shadow: inset 0 0 22px rgba(192, 132, 252, 0.13);
-}
-
 .board-row--target,
 .board-row.board-row--target {
   border-color: rgba(252, 211, 77, 0.8);
@@ -850,13 +846,6 @@ body {
   opacity: 0.42;
   filter: grayscale(0.5);
   box-shadow: none;
-}
-
-.row-badge--rune {
-  color: #e9d5ff;
-  border-color: rgba(192, 132, 252, 0.65);
-  background: rgba(59, 7, 100, 0.55);
-  box-shadow: 0 0 8px rgba(192, 132, 252, 0.35);
 }
 
 .row-badge--banner {
@@ -1254,11 +1243,6 @@ body {
   --row-soft: rgba(253, 230, 138, 0.26);
 }
 
-.hand-card[data-kind="rune"] {
-  --row: #c4b5fd;
-  --row-soft: rgba(196, 181, 253, 0.26);
-}
-
 .hand-card[data-kind="banner"] {
   --row: #f6cf7a;
   --row-soft: rgba(246, 207, 122, 0.26);
@@ -1348,21 +1332,6 @@ body {
     linear-gradient(160deg, #2a2413 0%, #6b5218 55%, #1a1408 100%);
 }
 
-.hc-art--rune {
-  background:
-    radial-gradient(
-      circle at 50% 34%,
-      rgba(216, 180, 254, 0.5),
-      transparent 58%
-    ),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.035) 0 6px,
-      transparent 6px 12px
-    ),
-    linear-gradient(160deg, #1d1230 0%, #3a2160 55%, #100a1c 100%);
-}
-
 .hc-art--banner {
   background:
     radial-gradient(
@@ -1417,12 +1386,6 @@ body {
 
 .hc-art--clear .hc-sigil {
   color: #fff7cc;
-}
-
-.hc-art--rune .hc-sigil {
-  color: #f3e8ff;
-  font-size: 2.9rem;
-  font-weight: 700;
 }
 
 .hc-art--banner .hc-sigil {
@@ -2269,10 +2232,6 @@ body {
   --pick-accent: #fde68a;
 }
 
-.pick-card--special[data-kind="rune"] {
-  --pick-accent: #d8b4fe;
-}
-
 .pick-card--special[data-kind="banner"] {
   --pick-accent: #f6cf7a;
 }
@@ -2613,10 +2572,6 @@ body {
     font-size: 2.25rem;
   }
 
-  .hc-art--rune .hc-sigil {
-    font-size: 2.4rem;
-  }
-
   .hc-row {
     bottom: 0.42rem;
     left: 0.75rem;
@@ -2820,10 +2775,6 @@ body {
   .hc-sigil {
     padding-bottom: 0.45rem;
     font-size: 2.1rem;
-  }
-
-  .hc-art--rune .hc-sigil {
-    font-size: 2.25rem;
   }
 
   .hc-top {
@@ -3859,10 +3810,9 @@ body {
   );
 }
 
-/* Состояния ряда: погода, знамя, руна и допустимый для хода ряд. */
+/* Состояния ряда: погода, знамя и допустимый для хода ряд. */
 .board-row.board-row--weather,
 .board-row.board-row--banner,
-.board-row.board-row--rune,
 .board-row.board-row--target {
   border: 0;
   background: transparent;
@@ -3908,13 +3858,6 @@ body {
   box-shadow:
     inset 0 0 20px rgba(246, 207, 122, 0.12),
     0 0 14px rgba(226, 178, 77, 0.14);
-}
-
-.board-row--rune .row-plank {
-  border-color: rgba(192, 132, 252, 0.28);
-  box-shadow:
-    inset 0 0 20px rgba(192, 132, 252, 0.16),
-    0 3px 8px rgba(0, 0, 0, 0.22);
 }
 
 .board-row--target .row-plank,
@@ -4800,14 +4743,6 @@ body {
     0 0 14px rgba(226, 178, 77, 0.16);
 }
 
-.battle-table .board-row--rune .row-plank {
-  box-shadow:
-    inset 0 0 20px rgba(192, 132, 252, 0.16),
-    0 0.22rem 0 #1d142a,
-    0 0.22rem 0 1px rgba(8, 5, 12, 0.85),
-    0 0.5rem 0.72rem rgba(0, 0, 0, 0.38);
-}
-
 .battle-table .board-row--target .row-plank {
   box-shadow:
     inset 0 0 22px rgba(252, 211, 77, 0.12),
@@ -5654,7 +5589,6 @@ body {
 .table-half .board-row .row-plank,
 .table-half .board-row.board-row--weather .row-plank,
 .table-half .board-row.board-row--banner .row-plank,
-.table-half .board-row.board-row--rune .row-plank,
 .table-half .board-row.board-row--target .row-plank {
   position: relative;
   overflow: hidden;
@@ -5753,7 +5687,7 @@ body {
   background: rgba(46, 34, 14, 0.48);
 }
 
-/* Состояния ряда: погода, знамя, руна и допустимый ряд — поверх текстуры, не вместо неё. */
+/* Состояния ряда: погода, знамя и допустимый ряд — поверх текстуры, не вместо неё. */
 .table-half .board-row--weather .row-plank {
   border-color: #6a9fbe;
   box-shadow:
@@ -5808,17 +5742,6 @@ body {
     inset 0 0 28px rgba(190, 150, 70, 0.3),
     0 0.22rem 0 #2a1e0e,
     0 0.22rem 0 1px rgba(10, 7, 3, 0.9),
-    0 0.5rem 0.72rem rgba(0, 0, 0, 0.42);
-}
-
-.table-half .board-row--rune .row-plank {
-  border-color: #9c82cc;
-  box-shadow:
-    inset 0 0 0 1px rgba(8, 6, 12, 0.72),
-    inset 0 0 0 2px rgba(178, 150, 228, 0.26),
-    inset 0 0 28px rgba(130, 96, 190, 0.3),
-    0 0.22rem 0 #1d142a,
-    0 0.22rem 0 1px rgba(8, 5, 12, 0.9),
     0 0.5rem 0.72rem rgba(0, 0, 0, 0.42);
 }
 
@@ -6077,11 +6000,6 @@ body {
 .hand-card[data-kind="clear"] {
   --row: #d9bd6e;
   --row-soft: rgba(217, 189, 110, 0.35);
-}
-
-.hand-card[data-kind="rune"] {
-  --row: #a58bd0;
-  --row-soft: rgba(165, 139, 208, 0.35);
 }
 
 .hand-card[data-kind="banner"] {
@@ -6349,10 +6267,6 @@ body {
   --cz-accent: #d9bd6e;
 }
 
-.card-zoom[data-kind="rune"] {
-  --cz-accent: #a58bd0;
-}
-
 .card-zoom[data-kind="banner"] {
   --cz-accent: #c9a24a;
 }
@@ -6436,16 +6350,6 @@ body {
     linear-gradient(160deg, #2a2413 0%, #6b5218 55%, #1a1408 100%);
 }
 
-.cz-art--rune {
-  background:
-    radial-gradient(
-      circle at 50% 34%,
-      rgba(180, 148, 220, 0.42),
-      transparent 58%
-    ),
-    linear-gradient(160deg, #1d1230 0%, #3a2160 55%, #100a1c 100%);
-}
-
 .cz-art--banner {
   background:
     radial-gradient(
@@ -6484,10 +6388,6 @@ body {
   text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   user-select: none;
-}
-
-.cz-art--rune .cz-sigil {
-  font-weight: 700;
 }
 
 .cz-art-fade {
@@ -7127,10 +7027,6 @@ body {
     font-size: 2.3rem;
   }
 
-  .hc-art--rune .hc-sigil {
-    font-size: 2.4rem;
-  }
-
   .hc-power {
     width: 1.9rem;
     height: 1.9rem;
@@ -7597,28 +7493,6 @@ body {
 
 .unit-card:focus-visible .card-frame {
   filter: brightness(1.18) drop-shadow(0 0 4px rgba(240, 207, 122, 0.8));
-}
-
-/* Кнопка музыки: тёплый акцент включённого состояния и приглушённый выключенного. */
-.btn-music {
-  letter-spacing: 0.04em;
-  text-transform: none;
-  white-space: nowrap;
-}
-
-.btn-music[aria-pressed="true"] {
-  border-color: #c9a45f;
-  color: #ffe6a8;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 190, 0.14),
-    0 2px 0 #0c0a07,
-    0 0 10px rgba(201, 164, 95, 0.18);
-}
-
-.btn-music[aria-pressed="false"] {
-  border-color: rgba(196, 160, 96, 0.3);
-  background: linear-gradient(180deg, #232019, #12100c);
-  color: #9a8f7c;
 }
 
 /* Рама подстраивается под компактные размеры карт; слой стоит после старых медиа-запросов. */
@@ -8361,7 +8235,6 @@ body {
 .game-page--battle .table-half .board-row .row-plank,
 .game-page--battle .table-half .board-row.board-row--weather .row-plank,
 .game-page--battle .table-half .board-row.board-row--banner .row-plank,
-.game-page--battle .table-half .board-row.board-row--rune .row-plank,
 .game-page--battle .table-half .board-row.board-row--target .row-plank {
   position: relative;
   display: grid;
@@ -8557,11 +8430,6 @@ body {
   color: #d9f2ff;
 }
 
-.game-page--battle .table-half .board-row .row-badge--rune {
-  border-color: rgba(196, 181, 253, 0.6);
-  color: #efe7ff;
-}
-
 .game-page--battle .table-half .board-row .row-badge--banner {
   border-color: rgba(216, 184, 120, 0.68);
   color: #fff0c8;
@@ -8628,7 +8496,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Состояния доски поверх дерева: погода, руна, знамя и допустимый ряд. */
+/* Состояния доски поверх дерева: погода, знамя и допустимый ряд. */
 .game-page--battle .table-half .board-row.board-row--weather .row-plank {
   border-color: #7dd3fc;
   background:
@@ -8665,40 +8533,6 @@ body {
 .game-page--battle .table-half .board-row.board-row--weather .row-score {
   border-color: #7dd3fc;
   color: #e6f6ff;
-}
-
-.game-page--battle .table-half .board-row.board-row--rune .row-plank {
-  border-color: #b9a1f0;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(196, 181, 253, 0.16) 0%,
-      rgba(126, 90, 196, 0.08) 46%,
-      rgba(34, 22, 54, 0.34) 100%
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.16) 0 1px,
-      transparent 1px 7.5rem
-    ),
-    linear-gradient(180deg, #372848 0%, #22162f 100%);
-  box-shadow:
-    inset 0 0 18px rgba(157, 78, 221, 0.24),
-    0 0 12px rgba(157, 78, 221, 0.18);
-}
-
-.game-page--battle .table-half .board-row.board-row--rune .row-bg {
-  background: radial-gradient(
-    80% 130% at 24% 50%,
-    rgba(196, 181, 253, 0.14),
-    transparent 66%
-  );
-}
-
-.game-page--battle .table-half .board-row.board-row--rune .row-icon,
-.game-page--battle .table-half .board-row.board-row--rune .row-score {
-  border-color: #c4b5fd;
-  color: #f1eaff;
 }
 
 .game-page--battle .table-half .board-row.board-row--banner .row-plank {
@@ -9183,7 +9017,6 @@ body {
 }
 
 .game-page--battle .hand-card[data-kind="weather"],
-.game-page--battle .hand-card[data-kind="rune"],
 .game-page--battle .hand-card[data-kind="clear"],
 .game-page--battle .hand-card[data-kind="banner"] {
   --card-accent: #b08a3e;
@@ -9227,16 +9060,6 @@ body {
       transparent 68%
     ),
     linear-gradient(160deg, #3a2f12 0%, #8a6a1f 55%, #1a1408 100%);
-}
-
-.game-page--battle .hand-card[data-kind="rune"] .hc-art {
-  background:
-    radial-gradient(
-      circle at 50% 34%,
-      rgba(216, 180, 254, 0.55),
-      transparent 58%
-    ),
-    linear-gradient(160deg, #24123f 0%, #5b2f96 55%, #12081f 100%);
 }
 
 .game-page--battle .hand-card[data-kind="banner"] .hc-art {
@@ -9402,7 +9225,6 @@ body {
 }
 
 .game-page--battle .hand-card[data-kind="weather"] .hc-row,
-.game-page--battle .hand-card[data-kind="rune"] .hc-row,
 .game-page--battle .hand-card[data-kind="clear"] .hc-row,
 .game-page--battle .hand-card[data-kind="banner"] .hc-row {
   top: calc(var(--edge) + 1.02rem + 0.14rem);

@@ -2,7 +2,7 @@ export type Row = "melee" | "ranged" | "siege";
 export type Ability =
   "none" | "morale" | "volley" | "heal" | "spy" | "commander";
 export type Side = "radiant" | "dire";
-export type SpecialKind = "weather" | "clear" | "rune" | "banner";
+export type SpecialKind = "weather" | "clear" | "banner";
 export type CardKind = "hero" | SpecialKind;
 
 export type CardDef = {
@@ -14,9 +14,9 @@ export type CardDef = {
   /** Короткий лор карты для крупного просмотра. */
   lore: string;
   side: Side;
-  /** Герой или особая карта: погода, ясная погода, руна, знамя. */
+  /** Герой или особая карта: погода, ясная погода, знамя. */
   kind: CardKind;
-  /** Ряд героя или ряд погоды/руны; null у знамени и ясной погоды. */
+  /** Ряд героя или ряд погоды; null у знамени и ясной погоды. */
   row: Row | null;
   power: number;
   ability: Ability;
@@ -25,12 +25,7 @@ export type CardDef = {
 export const ROWS: Row[] = ["melee", "ranged", "siege"];
 export const SIDES: Side[] = ["radiant", "dire"];
 
-export const SPECIAL_KINDS: SpecialKind[] = [
-  "weather",
-  "clear",
-  "rune",
-  "banner",
-];
+export const SPECIAL_KINDS: SpecialKind[] = ["weather", "clear", "banner"];
 
 export const ROW_INFO: Record<Row, { name: string; icon: string }> = {
   melee: { name: "Ближний бой", icon: "⚔" },
@@ -106,15 +101,6 @@ export const WEATHER_INFO: Record<
   siege: { name: "Проливной дождь", latin: "Torrential Rain", icon: "🌧" },
 };
 
-export const RUNE_INFO: Record<
-  Row,
-  { name: string; latin: string; icon: string }
-> = {
-  melee: { name: "Руна войны", latin: "Rune of War", icon: "ᛏ" },
-  ranged: { name: "Руна охоты", latin: "Rune of the Hunt", icon: "ᚱ" },
-  siege: { name: "Руна осады", latin: "Rune of Siege", icon: "ᛟ" },
-};
-
 export const SPECIAL_INFO: Record<
   SpecialKind,
   { name: string; icon: string; text: string }
@@ -128,11 +114,6 @@ export const SPECIAL_INFO: Record<
     name: "Ясная погода",
     icon: "☀",
     text: "Снимает всю погоду со всех рядов",
-  },
-  rune: {
-    name: "Руна",
-    icon: "ᛏ",
-    text: "Ваши карты в ряду получают +2 к силе до конца раунда",
   },
   banner: {
     name: "Знамя",
@@ -634,7 +615,7 @@ export const CARDS: CardDef[] = [
     ability: "volley",
   },
 
-  // Свет, особые карты: 3 погоды, ясная погода, 3 руны, знамя
+  // Свет, особые карты: 3 погоды, ясная погода, знамя
   {
     id: "radiant-frost",
     name: "Трескучий мороз",
@@ -680,39 +661,6 @@ export const CARDS: CardDef[] = [
     ability: "none",
   },
   {
-    id: "radiant-rune-melee",
-    name: "Руна войны",
-    latin: "Rune of War",
-    lore: "Древний знак, оставленный на камне первыми защитниками Света. Его огненные черты разжигают ярость бойцов ближнего ряда, и каждый удар здесь обретает лишнюю силу.",
-    side: "radiant",
-    kind: "rune",
-    row: "melee",
-    power: 0,
-    ability: "none",
-  },
-  {
-    id: "radiant-rune-ranged",
-    name: "Руна охоты",
-    latin: "Rune of the Hunt",
-    lore: "Руна, которой метили стрелы первых лучников Света. Её знак обостряет зрение и твёрдость руки всем, кто сражается в дальнем ряду.",
-    side: "radiant",
-    kind: "rune",
-    row: "ranged",
-    power: 0,
-    ability: "none",
-  },
-  {
-    id: "radiant-rune-siege",
-    name: "Руна осады",
-    latin: "Rune of Siege",
-    lore: "Знак, высеченный на камнях древних мастерских Света. Он направляет силу машин и расчёты наводчиков, усиливая каждую карту осадного ряда.",
-    side: "radiant",
-    kind: "rune",
-    row: "siege",
-    power: 0,
-    ability: "none",
-  },
-  {
     id: "radiant-banner",
     name: "Знамя Света",
     latin: "Banner of the Radiant",
@@ -724,7 +672,7 @@ export const CARDS: CardDef[] = [
     ability: "none",
   },
 
-  // Тьма, особые карты: 3 погоды, ясная погода, 3 руны, знамя
+  // Тьма, особые карты: 3 погоды, ясная погода, знамя
   {
     id: "dire-frost",
     name: "Трескучий мороз",
@@ -770,39 +718,6 @@ export const CARDS: CardDef[] = [
     ability: "none",
   },
   {
-    id: "dire-rune-melee",
-    name: "Руна войны",
-    latin: "Rune of War",
-    lore: "Тёмный знак, выжженный на камне кровью проигравших. В ближнем ряду он разжигает ярость Тьмы: каждая своя карта получает +2 к силе до конца раунда, даже вышедшая позже.",
-    side: "dire",
-    kind: "rune",
-    row: "melee",
-    power: 0,
-    ability: "none",
-  },
-  {
-    id: "dire-rune-ranged",
-    name: "Руна охоты",
-    latin: "Rune of the Hunt",
-    lore: "Чёрная метка, которой Тьма отмечает добычу. В дальнем ряду она обостряет чутьё стрелков и отравляет каждую стрелу, усиливая всех своих на +2 до конца раунда.",
-    side: "dire",
-    kind: "rune",
-    row: "ranged",
-    power: 0,
-    ability: "none",
-  },
-  {
-    id: "dire-rune-siege",
-    name: "Руна осады",
-    latin: "Rune of Siege",
-    lore: "Знак, вырезанный на обломках сожжённых крепостей. В осадном ряду он питает машины Тьмы силой разрушения, давая каждой своей карте +2 к силе до конца раунда.",
-    side: "dire",
-    kind: "rune",
-    row: "siege",
-    power: 0,
-    ability: "none",
-  },
-  {
     id: "dire-banner",
     name: "Знамя Тьмы",
     latin: "Banner of the Dire",
@@ -832,7 +747,6 @@ export function cardArt(id: string): string {
 export function cardIcon(def: CardDef): string {
   if (def.kind === "hero") return ABILITY_INFO[def.ability].icon;
   if (def.kind === "weather" && def.row) return WEATHER_INFO[def.row].icon;
-  if (def.kind === "rune" && def.row) return RUNE_INFO[def.row].icon;
   return SPECIAL_INFO[def.kind].icon;
 }
 
@@ -843,7 +757,7 @@ export function cardRule(def: CardDef): string {
     : SPECIAL_INFO[def.kind].text;
 }
 
-/** Куда ложится карта: ряд героя, ряд погоды/руны или «любой свой ряд» у знамени. */
+/** Куда ложится карта: ряд героя, ряд погоды или «любой свой ряд» у знамени. */
 export function cardScope(def: CardDef): string {
   if (def.kind === "banner")
     return `${SPECIAL_INFO.banner.icon} любой свой ряд`;
@@ -852,14 +766,14 @@ export function cardScope(def: CardDef): string {
   return "";
 }
 
-/** Вся коллекция стороны: 22 героя и 8 особых карт — из неё собирается колода. */
+/** Вся коллекция стороны: 22 героя и 5 особых карт — из неё собирается колода. */
 export function poolIds(side: Side): string[] {
   return CARDS.filter((card) => card.side === side).map((card) => card.id);
 }
 
-/** Размер колоды на матч: ровно 16 героев и 6 особых карт. */
+/** Размер колоды на матч: ровно 16 героев и 5 особых карт. */
 export const DECK_HERO_COUNT = 16;
-export const DECK_SPECIAL_COUNT = 6;
+export const DECK_SPECIAL_COUNT = 5;
 export const DECK_SIZE = DECK_HERO_COUNT + DECK_SPECIAL_COUNT;
 
 const DEFAULT_HERO_IDS: Record<Side, string[]> = {
@@ -901,16 +815,9 @@ const DEFAULT_HERO_IDS: Record<Side, string[]> = {
   ],
 };
 
-const DEFAULT_SPECIAL_SUFFIXES = [
-  "frost",
-  "fog",
-  "rain",
-  "clear",
-  "banner",
-  "rune-melee",
-];
+const DEFAULT_SPECIAL_SUFFIXES = ["frost", "fog", "rain", "clear", "banner"];
 
-/** Набор колоды по умолчанию: 16 героев (6/6/4 по рядам) и 6 особых карт. */
+/** Набор колоды по умолчанию: 16 героев (6/6/4 по рядам) и 5 особых карт. */
 export function defaultDeckIds(side: Side): string[] {
   return [
     ...DEFAULT_HERO_IDS[side],

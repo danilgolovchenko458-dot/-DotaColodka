@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/game/cards";
 
 describe("лор карт", () => {
-  it("у всех 60 карт есть короткий непустой и уникальный лор", () => {
-    expect(CARDS).toHaveLength(60);
+  it("у всех 54 карт есть короткий непустой и уникальный лор", () => {
+    expect(CARDS).toHaveLength(54);
     expect(CARDS.filter((card) => card.kind === "hero")).toHaveLength(44);
-    expect(CARDS.filter((card) => card.kind !== "hero")).toHaveLength(16);
+    expect(CARDS.filter((card) => card.kind !== "hero")).toHaveLength(10);
     expect(new Set(CARDS.map((card) => card.lore)).size).toBe(CARDS.length);
     for (const card of CARDS) {
       const lore = card.lore.trim();

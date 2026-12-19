@@ -10,7 +10,6 @@ import {
 import type { Ability, CardDef, Row, Side } from "./cards";
 
 export const HAND_SIZE = 10;
-export const RUNE_BONUS = 2;
 export const DAWN_BONUS = 1;
 export const HARVEST_BONUS = 1;
 
@@ -30,8 +29,6 @@ export type PlayerState = {
   hand: Unit[];
   discard: Unit[];
   board: Record<Row, Unit[]>;
-  /** Руны, усиливающие свой ряд до конца раунда. */
-  runes: Record<Row, boolean>;
   /** Ряды, укрытые знаменем от погоды до конца раунда. */
   banners: Record<Row, boolean>;
   /** Благословение зари (Свет) ещё не израсходовано в этом раунде. */
@@ -124,17 +121,10 @@ function drawCards(player: PlayerState, count: number): number {
   return drawn;
 }
 
-/** Кладёт карту в ряд; если в ряду горит руна, карта сразу получает её бонус. */
+/** Кладёт карту в ряд. */
 function placeOnBoard(player: PlayerState, row: Row, unit: Unit): void {
   unit.row = row;
-  if (player.runes[row]) unit.power += RUNE_BONUS;
   player.board[row].push(unit);
-}
-
-function applyRune(player: PlayerState, row: Row): void {
-  if (player.runes[row]) return;
-  player.runes[row] = true;
-  for (const unit of player.board[row]) unit.power += RUNE_BONUS;
 }
 
 /** Погода действует на ряд, пока он не укрыт знаменем. */
@@ -192,7 +182,6 @@ export function createGame(
       hand,
       discard: [],
       board: freshBoard(),
-      runes: freshRows(),
       banners: freshRows(),
       dawnReady: true,
       passed: false,
@@ -232,7 +221,7 @@ export function canPlayCard(
 }
 
 /**
- * Разыгрывает карту из руки. Герой, погода и руна сами знают свой ряд;
+ * Разыгрывает карту из руки. Герой и погода сами знают свой ряд;
  * знамени нужен targetRow — любой свой ряд.
  */
 export function playCard(
@@ -299,17 +288,6 @@ export function playCard(
     case "clear": {
       next.weather = freshRows();
       pushLog(next, `${sideName}: «${name}» — вся погода развеялась.`, side);
-      player.discard.push(toDiscard(unit));
-      break;
-    }
-    case "rune": {
-      const row = rowOf(def);
-      applyRune(player, row);
-      pushLog(
-        next,
-        `${sideName}: «${name}» — карты в ряду «${ROW_INFO[row].name}» получают +${RUNE_BONUS} к силе.`,
-        side,
-      );
       player.discard.push(toDiscard(unit));
       break;
     }
@@ -544,7 +522,6 @@ export function startNextRound(state: GameState): GameState {
       player.discard.push(...player.board[row].map(toDiscard));
       player.board[row] = [];
     }
-    player.runes = freshRows();
     player.banners = freshRows();
     player.dawnReady = true;
     player.passed = false;

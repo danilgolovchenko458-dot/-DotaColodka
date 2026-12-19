@@ -305,12 +305,6 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(
         section,
-        ".game-page--battle .table-half .board-row.board-row--rune .row-plank {",
-      ),
-    ).toContain("border-color: #b9a1f0;");
-    expect(
-      block(
-        section,
         ".game-page--battle .table-half .board-row.board-row--banner .row-plank {",
       ),
     ).toContain("border-color: #d8b878;");
@@ -783,7 +777,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(siege).toContain("border-color: #6b4a9e;");
     const special = block(
       section,
-      '.game-page--battle .hand-card[data-kind="weather"],\n.game-page--battle .hand-card[data-kind="rune"],\n.game-page--battle .hand-card[data-kind="clear"],\n.game-page--battle .hand-card[data-kind="banner"] {',
+      '.game-page--battle .hand-card[data-kind="weather"],\n.game-page--battle .hand-card[data-kind="clear"],\n.game-page--battle .hand-card[data-kind="banner"] {',
     );
     expect(special).toContain("--card-accent: #b08a3e;");
     expect(special).toContain("border-color: #b08a3e;");
@@ -1399,7 +1393,6 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(headerStart).toBeGreaterThanOrEqual(0);
     expect(headerEnd).toBeGreaterThan(headerStart);
     const header = board.slice(headerStart, headerEnd);
-    expect(header).toContain("<MusicToggle");
     expect(header).toContain("Правила");
     expect(header).toContain("Заново");
     expect(header).toContain('className="btn-close"');

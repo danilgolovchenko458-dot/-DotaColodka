@@ -15,7 +15,6 @@ import {
   ABILITY_INFO,
   ROWS,
   ROW_INFO,
-  RUNE_INFO,
   SIDE_BUFF_INFO,
   SIDE_INFO,
   SIDES,
@@ -42,7 +41,6 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
-import { startBattleMusic, stopBattleMusic } from "../../game/battle-music";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { useLiveBackgroundTheme } from "../background-theme";
@@ -51,7 +49,6 @@ import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
-import { MusicToggle, useMusicPreference } from "./music-toggle";
 import { RowWeather, WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
@@ -81,8 +78,6 @@ function playTarget(unit: Unit, playerSide: Side): Target | null {
       };
     case "weather":
       return def.row ? { owner: "any", rows: [def.row] } : null;
-    case "rune":
-      return def.row ? { owner: playerSide, rows: [def.row] } : null;
     case "banner":
       return { owner: playerSide, rows: ROWS };
     case "clear":
@@ -108,8 +103,6 @@ function hintFor(unit: Unit, playerSide: Side): string {
         : `«${def.name}» → кликните по ряду «${rowName}» на своём поле`;
     case "weather":
       return `«${def.name}» → кликните по ряду «${rowName}» на любом поле`;
-    case "rune":
-      return `«${def.name}» → кликните по своему ряду «${rowName}»`;
     case "banner":
       return `«${def.name}» → кликните по любому своему ряду`;
     case "clear":
@@ -136,7 +129,6 @@ export function GameBoard() {
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
-  const [musicEnabled, setMusicEnabled] = useMusicPreference();
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -219,14 +211,8 @@ export function GameBoard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setup, game, rulesOpen, zoom, hoverCard, focusCard, selectedUnit]);
 
-  // Ушли со страницы — реплика и боевая музыка замолкают.
-  useEffect(
-    () => () => {
-      stopHeroVoice();
-      stopBattleMusic();
-    },
-    [],
-  );
+  // Ушли со страницы — реплика замолкает.
+  useEffect(() => () => stopHeroVoice(), []);
   useEffect(() => {
     if (game && game.phase !== "playing") stopHeroVoice();
   }, [game]);
@@ -240,8 +226,6 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
-    if (musicEnabled) startBattleMusic();
-    else stopBattleMusic();
   };
 
   const rematch = () => {
@@ -257,29 +241,16 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
-    if (musicEnabled) startBattleMusic();
-    else stopBattleMusic();
   };
 
   const backToMenu = () => {
     stopHeroVoice();
-    stopBattleMusic();
     setGame(null);
     setSelected(null);
     setRulesOpen(false);
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
-  };
-
-  const toggleMusic = () => {
-    const next = !musicEnabled;
-    setMusicEnabled(next);
-    if (!next) {
-      stopBattleMusic();
-      return;
-    }
-    if (setup && game) startBattleMusic();
   };
 
   if (!setup || !game) {
@@ -403,7 +374,6 @@ export function GameBoard() {
           Game 1 <span className="game-title-sub">· карточная партия</span>
         </Link>
         <div className="flex items-center gap-2">
-          <MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />
           <button
             type="button"
             className="btn-ghost"
@@ -621,7 +591,6 @@ function TableHalf({
           const isTarget = targetRows.includes(row);
           const weatherHere = game.weather[row];
           const protectedRow = player.banners[row];
-          const rune = player.runes[row];
           const frozen = isRowWeathered(game, side, row);
           const rowTotal = rowPower(game, side, row);
           const rowClass = [
@@ -630,11 +599,10 @@ function TableHalf({
             isTarget ? "board-row--target" : "",
             frozen ? "board-row--weather" : "",
             protectedRow ? "board-row--banner" : "",
-            rune && !frozen ? "board-row--rune" : "",
           ]
             .filter(Boolean)
             .join(" ");
-          const hasEffects = weatherHere || rune || protectedRow;
+          const hasEffects = weatherHere || protectedRow;
           return (
             <div
               key={row}
@@ -671,14 +639,6 @@ function TableHalf({
                           <span aria-hidden="true">
                             {WEATHER_INFO[row].icon}
                           </span>
-                        </span>
-                      ) : null}
-                      {rune ? (
-                        <span
-                          className="row-badge row-badge--rune"
-                          title={`Руна: ${RUNE_INFO[row].name} — +2 к силе ваших карт в ряду`}
-                        >
-                          <span aria-hidden="true">{RUNE_INFO[row].icon}</span>
                         </span>
                       ) : null}
                       {protectedRow ? (
@@ -1198,9 +1158,6 @@ function RulesOverlay({ onClose }: { onClose: () => void }) {
     (row) =>
       `${WEATHER_INFO[row].icon} «${WEATHER_INFO[row].name}» (${ROW_INFO[row].name.toLowerCase()})`,
   ).join(", ");
-  const runeList = ROWS.map(
-    (row) => `${RUNE_INFO[row].icon} «${RUNE_INFO[row].name}»`,
-  ).join(", ");
   return (
     <Overlay wide>
       <p className="overlay-kicker">Памятка</p>
@@ -1223,23 +1180,23 @@ function RulesOverlay({ onClose }: { onClose: () => void }) {
           );
         })}
         <li>
-          Коллекция каждой стороны — 30 карт: 22 героя (8 ближнего боя, 8
-          дальнего, 6 осадных) и 8 особых карт — 3 погоды, «Ясная погода», 3
-          руны и знамя. В матч идёт выбранная в меню колода из 22 карт: ровно 16
-          героев и 6 особых.
+          Коллекция каждой стороны — 27 карт: 22 героя (8 ближнего боя, 8
+          дальнего, 6 осадных) и 5 особых карт — 3 погоды, «Ясная погода» и
+          знамя. В матч идёт выбранная в меню колода из 21 карты: ровно 16
+          героев и 5 особых.
         </li>
         <li>
           Первым в первом раунде ходит <strong>Свет</strong>, даже если вы
           выбрали Тьму. Дальше первым ходит победитель прошлого раунда, при
           ничьей — другая сторона. Ходите по очереди: сыграйте карту или скажите
-          «Пас». Герой и руна встают только в свой ряд. Спасовавший больше не
-          играет в этом раунде; когда спасовали оба, раунд выигрывает тот, у
-          кого больше сумма сил на поле с учётом погоды, рун и знамён.
+          «Пас». Герой встаёт только в свой ряд. Спасовавший больше не играет в
+          этом раунде; когда спасовали оба, раунд выигрывает тот, у кого больше
+          сумма сил на поле с учётом погоды и знамён.
         </li>
         <li>
           Матч идёт до двух побед. Победа в раунде даёт кристалл, при ничьей
           кристалл не получает никто. Перед вторым раундом каждый берёт 2 карты,
-          перед третьим — 1. Поле, погода, руны, знамёна и благословение зари
+          перед третьим — 1. Поле, погода, знамёна и благословение зари
           очищаются перед новым раундом.
         </li>
         {specials.map((item) => (
@@ -1252,10 +1209,8 @@ function RulesOverlay({ onClose }: { onClose: () => void }) {
               ? `${weatherList}. Сила всех карт этого ряда у обеих сторон становится 1, пока погоду не снимут или ряд не укроет знамя. Разыгрывается кликом по ряду этого типа на любом поле.`
               : item.key === "clear"
                 ? "снимает всю погоду со всех рядов; разыгрывается сразу по клику на карту."
-                : item.key === "rune"
-                  ? `${runeList} — каждая ваша карта в этом ряду получает +2 к силе до конца раунда, включая вышедших позже. Под погодой руна не помогает, пока ряд не укрыт знаменем.`
-                  : item.text +
-                    ". Кладётся кликом в любой свой ряд; если погода уже бушевала, карты ряда сразу возвращают полную силу."}
+                : item.text +
+                  ". Кладётся кликом в любой свой ряд; если погода уже бушевала, карты ряда сразу возвращают полную силу."}
           </li>
         ))}
         <li>Особые карты уходят в сброс, Лекарь их не поднимает.</li>

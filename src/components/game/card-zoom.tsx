@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 import {
   ABILITY_INFO,
   ROW_INFO,
-  RUNE_INFO,
   SIDE_INFO,
   SPECIAL_INFO,
   WEATHER_INFO,
@@ -69,8 +68,6 @@ export function CardZoom({
       : `В руке · ${info.name}`;
   const weatherName =
     def.kind === "weather" && def.row ? WEATHER_INFO[def.row].name : null;
-  const runeName =
-    def.kind === "rune" && def.row ? RUNE_INFO[def.row].name : null;
   const ruleTitle =
     def.kind === "hero"
       ? ability.name || "Без способности"
@@ -83,9 +80,7 @@ export function CardZoom({
   const extra =
     def.kind === "weather" && weatherName && weatherName !== def.name
       ? `Погода ряда: «${weatherName}».`
-      : def.kind === "rune" && runeName && runeName !== def.name
-        ? `Руна ряда: «${runeName}».`
-        : null;
+      : null;
 
   return (
     <div
