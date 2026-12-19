@@ -18,6 +18,7 @@ import {
 } from "../../game/cards";
 import type { Side } from "../../game/cards";
 import { CardFrame } from "./card-frame";
+import { WeatherScene } from "./weather-scene";
 
 export type ZoomOrigin = "hand" | "board" | "collection";
 
@@ -117,6 +118,7 @@ export function CardZoom({
         <div className={`cz-art cz-art--${def.kind}`}>
           {special ? (
             <>
+              <WeatherScene def={def} />
               <span
                 className={`cz-special-bg cz-special-bg--${def.kind}`}
                 aria-hidden="true"

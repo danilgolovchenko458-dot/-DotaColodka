@@ -82,9 +82,12 @@ describe("Деревянный стол в духе Gwent", () => {
   });
 
   it("стол — тёмное дерево во весь экран без растровых текстур, перспективы и неона", () => {
+    // 3D-перспектива допустима только у сцены погоды в картах, но не у правил стола.
     expect(section).not.toMatch(
-      /rotateX|rotateY|translateZ|preserve-3d|table-edge|table-rim|table-settle/,
+      /rotateX|rotateY|table-edge|table-rim|table-settle/,
     );
+    expect(desktop).not.toMatch(/translateZ|preserve-3d/);
+    expect(medium).not.toMatch(/translateZ|preserve-3d/);
     expect(section).not.toMatch(
       /battlefield-map\.svg|dire-rows\.webp|radiant-rows\.webp/,
     );
@@ -98,8 +101,10 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(page).toContain("height: 100dvh;");
     expect(page).toContain("min-height: 0;");
     expect(page).toContain("overflow: hidden;");
-    expect(page).toMatch(
-      /--hand-reserve:\s*calc\(\s*max\(clamp\(9\.5rem, 21vh, 15rem\), \(100vw - 124px\) \* 0\.1071429\) \+ 3\.25rem\s*\);/,
+    expect(page).toContain("--hand-card-h: clamp(9.35rem, 18vh, 12rem);");
+    expect(page).not.toContain("--hand-gap");
+    expect(page).toContain(
+      "--hand-reserve: calc(var(--hand-card-h) + 2.55rem);",
     );
 
     const header = block(desktop, ".game-page--battle > header {");
@@ -473,7 +478,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(section).not.toContain(".pile--hand");
   });
 
-  it("карты поля крупные: сила в небольшом круглом медальоне и иконка способности, без строки, латиницы и правила", () => {
+  it("карты поля — вертикальный формат 2:3 во всю высоту ряда: сила в гранёном самоцвете в углу, лента способности и имя без строки, латиницы и правила", () => {
     const unit = fnBlock(board, "BoardUnit");
     for (const className of [
       "unit-art",
@@ -493,6 +498,7 @@ describe("Деревянный стол в духе Gwent", () => {
     }
     expect(unit).toContain("unit-card--${owner}");
     expect(unit).toContain("unit-card--${row}");
+    expect(unit).toContain('"unit-card--ability"');
     expect(unit).toContain('"unit-power unit-power--frozen"');
     expect(unit).toContain('"unit-power unit-power--buffed"');
     expect(unit).toContain('"unit-power unit-power--hurt"');
@@ -503,12 +509,10 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(unit).toContain("Нажмите Q, чтобы рассмотреть карту.");
     expect(unit).toContain("<CardFrame />");
 
-    const hidden = block(
-      section,
-      ".card-power,\n.card .hex-badge,\n.game-page--battle .hand-card .hc-power {",
-    );
+    const hidden = block(section, ".card-power,\n.card .hex-badge {");
     expect(hidden).toContain("display: none !important;");
     expect(hidden).not.toContain("unit-power");
+    expect(hidden).not.toContain("hc-power");
     expect(section).not.toContain(".unit-row");
     expect(section).not.toContain(".unit-latin");
     expect(section).not.toContain(".unit-text");
@@ -517,12 +521,15 @@ describe("Деревянный стол в духе Gwent", () => {
       section,
       ".game-page--battle .battle-table .unit-card {",
     );
+    expect(card).toContain("--unit-accent: #b08a3e;");
+    expect(card).toContain("--ribbon-w: clamp(0.48rem, 1.08vh, 0.7rem);");
+    expect(card).toContain("--power-size: clamp(0.6rem, 1.58vh, 1.06rem);");
+    expect(card).toContain("--edge: clamp(0.04rem, 0.1vh, 0.08rem);");
     expect(card).toContain("position: relative;");
     expect(card).toContain("width: auto;");
-    expect(card).toContain(
-      "height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));",
-    );
-    expect(card).toContain("aspect-ratio: 4.3 / 5.4;");
+    expect(card).toContain("height: 100%;");
+    expect(card).not.toContain("height: calc(");
+    expect(card).toContain("aspect-ratio: 2 / 3;");
     expect(card).toContain("border: 2px solid var(--unit-accent);");
     expect(card).toContain("transform: none;");
     expect(card).toContain("transform-style: flat;");
@@ -543,21 +550,27 @@ describe("Деревянный стол в духе Gwent", () => {
       ".game-page--battle .battle-table .unit-card:hover,",
     );
     expect(cardHover).toContain("z-index: 10;");
-    expect(cardHover).toContain("transform: scale(1.04);");
-    expect(cardHover).toContain("filter: brightness(1.06);");
+    expect(cardHover).toContain("transform: none;");
+    expect(cardHover).toContain("border-color: #f4d78f;");
+    expect(cardHover).toContain("filter: brightness(1.08) saturate(1.04);");
+    expect(cardHover).not.toContain("scale(");
 
     const desktopCard = block(
       desktop,
       ".game-page--battle .battle-table .unit-card {",
     );
-    expect(desktopCard).toContain(
-      "height: calc(100% - clamp(0.14rem, 0.32vh, 0.24rem));",
-    );
+    expect(desktopCard).toContain("height: 100%;");
+    expect(desktopCard).not.toContain("height: calc(");
+    expect(desktopCard).toContain("aspect-ratio: 2 / 3;");
     const desktopCardHover = block(
       desktop,
       ".game-page--battle .battle-table .unit-card:hover,",
     );
-    expect(desktopCardHover).toContain("transform: scale(1.04);");
+    expect(desktopCardHover).toContain("transform: none;");
+    expect(desktopCardHover).toContain(
+      "filter: brightness(1.08) saturate(1.04);",
+    );
+    expect(desktopCardHover).not.toContain("scale(");
 
     const art = block(
       section,
@@ -581,46 +594,73 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(fade).toContain("position: absolute;");
     expect(fade).toContain("inset: 0;");
-    expect(fade).toContain("rgba(10, 7, 5, 0.96) 0%");
-    expect(fade).toContain("rgba(10, 7, 5, 0.42) 42%");
-    expect(fade).toContain("rgba(10, 7, 5, 0.08) 66%");
+    expect(fade).toContain("rgba(10, 7, 5, 0.9) 0%");
+    expect(fade).toContain("rgba(10, 7, 5, 0.16) 34%");
+    expect(fade).toContain("rgba(10, 7, 5, 0.04) 64%");
+    expect(fade).toContain("rgba(10, 7, 5, 0.34) 100%");
+
+    const top = block(
+      section,
+      ".game-page--battle .battle-table .unit-card .unit-top {",
+    );
+    expect(top).toContain("position: absolute;");
+    expect(top).toContain("top: var(--edge);");
+    expect(top).toContain("left: var(--edge);");
+    expect(top).toContain("z-index: 5;");
 
     const power = block(
       section,
       ".game-page--battle .battle-table .unit-card .unit-power {",
     );
+    expect(power).toContain("--gem-mid: var(--unit-accent, #b08a3e);");
+    expect(power).toContain("position: relative;");
     expect(power).toContain("display: inline-flex;");
-    expect(power).toContain("border-radius: 50%;");
-    expect(power).toContain("border: 1.5px solid var(--unit-accent, #b08a3e);");
-    expect(power).toContain("min-width: clamp(0.8rem, 1.7vh, 1.2rem);");
-    expect(power).toContain("height: clamp(0.8rem, 1.7vh, 1.2rem);");
-    expect(power).toContain("font-size: clamp(0.5rem, 1.04vh, 0.76rem);");
+    expect(power).toContain("padding: 0 0.04rem;");
+    expect(power).toContain("border: 0;");
+    expect(power).toContain("border-radius: 0;");
+    expect(power).toContain("background: none;");
+    expect(power).toContain("box-shadow: none;");
+    expect(power).toContain("width: var(--power-size);");
+    expect(power).toContain("height: var(--power-size);");
     expect(power).toContain("font-family: var(--font-display);");
+    expect(power).toContain("font-size: clamp(0.4rem, 0.98vh, 0.62rem);");
+    expect(power).toContain("color: #fff8e1;");
+    expect(power).toContain("filter: drop-shadow(");
+    expect(power).not.toContain("border-radius: 50%;");
+    expect(power).not.toContain("radial-gradient(");
     expect(
       block(
         section,
         ".game-page--battle .battle-table .unit-card .unit-power--buffed {",
       ),
-    ).toContain("border-color: #f0c75a;");
+    ).toContain("--gem-mid: #4f9a62;");
     expect(
       block(
         section,
         ".game-page--battle .battle-table .unit-card .unit-power--hurt {",
       ),
-    ).toContain("border-color: #e07a6a;");
+    ).toContain("--gem-mid: #a65454;");
     expect(
       block(
         section,
         ".game-page--battle .battle-table .unit-card .unit-power--frozen {",
       ),
-    ).toContain("border-color: #7dd3fc;");
+    ).toContain("--gem-mid: #4a82b4;");
 
     const ability = block(
       section,
       ".game-page--battle .battle-table .unit-card .unit-ability {",
     );
-    expect(ability).toContain("display: inline-flex;");
-    expect(ability).toContain("border-radius: 50%;");
+    expect(ability).toContain("position: absolute;");
+    expect(ability).toContain("bottom: 0;");
+    expect(ability).toContain("left: 0;");
+    expect(ability).toContain("flex-direction: column;");
+    expect(ability).toContain("width: var(--ribbon-w);");
+    expect(ability).toContain(
+      "border-right: 1px solid rgba(216, 184, 120, 0.42);",
+    );
+    expect(ability).toContain("background: linear-gradient(");
+    expect(ability).toContain("font-family: var(--font-display);");
     expect(
       block(
         section,
@@ -628,7 +668,10 @@ describe("Деревянный стол в духе Gwent", () => {
       ),
     ).toContain("display: none;");
     expect(
-      block(section, ".game-page--battle .unit-card .unit-ability-icon {"),
+      block(
+        section,
+        ".game-page--battle .battle-table .unit-card .unit-ability-icon {",
+      ),
     ).toContain("line-height: 1;");
 
     const body = block(
@@ -638,27 +681,67 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(body).toContain("position: absolute;");
     expect(body).toContain("bottom: 0;");
     expect(body).toContain("flex-direction: column;");
+    expect(body).toContain("border-top: 1px solid rgba(216, 184, 120, 0.4);");
+    expect(body).toContain("rgba(30, 19, 10, 0.86) 0%");
+    expect(body).toContain("rgba(15, 10, 6, 0.94) 60%");
+    expect(body).toContain("rgba(10, 7, 4, 0.97) 100%");
+    expect(body).toContain("text-align: center;");
+    expect(
+      block(
+        section,
+        ".game-page--battle .battle-table .unit-card--ability .unit-body {",
+      ),
+    ).toContain("padding-left: calc(var(--ribbon-w) + 0.1rem);");
     const name = block(
       section,
       ".game-page--battle .battle-table .unit-card .unit-name {",
     );
-    expect(name).toContain("color: #fff;");
+    expect(name).toContain("font-size: clamp(0.42rem, 0.84vh, 0.54rem);");
+    expect(name).toContain("color: #fff3d6;");
     expect(name).toContain("text-shadow:");
     expect(name).toContain("-webkit-line-clamp: 2;");
+
+    const rowUnits = block(
+      section,
+      ".game-page--battle .battle-table .row-units {",
+    );
+    expect(rowUnits).toContain("justify-content: safe center;");
+    expect(rowUnits).toContain("gap: clamp(0.12rem, 0.26vw, 0.24rem);");
+    expect(rowUnits).toContain("padding: 0 clamp(0.18rem, 0.4vw, 0.4rem);");
+    const desktopRowUnits = block(
+      desktop,
+      ".game-page--battle .battle-table .row-units {",
+    );
+    expect(desktopRowUnits).toContain("justify-content: safe center;");
+    expect(desktopRowUnits).toContain("gap: clamp(0.1rem, 0.22vw, 0.2rem);");
+    expect(desktopRowUnits).toContain(
+      "padding: 0 clamp(0.14rem, 0.3vw, 0.32rem);",
+    );
+    const rowPlank = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-plank,",
+    );
+    expect(rowPlank).toContain("padding: 0 0.35rem 0 0.28rem;");
+    const desktopRowPlank = block(
+      desktop,
+      ".game-page--battle .table-half .board-row .row-plank {",
+    );
+    expect(desktopRowPlank).toMatch(/padding: 0 clamp\(0\.28rem/);
 
     expect(board.match(/<CardFrame \/>/g)).toHaveLength(2);
   });
 
-  it("карты руки: крупный арт, приглушённые обводки по ряду, плашки, имя и правило", () => {
+  it("карты руки — вертикальный формат 2:3: медальон силы, лента способности, плашка ряда и нижняя плашка с именем и правилом", () => {
     const handFace = fnBlock(board, "HandCardFace");
     for (const className of [
       "hc-art",
       "hc-art-img",
       "hc-art-fade",
-      "hc-top",
       "hc-power",
-      "hc-ability",
       "hc-kind",
+      "hc-ability",
+      "hc-ability-icon",
+      "hc-ability-name",
       "hc-row",
       "hc-body",
       "hc-name",
@@ -667,9 +750,16 @@ describe("Деревянный стол в духе Gwent", () => {
     ]) {
       expect(handFace, `нет класса ${className}`).toContain(className);
     }
+    expect(handFace).not.toContain("hc-top");
+    expect(handFace).toContain("SPECIAL_INFO");
+    expect(handFace).toContain("<WeatherScene def={def} />");
     expect(handFace).toContain("<CardFrame />");
 
     const handCard = block(section, ".game-page--battle .hand-card {");
+    expect(handCard).toContain("width: 100%;");
+    expect(handCard).toContain("height: 100%;");
+    expect(handCard).toContain("aspect-ratio: 2 / 3;");
+    expect(handCard).toContain("container-type: inline-size;");
     expect(handCard).toContain("border: 2px solid var(--card-accent);");
     expect(handCard).toContain("background: #120c08;");
 
@@ -715,30 +805,101 @@ describe("Деревянный стол в духе Gwent", () => {
     const fade = block(section, ".game-page--battle .hand-card .hc-art-fade {");
     expect(fade).toContain("position: absolute;");
     expect(fade).toContain("inset: 0;");
-    expect(fade).toContain("rgba(10, 8, 18, 0.95) 0%");
-    expect(fade).toContain("rgba(10, 8, 18, 0.35) 55%");
-    expect(fade).toContain("rgba(10, 8, 18, 0.7) 100%");
+    expect(fade).toContain("rgba(10, 8, 6, 0.92) 0%");
+    expect(fade).toContain("rgba(10, 8, 6, 0.28) 40%");
+    expect(fade).toContain("rgba(10, 8, 6, 0.06) 66%");
+    expect(fade).toContain("rgba(10, 8, 6, 0.46) 100%");
+
+    const power = block(section, ".game-page--battle .hand-card .hc-power {");
+    expect(power).toContain("position: absolute;");
+    expect(power).toContain("top: var(--edge);");
+    expect(power).toContain("left: var(--edge);");
+    expect(power).toContain("border-radius: 50%;");
+    expect(power).toContain("width: var(--power-size);");
+    expect(power).toContain("height: var(--power-size);");
+    expect(power).toContain("border: 1.5px solid var(--card-accent);");
+    expect(power).toContain("background: radial-gradient(");
+    expect(power).toContain("font-family: var(--font-display);");
+    expect(power).toContain("color: #fff0c8;");
+
+    const kind = block(section, ".game-page--battle .hand-card .hc-kind {");
+    expect(kind).toContain("position: absolute;");
+    expect(kind).toContain("top: var(--edge);");
+    expect(kind).toContain("left: var(--edge);");
+    expect(kind).toContain("border: 1px solid var(--card-accent);");
+    expect(kind).toContain("font-family: var(--font-display);");
+    expect(kind).toContain("text-transform: uppercase;");
+    expect(kind).toContain("text-overflow: ellipsis;");
 
     const row = block(section, ".game-page--battle .hand-card .hc-row {");
-    expect(row).toContain("background: rgba(0, 0, 0, 0.65);");
+    expect(row).toContain("top: var(--edge);");
+    expect(row).toContain("right: var(--edge);");
+    expect(row).toContain("display: inline-block;");
+    expect(row).toContain("background: rgba(12, 9, 6, 0.78);");
     expect(row).toContain("color: #e6c98e;");
     expect(row).toContain("font-family: var(--font-display);");
-    expect(row).toContain("text-overflow: ellipsis;");
+    expect(row).toContain("text-align: center;");
+    expect(row).toContain("white-space: normal;");
+    expect(row).toContain("overflow-wrap: anywhere;");
+    expect(row).not.toContain("text-overflow: ellipsis;");
+    const kindMedia = block(
+      section,
+      "@media (min-width: 761px) {\n  .game-page--battle .hand-card .hc-kind {",
+    );
+    expect(kindMedia).toContain("gap: clamp(0.08rem, 1.3cqw, 0.16rem);");
+    expect(kindMedia).toContain(
+      "padding: clamp(0.08rem, 1cqw, 0.16rem) clamp(0.12rem, 3cqw, 0.36rem);",
+    );
+    expect(kindMedia).toContain("font-size: clamp(0.34rem, 6.8cqw, 0.54rem);");
+    const specialRow = block(
+      section,
+      '.game-page--battle .hand-card[data-kind="weather"] .hc-row,',
+    );
+    expect(specialRow).toContain("top: calc(var(--edge) + 1.02rem + 0.14rem);");
+    expect(specialRow).toContain("left: var(--edge);");
 
     const ability = block(
       section,
-      ".game-page--battle .hand-card .hc-ability,\n.game-page--battle .hand-card .hc-kind {",
+      ".game-page--battle .hand-card .hc-ability {",
     );
-    expect(ability).toContain("background: rgba(0, 0, 0, 0.65);");
-    expect(ability).toContain("color: #f1f5f9;");
+    expect(ability).toContain("position: absolute;");
+    expect(ability).toContain("left: 0;");
+    expect(ability).toContain("bottom: 0;");
+    expect(ability).toContain("flex-direction: column;");
+    expect(ability).toContain("width: var(--ribbon-w);");
+    expect(ability).toContain(
+      "border-right: 1px solid rgba(216, 184, 120, 0.42);",
+    );
+    expect(ability).toContain("background: linear-gradient(");
     expect(ability).toContain("font-family: var(--font-display);");
+    expect(
+      block(section, ".game-page--battle .hand-card .hc-ability-icon {"),
+    ).toContain("line-height: 1;");
+    const abilityName = block(
+      section,
+      ".game-page--battle .hand-card .hc-ability-name {",
+    );
+    expect(abilityName).toContain("writing-mode: vertical-rl;");
+    expect(abilityName).toContain("text-orientation: mixed;");
+    expect(abilityName).toContain("text-transform: uppercase;");
 
     const body = block(section, ".game-page--battle .hand-card .hc-body {");
     expect(body).toContain("position: absolute;");
     expect(body).toContain("bottom: 0;");
     expect(body).toContain("flex-direction: column;");
+    expect(body).toContain("border-top: 1px solid rgba(216, 184, 120, 0.5);");
+    expect(body).toContain("background: linear-gradient(");
+    expect(body).toContain("text-align: left;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .hand-card[data-ability="true"] .hc-body {',
+      ),
+    ).toContain(
+      "padding-left: calc(var(--ribbon-w) + clamp(0.2rem, 0.45vh, 0.3rem));",
+    );
     const name = block(section, ".game-page--battle .hand-card .hc-name {");
-    expect(name).toContain("color: #fff;");
+    expect(name).toContain("color: #fff3d8;");
     expect(name).toContain("text-shadow:");
     expect(name).toContain("-webkit-line-clamp: 2;");
     expect(
@@ -747,9 +908,10 @@ describe("Деревянный стол в духе Gwent", () => {
     const latin = block(section, ".game-page--battle .hand-card .hc-latin {");
     expect(latin).toContain("text-transform: uppercase;");
     expect(latin).toContain("text-overflow: ellipsis;");
+    expect(latin).toContain("color: #c7b084;");
     const text = block(section, ".game-page--battle .hand-card .hc-text {");
-    expect(text).toContain("background: rgba(10, 8, 18, 0.72);");
-    expect(text).toContain("color: #f1f5f9;");
+    expect(text).toContain("background: rgba(8, 6, 4, 0.62);");
+    expect(text).toContain("color: #f3e7cf;");
     expect(text).toContain("text-shadow:");
     expect(text).toContain("-webkit-line-clamp: 4;");
     expect(
@@ -757,69 +919,123 @@ describe("Деревянный стол в духе Gwent", () => {
     ).toContain("display: none;");
   });
 
-  it("рука — сетка до 7 колонок, hover-подъём, крупная копия и окно руки", () => {
+  it("рука — веер на все карты: перекрытие, наклон, дуга, hover-выпрямление и подсветка", () => {
     const fan = block(section, ".game-page--battle .hand-fan {");
-    expect(fan).toContain("display: grid;");
-    expect(fan).toContain("grid-template-columns: repeat(7, minmax(0, 1fr));");
-    expect(fan).toContain("gap: 14px;");
+    expect(fan).toContain(
+      "--hand-card-w: calc(var(--hand-card-h, 9.35rem) * 0.6666667);",
+    );
+    expect(fan).toContain("--hand-step-ratio: 0.64;");
+    expect(fan).toContain("--fan-step-angle: 3.4deg;");
+    expect(fan).toContain("--fan-max-angle: 16deg;");
+    expect(fan).toContain("--fan-arc: 0.05;");
+    expect(fan).toContain("--fan-lift: 0.12;");
+    expect(fan).toContain("display: flex;");
+    expect(fan).toContain("align-items: flex-end;");
+    expect(fan).toContain("justify-content: flex-start;");
     expect(fan).toContain("width: 100%;");
-    expect(fan).toContain("padding: 12px 20px;");
+    expect(fan).toContain(
+      "padding: 0.4rem 0.75rem clamp(1.6rem, 2.95vh, 2.05rem);",
+    );
+    expect(fan).not.toContain("gap:");
     expect(fan).toContain("pointer-events: none;");
-    expect(section).not.toContain("rotate(");
+
+    // Больше десяти карт — веер уплотняется сам, чтобы не вылезать за стол.
+    expect(
+      block(
+        section,
+        ".game-page--battle .hand-fan:where(:has(.hand-slot:nth-child(11))) {",
+      ),
+    ).toContain("--hand-step-ratio: 0.58;");
+
+    const desktopPage = block(desktop, ".game-page.game-page--battle {");
+    expect(desktopPage).toContain(
+      "--hand-card-h: clamp(9.35rem, 18vh, 12rem);",
+    );
+    expect(desktopPage).not.toContain("--hand-gap");
+    expect(desktopPage).toContain(
+      "--hand-reserve: calc(var(--hand-card-h) + 2.55rem);",
+    );
 
     const slot = block(section, ".game-page--battle .hand-slot {");
+    expect(slot).toContain("z-index: calc(var(--i, 0) + 1);");
+    expect(slot).toContain("width: var(--hand-card-w);");
+    expect(slot).toContain("height: var(--hand-card-h, 9.35rem);");
     expect(slot).toContain("min-width: 0;");
-    expect(slot).toContain("transform: none;");
+    expect(slot).toContain("transform-origin: 50% 100%;");
+    expect(slot).toContain(
+      "calc(var(--arc, 0) * var(--hand-card-h, 9.35rem) * var(--fan-arc))",
+    );
+    expect(slot).toContain("calc(var(--offset, 0) * var(--fan-step-angle))");
+    expect(slot).toContain("var(--fan-max-angle)");
     expect(slot).toContain("pointer-events: auto;");
+
+    expect(
+      block(section, ".game-page--battle .hand-slot + .hand-slot {"),
+    ).toContain(
+      "margin-left: calc(var(--hand-card-w) * (var(--hand-step-ratio) - 1));",
+    );
+    expect(
+      block(section, ".game-page--battle .hand-slot:first-child {"),
+    ).toContain("margin-left: auto;");
+    expect(
+      block(section, ".game-page--battle .hand-slot:last-child {"),
+    ).toContain("margin-right: auto;");
+
     const hover = block(
       section,
       ".game-page--battle .hand-slot:hover,\n.game-page--battle .hand-slot:focus-within {",
     );
     expect(hover).toContain("z-index: 60;");
-    expect(hover).toContain("transform: translateY(-16px) scale(1.04);");
-    expect(
-      block(section, '.game-page--battle .hand-slot[data-selected="true"] {'),
-    ).toContain("transform: translateY(-8px);");
+    expect(hover).toContain(
+      "calc(var(--hand-card-h, 9.35rem) * var(--fan-lift) * -1)",
+    );
+    expect(hover).toContain("rotate(0deg) scale(1.055);");
+    const selected = block(
+      section,
+      '.game-page--battle .hand-slot[data-selected="true"] {',
+    );
+    expect(selected).toContain("z-index: 50;");
+    expect(selected).toContain(
+      "translateY(calc(var(--hand-card-h, 9.35rem) * -0.045)) rotate(0deg)",
+    );
+    expect(selected).toContain("scale(1.02);");
 
     const handCard = block(
       section,
       ".game-page--battle .hand-slot .hand-card {",
     );
     expect(handCard).toContain("width: 100%;");
-    expect(handCard).toContain("height: auto;");
-    expect(handCard).toContain("min-height: clamp(9.5rem, 21vh, 15rem);");
-    expect(handCard).toContain("aspect-ratio: 4 / 3;");
+    expect(handCard).toContain("height: 100%;");
+    expect(handCard).toContain("min-height: 0;");
+    expect(handCard).toContain("aspect-ratio: 2 / 3;");
     expect(handCard).toContain("overflow: hidden;");
     expect(handCard).toContain("cursor: pointer;");
+    expect(handCard).not.toContain("height: auto;");
     expect(
       block(
         section,
         '.game-page--battle .hand-slot[data-selected="true"] .hand-card {',
       ),
     ).toContain("border-color: #e6c98e;");
-
-    const preview = block(section, ".game-page--battle .hand-preview {");
-    expect(preview).toContain("position: fixed;");
-    expect(preview).toContain("inset: 0;");
-    expect(preview).toContain("z-index: 38;");
-    expect(preview).toContain("pointer-events: none;");
-    const previewCard = block(
+    const hoverCard = block(
       section,
-      ".game-page--battle .hand-preview-card {",
+      ".game-page--battle .hand-slot:hover .hand-card,\n.game-page--battle .hand-slot:focus-within .hand-card {",
     );
-    expect(previewCard).toContain("animation: hand-preview-in 0.14s ease-out;");
-    const previewHand = block(
-      section,
-      ".game-page--battle .hand-preview .hand-card {",
-    );
-    expect(previewHand).toContain("width: clamp(20rem, 27vw, 25rem);");
-    expect(previewHand).toContain("height: auto;");
-    expect(previewHand).toContain("min-height: 0;");
-    expect(previewHand).toContain("aspect-ratio: 4 / 3;");
-    expect(previewHand).toContain("pointer-events: none;");
+    expect(hoverCard).toContain("border-color: #f4d78f;");
+    expect(hoverCard).toContain("filter: brightness(1.1) saturate(1.06);");
+    expect(hoverCard).toContain("box-shadow:");
     expect(
-      block(section, ".game-page--battle .hand-preview .hc-name {"),
-    ).toContain("font-size: clamp(1.15rem, 1.85vw, 1.5rem);");
+      block(
+        section,
+        ".game-page--battle .hand-slot:hover .hand-card .card-frame,\n.game-page--battle .hand-slot:focus-within .hand-card .card-frame {",
+      ),
+    ).toContain("filter: brightness(1.22) drop-shadow(");
+
+    // Крупной hover-копии по центру больше нет: остаются карта в руке и Q-просмотр.
+    expect(section).not.toContain("hand-preview");
+    expect(board).not.toContain("hand-preview");
+    expect(board).not.toContain("HandPreview");
+    expect(board).not.toContain("handPreviewCard");
 
     const hand = block(desktop, ".game-page--battle .hand-area {");
     expect(hand).toContain("position: absolute;");
@@ -829,40 +1045,193 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(hand).toContain("z-index: 35;");
     expect(hand).toContain("pointer-events: none;");
 
-    // Окно руки: семь видимых карт, кнопки, счётчик, колесо и автоподстановка выбранной.
-    expect(board).toContain("const HAND_WINDOW = 7;");
+    // Веер: все карты руки сразу, без окна, колеса и кнопок прокрутки.
+    expect(board).not.toContain("HAND_WINDOW");
+    expect(board).not.toContain("hand-window");
+    expect(section).not.toContain("hand-window");
+    expect(section).not.toContain("--hand-gap");
     const handFan = fnBlock(board, "HandFan");
-    expect(handFan).toContain("hand.slice(start, start + HAND_WINDOW)");
-    expect(handFan).toContain("hand-window-btn");
-    expect(handFan).toContain('aria-label="Предыдущие карты в руке"');
-    expect(handFan).toContain('aria-label="Следующие карты в руке"');
-    expect(handFan).toContain(
-      "{start + 1}–{start + visible.length} из {count}",
-    );
-    expect(handFan).toContain("onWheel=");
-    expect(handFan).toContain("shiftWindow(");
-    expect(handFan).toContain("index >= bounded + HAND_WINDOW");
-    expect(handFan).toContain("revealCard(");
+    expect(handFan).toContain("const mid = (count - 1) / 2;");
+    expect(handFan).toContain("const maxOffset = Math.max(1, mid);");
+    expect(handFan).toContain("(offset / maxOffset) ** 2");
+    expect(handFan).toContain("hand.map((unit, index) =>");
+    expect(handFan).not.toContain("hand.slice");
+    expect(handFan).not.toContain("onWheel");
+    expect(handFan).not.toContain("revealCard");
+    expect(handFan).not.toContain("shiftWindow");
+    expect(handFan).not.toContain("windowStart");
+    expect(handFan).toContain('"--i": String(index),');
+    expect(handFan).toContain('"--offset": String(offset),');
+    expect(handFan).toContain('"--arc": arc.toFixed(3),');
     expect(handFan).toContain(
       'data-selected={isSelected ? "true" : undefined}',
     );
     expect(handFan).toContain("<HandCardFace");
-    expect(handFan).not.toContain("--angle");
-    expect(handFan).not.toContain("--lift");
+    expect(handFan).toContain('data-ability={ability.name ? "true" : "false"}');
+    expect(handFan).toContain("onMouseEnter");
+    expect(handFan).toContain("onFocus");
 
-    const previewFn = fnBlock(board, "HandPreview");
-    expect(previewFn).toContain('className="hand-preview"');
-    expect(previewFn).toContain('aria-hidden="true"');
-    expect(previewFn).toContain("hand-preview-card");
-    expect(previewFn).toContain("<HandCardFace");
-    expect(board.match(/<HandCardFace /g)).toHaveLength(2);
-    expect(board).toContain('!zoom && !rulesOpen && game.phase === "playing"');
-    expect(board).toContain("<HandPreview card={handPreviewCard} />");
+    expect(board.match(/<HandCardFace /g)).toHaveLength(1);
     expect(board).toContain(
       "<RulesOverlay onClose={() => setRulesOpen(false)} />",
     );
     expect(board).toContain(
       "<CardZoom card={zoom} onClose={() => setZoom(null)} />",
+    );
+  });
+
+  it("3D-погода: слои сцены в арте карты и Q-просмотра, снег/туман/дождь/солнце и замирание в reduced motion", () => {
+    const scene = block(section, ".weather-scene {");
+    expect(scene).toContain("position: absolute;");
+    expect(scene).toContain("inset: 0;");
+    expect(scene).toContain("z-index: 0;");
+    expect(scene).toContain("perspective: 34rem;");
+    expect(scene).toContain("perspective-origin: 50% 44%;");
+    expect(scene).toContain("transform-style: preserve-3d;");
+    expect(scene).toContain("pointer-events: none;");
+    expect(block(section, ".weather-sky {")).toContain(
+      "transform: translateZ(-4rem);",
+    );
+    expect(block(section, ".weather-clouds {")).toContain(
+      "transform: translateZ(-1.7rem);",
+    );
+    expect(block(section, ".weather-fx--far {")).toContain(
+      "transform: translateZ(0.25rem);",
+    );
+    expect(block(section, ".weather-fx--near {")).toContain(
+      "transform: translateZ(2.1rem);",
+    );
+    expect(block(section, ".weather-glow {")).toContain(
+      "transform: translateZ(0.9rem);",
+    );
+    expect(block(section, ".weather-flash {")).toContain(
+      "transform: translateZ(2.6rem);",
+    );
+
+    // Трескучий мороз: ледяное небо, облака, мелкий и крупный снег, вихрь и свечение.
+    expect(block(section, ".weather-scene--melee .weather-sky {")).toContain(
+      "linear-gradient(168deg, #06182f",
+    );
+    expect(
+      block(section, ".weather-scene--melee .weather-clouds::before {"),
+    ).toContain("animation: weather-cloud-drift 15s");
+    expect(
+      block(section, ".weather-scene--melee .weather-fx--far::before {"),
+    ).toContain("animation: weather-snow-fall 6.8s linear infinite;");
+    expect(
+      block(section, ".weather-scene--melee .weather-fx--near::before {"),
+    ).toContain("animation: weather-snow-fall-near 4.6s linear infinite;");
+    expect(block(section, ".weather-scene--melee .weather-glow {")).toContain(
+      "animation: weather-glow-pulse 4.8s",
+    );
+    expect(
+      block(section, ".weather-scene--melee .weather-glow::before {"),
+    ).toContain("repeating-conic-gradient(");
+
+    // Кромешный туман: два плана ползущих полос и мутное свечение.
+    expect(
+      block(section, ".weather-scene--ranged .weather-fx--far::before {"),
+    ).toContain("animation: weather-fog-bank 20s");
+    expect(
+      block(section, ".weather-scene--ranged .weather-fx--near::before {"),
+    ).toContain("animation: weather-fog-wisp 11s");
+    expect(block(section, ".weather-scene--ranged .weather-glow {")).toContain(
+      "animation: weather-glow-pulse 6.2s",
+    );
+
+    // Проливной дождь: два плана косых струй и редкая вспышка молнии.
+    expect(
+      block(section, ".weather-scene--siege .weather-fx--far {"),
+    ).toContain("animation: weather-rain-fall 1.05s linear infinite;");
+    expect(
+      block(section, ".weather-scene--siege .weather-fx--near {"),
+    ).toContain("animation: weather-rain-fall-near 0.62s linear infinite;");
+    expect(block(section, ".weather-scene--siege .weather-flash {")).toContain(
+      "animation: weather-lightning 7.4s linear infinite;",
+    );
+
+    // Ясная погода: золотое небо, восходящие искры, вращающиеся лучи.
+    expect(
+      block(section, ".weather-scene--clear .weather-fx--far::before {"),
+    ).toContain("animation: weather-motes-rise 8s linear infinite;");
+    expect(
+      block(section, ".weather-scene--clear .weather-fx--near::before {"),
+    ).toContain("animation: weather-sparkle-rise 5.6s linear infinite;");
+    expect(
+      block(section, ".weather-scene--clear .weather-glow::before {"),
+    ).toContain("animation: weather-spin 42s linear infinite;");
+
+    for (const frame of [
+      "weather-cloud-drift",
+      "weather-fog-bank",
+      "weather-fog-wisp",
+      "weather-snow-fall",
+      "weather-snow-fall-near",
+      "weather-rain-fall",
+      "weather-rain-fall-near",
+      "weather-lightning",
+      "weather-motes-rise",
+      "weather-sparkle-rise",
+      "weather-spin",
+      "weather-glow-pulse",
+      "weather-sigil-float",
+    ]) {
+      expect(section, `нет @keyframes ${frame}`).toContain(
+        `@keyframes ${frame} {`,
+      );
+    }
+
+    // Знак особой карты парит впереди сцены и получает цвет стихии.
+    expect(
+      block(
+        section,
+        '.game-page--battle .hand-card[data-kind="weather"] .hc-sigil,\n.card-zoom[data-kind="weather"] .cz-sigil {',
+      ),
+    ).toContain("color: #e8f6ff;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .hand-card[data-kind="weather"] .hc-sigil,\n.game-page--battle .hand-card[data-kind="clear"] .hc-sigil {',
+      ),
+    ).toContain("z-index: 2;");
+    expect(
+      block(
+        section,
+        '.card-zoom[data-kind="weather"] .cz-sigil,\n.card-zoom[data-kind="clear"] .cz-sigil {',
+      ),
+    ).toContain("z-index: 3;");
+
+    const weatherScene = read("src/components/game/weather-scene.tsx");
+    expect(weatherScene).toContain("export function WeatherScene(");
+    expect(weatherScene).toContain('def.kind === "weather" && def.row');
+    expect(weatherScene).toContain('def.kind === "clear"');
+    expect(weatherScene).toContain("if (!kind) return null;");
+    expect(weatherScene).toContain("weather-scene weather-scene--${kind}");
+    for (const layer of [
+      "weather-sky",
+      "weather-clouds",
+      "weather-fx--far",
+      "weather-fx--near",
+      "weather-glow",
+      "weather-flash",
+    ]) {
+      expect(weatherScene, `нет слоя ${layer}`).toContain(layer);
+    }
+    expect(weatherScene).toContain('aria-hidden="true"');
+
+    const handFace = fnBlock(board, "HandCardFace");
+    expect(handFace.indexOf("<WeatherScene def={def} />")).toBeGreaterThan(
+      handFace.indexOf("hc-art"),
+    );
+    expect(handFace.indexOf("<WeatherScene def={def} />")).toBeLessThan(
+      handFace.indexOf("hc-special-bg"),
+    );
+    const zoom = read("src/components/game/card-zoom.tsx");
+    expect(zoom).toContain('import { WeatherScene } from "./weather-scene";');
+    const czArt = zoom.indexOf("cz-art cz-art--");
+    expect(zoom.indexOf("<WeatherScene def={def} />")).toBeGreaterThan(czArt);
+    expect(zoom.indexOf("<WeatherScene def={def} />")).toBeLessThan(
+      zoom.indexOf("cz-special-bg"),
     );
   });
 
@@ -925,31 +1294,41 @@ describe("Деревянный стол в духе Gwent", () => {
       "border-color: rgba(125, 211, 252, 0.65);",
     );
     expect(block(desktop, ".game-page--battle .weather-strip {")).toContain(
-      "margin-top: clamp(0.2rem, 0.5vh, 0.38rem);",
+      "margin-top: clamp(0.1rem, 0.26vh, 0.2rem);",
     );
   });
 
-  it("медиа-блоки: плашки не обрезаются на средних и узких столах, мобильная раскладка компактна", () => {
-    const mediumRow = block(
+  it("медиа-блоки: компактные плашки карт руки на средних столах и мобильная раскладка", () => {
+    const mediumBody = block(
       medium,
+      ".game-page--battle .hand-fan .hand-card .hc-body {",
+    );
+    expect(mediumBody).toContain(
+      "padding-right: clamp(0.22rem, 0.5vw, 0.34rem);",
+    );
+    expect(mediumBody).toContain(
+      "padding-bottom: clamp(0.18rem, 0.4vh, 0.26rem);",
+    );
+    const mediumText = block(
+      medium,
+      ".game-page--battle .hand-fan .hand-card .hc-text {",
+    );
+    expect(mediumText).toContain(
+      "padding-right: clamp(0.16rem, 0.34vw, 0.24rem);",
+    );
+    expect(mediumText).toContain(
+      "padding-left: clamp(0.16rem, 0.34vw, 0.24rem);",
+    );
+    // Средний медиа-блок не пережимает плашку ряда у особых карт: её ширину задаёт общее правило вида.
+    expect(medium).not.toContain(
       ".game-page--battle .hand-fan .hand-card .hc-row {",
     );
-    expect(mediumRow).toContain("max-width: calc(100% - 0.8rem);");
-    const mediumTop = block(
-      medium,
-      ".game-page--battle .hand-fan .hand-card .hc-top {",
-    );
-    expect(mediumTop).toContain("right: auto;");
-    expect(mediumTop).toContain("justify-content: flex-start;");
-    expect(mediumTop).toContain("top: calc(");
-    const mediumAbility = block(
-      medium,
-      ".game-page--battle .hand-fan .hand-card .hc-ability,\n  .game-page--battle .hand-fan .hand-card .hc-kind {",
-    );
-    expect(mediumAbility).toContain("max-width: 100%;");
+    const narrowFan = block(narrow, ".game-page--battle .hand-fan {");
+    expect(narrowFan).toContain("--hand-step-ratio: 0.48;");
+    expect(narrowFan).toContain("--fan-step-angle: 2.7deg;");
     expect(
       block(narrow, ".game-page--battle .hand-fan .hand-card .hc-latin {"),
-    ).toContain("font-size: clamp(0.42rem, 0.68vw, 0.55rem);");
+    ).toContain("font-size: clamp(0.34rem, 0.62vw, 0.4rem);");
 
     expect(block(mobile, ".game-page--battle .battle-wrap {")).toContain(
       "perspective: none;",
@@ -985,12 +1364,15 @@ describe("Деревянный стол в духе Gwent", () => {
       mobile,
       ".game-page--battle .battle-table .unit-card {",
     );
-    expect(mobileUnit).toContain("width: 3.56rem;");
-    expect(mobileUnit).toContain("height: 4.48rem;");
-    expect(mobileUnit).toContain("aspect-ratio: auto;");
+    expect(mobileUnit).toContain("--ribbon-w: 0.54rem;");
+    expect(mobileUnit).toContain("--power-size: 0.78rem;");
+    expect(mobileUnit).toContain("--edge: 0.1rem;");
+    expect(mobileUnit).toContain("width: calc(4.95rem * 0.6666667);");
+    expect(mobileUnit).toContain("height: 4.95rem;");
+    expect(mobileUnit).toContain("aspect-ratio: 2 / 3;");
     expect(mobileUnit).toContain("animation: unit-in 0.22s ease-out both;");
     expect(block(mobile, ".game-page--battle .board-row {")).toContain(
-      "min-height: 4.9rem;",
+      "min-height: 5.4rem;",
     );
     const mobileHover = block(
       mobile,
@@ -1003,32 +1385,50 @@ describe("Деревянный стол в духе Gwent", () => {
       mobile,
       ".game-page--battle .battle-table .unit-card .unit-power {",
     );
-    expect(mobilePower).toContain("min-width: 0.86rem;");
-    expect(mobilePower).toContain("height: 0.86rem;");
-    expect(mobilePower).toContain("font-size: 0.5rem;");
+    expect(mobilePower).toContain("width: var(--power-size);");
+    expect(mobilePower).toContain("height: var(--power-size);");
+    expect(mobilePower).toContain("padding: 0 0.02rem;");
+    expect(mobilePower).toContain("font-size: 0.44rem;");
+    expect(mobilePower).not.toContain("border-width");
+    expect(
+      block(mobile, ".game-page--battle .battle-table .unit-card .unit-name {"),
+    ).toContain("font-size: 0.42rem;");
     const mobileFan = block(mobile, ".game-page--battle .hand-fan {");
-    expect(mobileFan).toContain("display: flex;");
+    expect(mobileFan).toContain("--hand-step-ratio: 0.52;");
+    expect(mobileFan).toContain("--fan-step-angle: 2.5deg;");
+    expect(mobileFan).toContain("--fan-arc: 0.05;");
+    expect(mobileFan).toContain("justify-content: flex-start;");
+    expect(mobileFan).toContain("width: 100%;");
+    expect(mobileFan).toContain("padding: 2.2rem 1.8rem 1.6rem;");
     expect(mobileFan).toContain("overflow-x: auto;");
-    expect(mobileFan).toContain("gap: 10px;");
-    expect(mobileFan).toContain("padding: 18px 12px 10px;");
+    expect(mobileFan).toContain("overflow-y: hidden;");
+    expect(mobileFan).toContain("overscroll-behavior-x: contain;");
+    expect(mobileFan).not.toContain("gap: var(--hand-gap);");
     const mobileSlot = block(mobile, ".game-page--battle .hand-slot {");
-    expect(mobileSlot).toContain("flex: 0 0 clamp(8.6rem, 42vw, 11rem);");
-    expect(mobileSlot).toContain("perspective: none;");
-    expect(block(mobile, ".game-page--battle .hand-slot:hover,")).toContain(
-      "transform: translateY(-8px) scale(1.02);",
-    );
-    expect(block(mobile, ".game-page--battle .hand-preview {")).toContain(
-      "display: none;",
-    );
-    expect(block(mobile, ".game-page--battle .hand-window {")).toContain(
-      "position: static;",
-    );
+    expect(mobileSlot).toContain("flex: 0 0 auto;");
+    expect(mobileSlot).toContain("height: var(--hand-card-h);");
+    expect(mobileSlot).not.toContain("perspective");
+    // Веер на мобильном наследует наклон/подъём десктопа, а не переопределяет их.
+    expect(mobile).not.toContain(".hand-slot:hover");
+    expect(mobile).not.toContain("hand-preview");
+    expect(mobile).not.toContain("hand-window");
+    expect(mobile).not.toContain("--hand-gap");
     expect(block(mobile, ".game-page--battle .weather-row-name {")).toContain(
       "display: none;",
     );
+    const mobileRow = block(mobile, ".game-page--battle .hand-card .hc-row {");
+    expect(mobileRow).toContain(
+      "max-width: calc(100% - var(--power-size) - var(--edge) * 2 - 0.12rem);",
+    );
     expect(
-      block(mobile, ".game-page--battle .hand-fan .hand-card .hc-row {"),
-    ).toContain("max-width: calc(100% - 0.8rem);");
+      block(mobile, ".game-page--battle .hand-card .hc-ability-name {"),
+    ).toContain("font-size: 0.42rem;");
+    expect(
+      block(
+        mobile,
+        '.game-page--battle .hand-card[data-ability="true"] .hc-body {',
+      ),
+    ).toContain("padding-left: calc(var(--ribbon-w) + 0.16rem);");
   });
 
   it("низкие окна стола: компактная рука отдаёт высоту рядам, лидеру и картам поля", () => {
@@ -1038,29 +1438,20 @@ describe("Деревянный стол в духе Gwent", () => {
     );
 
     const page = block(low, ".game-page.game-page--battle {");
-    expect(page).toContain("--hand-reserve:");
-    expect(page).toContain("max(6.75rem, (100vw - 124px) * 0.1071429)");
+    expect(page).toContain("--hand-card-h: clamp(7.75rem, 17.5vh, 10rem);");
+    expect(page).toContain(
+      "--hand-reserve: calc(var(--hand-card-h) + 2.55rem);",
+    );
 
     expect(block(low, ".game-page--battle .hand-slot .hand-card {")).toContain(
-      "min-height: 6.75rem;",
+      "min-height: 0;",
     );
-
-    const top = block(
-      low,
-      ".game-page--battle .battle-table .unit-card .unit-top {",
+    expect(block(low, ".game-page--battle .hand-card .hc-body {")).toContain(
+      "padding-top: clamp(0.14rem, 0.3vh, 0.2rem);",
     );
-    expect(top).toContain("top: 0.06rem;");
-    expect(top).toContain("gap: 0.04rem;");
-    const lowPower = block(
-      low,
-      ".game-page--battle .battle-table .unit-card .unit-power {",
+    expect(block(low, ".game-page--battle .hand-card .hc-text {")).toContain(
+      "margin-top: clamp(0.1rem, 0.22vh, 0.14rem);",
     );
-    expect(lowPower).toContain("min-width: clamp(0.72rem, 1.55vh, 1rem);");
-    expect(lowPower).toContain("height: clamp(0.72rem, 1.55vh, 1rem);");
-    expect(lowPower).toContain("border-width: 1px;");
-    expect(
-      block(low, ".game-page--battle .battle-table .unit-card .unit-ability {"),
-    ).toContain("min-height: clamp(0.62rem, 1.6vh, 1.35rem);");
 
     const mobileAt = section.indexOf("@media (max-width: 760px) {");
     const lowAt = section.indexOf(
@@ -1077,8 +1468,10 @@ describe("Деревянный стол в духе Gwent", () => {
       "@media (min-width: 761px) and (max-width: 1900px) {",
       "@media (min-width: 761px) and (max-width: 1120px) {",
       "@media (max-width: 760px) {",
+      "@media (min-width: 761px) and (max-height: 740px) {",
+      "@keyframes weather-cloud-drift",
+      "@keyframes weather-sigil-float",
       "@keyframes unit-in-top",
-      "@keyframes hand-preview-in",
       "@media (prefers-reduced-motion: reduce) {",
     ];
     let previous = -1;
@@ -1090,22 +1483,38 @@ describe("Деревянный стол в духе Gwent", () => {
 
     const keyframes = block(section, "@keyframes unit-in-top");
     expect(keyframes).toContain("transform: translateY(8px) scale(0.96);");
-    expect(block(section, "@keyframes hand-preview-in")).toContain(
-      "transform: scale(0.96);",
-    );
+    expect(section).not.toContain("@keyframes hand-preview-in");
+    expect(section).not.toContain("hand-preview");
 
     for (const selector of [
       ".game-page--battle .battle-table .unit-card,",
       ".game-page--battle .hand-slot,",
       ".game-page--battle .hand-slot .hand-card,",
       ".game-page--battle .hand-card,",
-      ".game-page--battle .hand-preview-card,",
-      ".game-page--battle .hand-window-btn,",
       ".game-page--battle .table-half .board-row .row-plank {",
     ]) {
       expect(reduced, `нет ${selector}`).toContain(selector);
     }
     expect(reduced).toContain("animation: none;");
     expect(reduced).toContain("transition: none;");
+
+    // 3D-сцена погоды и парящий знак замирают целиком, включая псевдослои.
+    const weatherReduced = block(
+      reduced,
+      ".game-page--battle .hand-card .hc-sigil,",
+    );
+    for (const selector of [
+      ".card-zoom .cz-sigil,",
+      ".weather-scene,",
+      ".weather-scene *,",
+      ".weather-scene::before,",
+      ".weather-scene *::before,",
+      ".weather-scene *::after {",
+    ]) {
+      expect(weatherReduced, `нет ${selector}`).toContain(selector);
+    }
+    expect(weatherReduced).toContain("animation: none !important;");
+    expect(weatherReduced).toContain("transition: none !important;");
+    expect(reduced).not.toContain("hand-window");
   });
 });

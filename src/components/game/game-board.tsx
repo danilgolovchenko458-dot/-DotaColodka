@@ -4,11 +4,10 @@
 
 import Link from "next/link";
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { applyAiAction, chooseAiAction } from "../../game/ai";
@@ -53,10 +52,9 @@ import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
+import { WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
-/** Сколько карт рука показывает в веере одновременно; остальные доступны прокруткой окна. */
-const HAND_WINDOW = 7;
 
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
@@ -380,12 +378,6 @@ export function GameBoard() {
   };
 
   const lastLog = game.log[game.log.length - 1];
-  const handPreviewCard =
-    hoverCard?.origin === "hand"
-      ? hoverCard
-      : focusCard?.origin === "hand"
-        ? focusCard
-        : null;
   const hint = selectedUnit ? hintFor(selectedUnit, playerSide) : "";
   const target = selectedUnit ? playTarget(selectedUnit, playerSide) : null;
   const winnerInfo =
@@ -504,11 +496,6 @@ export function GameBoard() {
         onHoverCard={setHoverCard}
         onFocusCard={setFocusCard}
       />
-
-      {/* Крупная копия карты из руки при наведении или фокусе — поверх стола, но под шапкой и модалками. */}
-      {!zoom && !rulesOpen && game.phase === "playing" ? (
-        <HandPreview card={handPreviewCard} />
-      ) : null}
 
       {game.phase === "roundEnd" ? (
         <Overlay>
@@ -1005,7 +992,7 @@ function BoardUnit({
   const blur = () => onFocusCard(null);
   return (
     <div
-      className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""}`}
+      className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""} ${ability.name ? "unit-card--ability" : ""}`}
       title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""} · Q — крупно`}
       tabIndex={0}
       aria-label={`${def.name} (${def.latin}) — сила ${power}${frozen ? ", под погодой" : ""}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}. Нажмите Q, чтобы рассмотреть карту.`}
@@ -1024,18 +1011,18 @@ function BoardUnit({
         <span className="unit-art-fade" aria-hidden="true" />
         <span className="unit-top">
           <span className={powerClass}>{power}</span>
-          {ability.name ? (
-            <span
-              className="unit-ability"
-              title={`${ability.name}: ${ability.text}`}
-            >
-              <span className="unit-ability-icon" aria-hidden="true">
-                {ability.icon}
-              </span>
-              <span className="unit-ability-name">{ability.name}</span>
-            </span>
-          ) : null}
         </span>
+        {ability.name ? (
+          <span
+            className="unit-ability"
+            title={`${ability.name}: ${ability.text}`}
+          >
+            <span className="unit-ability-icon" aria-hidden="true">
+              {ability.icon}
+            </span>
+            <span className="unit-ability-name">{ability.name}</span>
+          </span>
+        ) : null}
       </span>
       <span className="unit-body">
         <span className="unit-name">{def.name}</span>
@@ -1045,7 +1032,7 @@ function BoardUnit({
   );
 }
 
-/** Лицевая часть карты руки: та же разметка у веера и у крупной hover-копии. */
+/** Лицевая часть вертикальной карты руки: сила в медальоне, лента способности, крупный арт и нижняя плашка. */
 function HandCardFace({ def, power }: { def: CardDef; power: number }) {
   const ability = ABILITY_INFO[def.ability];
   const rule = cardRule(def);
@@ -1057,6 +1044,7 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
       <span className={`hc-art hc-art--${def.kind}`}>
         {special ? (
           <>
+            <WeatherScene def={def} />
             <span className="hc-special-bg" aria-hidden="true" />
             <span className="hc-sigil" aria-hidden="true">
               {cardIcon(def)}
@@ -1071,24 +1059,25 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
           />
         )}
         <span className="hc-art-fade" aria-hidden="true" />
-        <span className="hc-top">
-          {special && kindInfo ? (
-            <span className="hc-kind">
-              <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
-            </span>
-          ) : (
-            <>
-              <span className="hc-power">{power}</span>
-              {ability.name ? (
-                <span className="hc-ability">
-                  <span aria-hidden="true">{ability.icon}</span> {ability.name}
-                </span>
-              ) : null}
-            </>
-          )}
-        </span>
-        <span className="hc-row">{cardScope(def)}</span>
       </span>
+      {special && kindInfo ? (
+        <span className="hc-kind">
+          <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
+        </span>
+      ) : (
+        <span className="hc-power" title="Сила карты">
+          {power}
+        </span>
+      )}
+      {!special && ability.name ? (
+        <span className="hc-ability" title={`${ability.name}: ${ability.text}`}>
+          <span className="hc-ability-icon" aria-hidden="true">
+            {ability.icon}
+          </span>
+          <span className="hc-ability-name">{ability.name}</span>
+        </span>
+      ) : null}
+      <span className="hc-row">{cardScope(def)}</span>
       <span className="hc-body">
         <span className="hc-name">{def.name}</span>
         <span className="hc-latin">{def.latin}</span>
@@ -1096,25 +1085,6 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
       </span>
       <CardFrame />
     </>
-  );
-}
-
-/** Увеличенная некликабельная копия карты из руки по центру экрана. */
-function HandPreview({ card }: { card: ZoomCard | null }) {
-  if (!card) return null;
-  const def = cardById(card.defId);
-  return (
-    <div className="hand-preview" aria-hidden="true">
-      <div className="hand-preview-card">
-        <div
-          className="hand-card hand-card--preview"
-          data-kind={def.kind}
-          data-row={def.row ?? undefined}
-        >
-          <HandCardFace def={def} power={card.power ?? def.power} />
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -1134,59 +1104,21 @@ function HandFan({
   onFocusCard: (card: ZoomCard | null) => void;
 }) {
   const count = hand.length;
-  const [windowStart, setWindowStart] = useState(0);
-  const lastWheel = useRef(0);
-  const maxStart = Math.max(0, count - HAND_WINDOW);
-  const start = Math.min(windowStart, maxStart);
-  const visible = hand.slice(start, start + HAND_WINDOW);
-  const shiftWindow = useCallback(
-    (delta: number) => {
-      setWindowStart((current) => {
-        const bounded = Math.min(current, maxStart);
-        return Math.max(0, Math.min(maxStart, bounded + delta));
-      });
-    },
-    [maxStart],
-  );
-
-  const revealCard = (index: number) => {
-    setWindowStart((current) => {
-      const bounded = Math.min(current, maxStart);
-      if (index < bounded) return index;
-      if (index >= bounded + HAND_WINDOW) {
-        return Math.max(0, Math.min(maxStart, index - HAND_WINDOW + 1));
-      }
-      return bounded;
-    });
-  };
+  const mid = (count - 1) / 2;
+  const maxOffset = Math.max(1, mid);
 
   return (
     <div className="hand-area relative z-20">
-      <div
-        className="hand-fan"
-        role="group"
-        aria-label="Ваша рука"
-        onWheel={(event) => {
-          if (count <= HAND_WINDOW) return;
-          const delta =
-            Math.abs(event.deltaX) > Math.abs(event.deltaY)
-              ? event.deltaX
-              : event.deltaY;
-          if (Math.abs(delta) < 4) return;
-          const now = Date.now();
-          if (now - lastWheel.current < 90) return;
-          lastWheel.current = now;
-          shiftWindow(delta > 0 ? 1 : -1);
-        }}
-      >
-        {visible.map((unit, visibleIndex) => {
-          const index = start + visibleIndex;
+      <div className="hand-fan" role="group" aria-label="Ваша рука">
+        {hand.map((unit, index) => {
           const def = cardById(unit.defId);
           const ability = ABILITY_INFO[def.ability];
           const rule = cardRule(def);
           const specialKind = def.kind === "hero" ? null : def.kind;
           const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
           const isSelected = selected === unit.uid;
+          const offset = index - mid;
+          const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
           const ariaLabel = kindInfo
             ? `${def.name}, ${kindInfo.name}: ${rule}`
             : `${def.name}, сила ${unit.power}, ${def.row ? ROW_INFO[def.row].name : ""}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
@@ -1195,24 +1127,28 @@ function HandFan({
               key={unit.uid}
               className="hand-slot"
               data-selected={isSelected ? "true" : undefined}
+              style={
+                {
+                  "--i": String(index),
+                  "--offset": String(offset),
+                  "--arc": arc.toFixed(3),
+                } as CSSProperties
+              }
             >
               <button
                 type="button"
                 className="hand-card"
                 data-kind={def.kind}
                 data-row={def.row ?? undefined}
+                data-ability={ability.name ? "true" : "false"}
                 data-can-act={canAct ? "true" : "false"}
                 aria-pressed={isSelected}
                 aria-label={`${ariaLabel}. Нажмите Q, чтобы рассмотреть карту крупно.`}
                 title={`${ariaLabel} · Q — крупно`}
-                onClick={() => {
-                  revealCard(index);
-                  onSelect(unit.uid);
-                }}
+                onClick={() => onSelect(unit.uid)}
                 onMouseEnter={() => onHoverCard(handZoom(unit))}
                 onMouseLeave={() => onHoverCard(null)}
                 onFocus={(event) => {
-                  revealCard(index);
                   if (event.currentTarget.matches(":focus-visible")) {
                     onFocusCard(handZoom(unit));
                   }
@@ -1225,33 +1161,6 @@ function HandFan({
           );
         })}
       </div>
-      {count > HAND_WINDOW ? (
-        <div className="hand-window">
-          <button
-            type="button"
-            className="hand-window-btn"
-            onClick={() => shiftWindow(-1)}
-            disabled={start <= 0}
-            aria-label="Предыдущие карты в руке"
-            title="Предыдущие карты"
-          >
-            ‹
-          </button>
-          <span className="hand-window-count" aria-live="polite">
-            {start + 1}–{start + visible.length} из {count}
-          </span>
-          <button
-            type="button"
-            className="hand-window-btn"
-            onClick={() => shiftWindow(1)}
-            disabled={start >= maxStart}
-            aria-label="Следующие карты в руке"
-            title="Следующие карты"
-          >
-            ›
-          </button>
-        </div>
-      ) : null}
       {count === 0 ? <div className="hand-empty">Карт в руке нет</div> : null}
     </div>
   );
