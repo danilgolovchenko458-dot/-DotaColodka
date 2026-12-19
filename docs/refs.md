@@ -128,6 +128,8 @@
 - [MDN: transform-style](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-style) и [MDN: translateZ()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translateZ) — слои неба, облаков, частиц и свечения на разной глубине внутри 3D-сцены погоды.
 - [MDN: perspective-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective-origin) — точка схода, которую можно медленно двигать в `@keyframes`: ближние слои погоды смещаются сильнее дальних, и глубина читается в движении.
 - [Gwent: погодные эффекты поверх рядов](https://gwent.fandom.com/wiki/Biting_Frost) — в бою погода — это не только значок и синяя накидка, а туман, дождь или мороз, проходящие по всей линии ряда поверх карт; отсюда поля погоды `.row-weather` на рядах.
+- [Unreal Engine: Niagara Visual Effects System](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-visual-effects-system-in-unreal-engine) — объёмный дождь из частиц: несколько планов капель с глубиной резкости, брызги у поверхности, мгла и вспышка молнии; отсюда сцена `RainCanvas` вместо плоских полос.
+- [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-canvas с циклом кадров, `devicePixelRatio` и `requestAnimationFrame`: на нём рисуется ливень на ряду осады.
 
 ## Карты поля как в Gwent
 

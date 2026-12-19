@@ -1,5 +1,7 @@
 import type { CardDef, Row } from "../../game/cards";
 
+import { RainCanvas } from "./rain-canvas";
+
 /**
  * Объёмная 3D-сцена внутри арта погодной карты или «Ясной погоды»:
  * слои неба, облаков, частиц, свечения и вспышки на разной глубине.
@@ -30,7 +32,7 @@ export function WeatherScene({ def }: { def: CardDef }) {
 
 /**
  * Поле погоды ряда: когда погода действует, поверх карт и дерева ряда
- * идут объёмные слои тумана, дождя или снега на разной глубине.
+ * идут объёмные слои тумана или снега, а на ряду осады — canvas-ливень.
  */
 export function RowWeather({ row }: { row: Row }) {
   return (
@@ -41,11 +43,17 @@ export function RowWeather({ row }: { row: Row }) {
     >
       <span className="row-weather-haze" />
       <span className="row-weather-stage">
-        <span className="row-weather-far" />
-        <span className="row-weather-mid" />
-        <span className="row-weather-near" />
-        <span className="row-weather-glow" />
-        <span className="row-weather-flash" />
+        {row === "siege" ? (
+          <RainCanvas />
+        ) : (
+          <>
+            <span className="row-weather-far" />
+            <span className="row-weather-mid" />
+            <span className="row-weather-near" />
+            <span className="row-weather-glow" />
+            <span className="row-weather-flash" />
+          </>
+        )}
       </span>
     </span>
   );

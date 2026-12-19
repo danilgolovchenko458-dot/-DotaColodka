@@ -10475,78 +10475,30 @@ body {
   animation: weather-glow-pulse 5.2s ease-in-out infinite;
 }
 
-/* Проливной дождь: два плана косых струй, синяя мгла и редкая вспышка молнии. */
+/* Проливной дождь: canvas-сцена рисует струи, облака, мглу, брызги и молнию. */
 .row-weather--siege .row-weather-haze {
   background:
     linear-gradient(
       180deg,
-      rgba(64, 110, 190, 0.2),
-      rgba(40, 76, 140, 0.12) 55%,
-      rgba(24, 46, 96, 0.22)
+      rgba(3, 8, 18, 0.58),
+      rgba(8, 18, 38, 0.26) 38%,
+      rgba(7, 16, 32, 0.14) 64%,
+      rgba(2, 6, 14, 0.5)
     ),
     radial-gradient(
-      76% 120% at 52% 48%,
-      rgba(110, 160, 240, 0.14),
-      transparent 74%
+      90% 150% at 50% 14%,
+      rgba(70, 126, 206, 0.12),
+      transparent 72%
     );
 }
 
-.row-weather--siege .row-weather-far {
-  --row-z: -2.2rem;
-  background-image: repeating-linear-gradient(
-    76deg,
-    transparent 0 0.32rem,
-    rgba(176, 212, 255, 0.44) 0.32rem 0.39rem,
-    transparent 0.39rem 0.52rem
-  );
-  opacity: 0.85;
-  animation: row-rain-far 0.95s linear infinite;
-}
-
-.row-weather--siege .row-weather-mid {
-  --row-z: 0.8rem;
-  background-image: repeating-linear-gradient(
-    76deg,
-    transparent 0 0.26rem,
-    rgba(158, 198, 248, 0.3) 0.26rem 0.31rem,
-    transparent 0.31rem 0.42rem
-  );
-  opacity: 0.72;
-  animation: row-rain-mid 1.5s linear infinite;
-}
-
-.row-weather--siege .row-weather-near {
-  --row-z: 3.6rem;
-  background-image: repeating-linear-gradient(
-    76deg,
-    transparent 0 0.58rem,
-    rgba(220, 240, 255, 0.56) 0.58rem 0.7rem,
-    transparent 0.7rem 0.92rem
-  );
-  opacity: 0.92;
-  animation: row-rain-near 0.58s linear infinite;
-}
-
-.row-weather--siege .row-weather-glow {
-  background: radial-gradient(
-    58% 120% at 52% 52%,
-    rgba(140, 190, 255, 0.24),
-    transparent 72%
-  );
-  mix-blend-mode: screen;
-  animation: weather-glow-pulse 5.4s ease-in-out infinite;
-}
-
-.row-weather--siege .row-weather-flash {
-  background: radial-gradient(
-    56% 130% at 66% 24%,
-    rgba(236, 246, 255, 0.92),
-    rgba(160, 204, 255, 0.56) 36%,
-    transparent 74%
-  );
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: weather-lightning 7.4s linear infinite;
+.row-weather-stage > .row-rain-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* Декоративные псевдоэлементы старой вставки не рисуются. */
@@ -11511,33 +11463,6 @@ body {
     background-position:
       -3.5rem 3.8rem,
       -1.8rem 5.1rem;
-  }
-}
-
-@keyframes row-rain-far {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -1.08rem 4.3rem;
-  }
-}
-
-@keyframes row-rain-mid {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -1.03rem 6.3rem;
-  }
-}
-
-@keyframes row-rain-near {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -2.09rem 6.9rem;
   }
 }
 

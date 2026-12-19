@@ -1235,8 +1235,9 @@ describe("Деревянный стол в духе Gwent", () => {
     );
   });
 
-  it("погода на ряду: 3D-поле тумана, дождя или снега поверх карт ряда и замирание в reduced motion", () => {
+  it("погода на ряду: 3D-поле тумана и снега, canvas-ливень на осаде и замирание в reduced motion", () => {
     const weatherScene = read("src/components/game/weather-scene.tsx");
+    const rainCanvas = read("src/components/game/rain-canvas.tsx");
     expect(weatherScene).toContain("export function RowWeather(");
     expect(weatherScene).toContain(
       "weather-scene weather-scene--${row} row-weather row-weather--${row}",
@@ -1252,6 +1253,42 @@ describe("Деревянный стол в духе Gwent", () => {
     ]) {
       expect(weatherScene, `нет слоя ряда ${layer}`).toContain(layer);
     }
+    expect(weatherScene).toContain(
+      'import { RainCanvas } from "./rain-canvas";',
+    );
+    expect(weatherScene).toContain('row === "siege" ? (');
+    expect(weatherScene).toContain("<RainCanvas />");
+
+    // Ливень — canvas-сцена: три плана капель, брызги, мгла, отблеск и молния.
+    expect(rainCanvas).toContain("export function RainCanvas(");
+    expect(rainCanvas).toContain('className="row-rain-canvas"');
+    expect(rainCanvas).toContain('aria-hidden="true"');
+    expect(rainCanvas).toContain("useEffect(");
+    expect(rainCanvas).toContain("requestAnimationFrame(frame)");
+    expect(rainCanvas).toContain("new ResizeObserver");
+    expect(rainCanvas).toContain(
+      'window.matchMedia("(prefers-reduced-motion: reduce)")',
+    );
+    expect(rainCanvas).toContain("devicePixelRatio");
+    // Детерминированный сид: сервер и клиент не расходятся, Math.random нет.
+    expect(rainCanvas).toContain("mulberry32(0x51ed270b)");
+    expect(rainCanvas).not.toContain("Math.random");
+    for (const layer of [
+      "drawRain(",
+      "drawMist(",
+      "drawSplashes(",
+      "drawSheen(",
+      "drawLightning(",
+      "drawStatic()",
+    ]) {
+      expect(rainCanvas, `нет canvas-слоя ${layer}`).toContain(layer);
+    }
+    expect(rainCanvas).toContain("const far = Math.round(clamp(width / 16.5");
+    expect(rainCanvas).toContain("const mid = Math.round(clamp(width / 23");
+    expect(rainCanvas).toContain("const near = Math.round(clamp(width / 44");
+    expect(rainCanvas).toContain("drops.sort((a, b) => a.depth - b.depth);");
+    expect(rainCanvas).toContain('ctx.globalCompositeOperation = "lighter"');
+    expect(rainCanvas).toContain("ctx.ellipse(");
 
     expect(board).toContain(
       'import { RowWeather, WeatherScene } from "./weather-scene";',
@@ -1317,19 +1354,29 @@ describe("Деревянный стол в духе Gwent", () => {
       "animation: row-fog-drift 21s linear infinite;",
     );
 
-    // Дождь: два плана струй, мгла и вспышка молнии.
-    expect(block(section, ".row-weather--siege .row-weather-far {")).toContain(
-      "animation: row-rain-far 0.95s linear infinite;",
+    // Дождь: canvas на весь ряд, поверх карт, без перехвата кликов.
+    const rainCanvasCss = block(
+      section,
+      ".row-weather-stage > .row-rain-canvas {",
     );
-    expect(block(section, ".row-weather--siege .row-weather-mid {")).toContain(
-      "animation: row-rain-mid 1.5s linear infinite;",
-    );
-    expect(block(section, ".row-weather--siege .row-weather-near {")).toContain(
-      "animation: row-rain-near 0.58s linear infinite;",
-    );
+    expect(rainCanvasCss).toContain("position: absolute;");
+    expect(rainCanvasCss).toContain("inset: 0;");
+    expect(rainCanvasCss).toContain("width: 100%;");
+    expect(rainCanvasCss).toContain("height: 100%;");
+    expect(rainCanvasCss).toContain("pointer-events: none;");
     expect(
-      block(section, ".row-weather--siege .row-weather-flash {"),
-    ).toContain("animation: weather-lightning 7.4s linear infinite;");
+      block(section, ".row-weather--siege .row-weather-haze {"),
+    ).not.toContain("repeating-linear-gradient");
+    // Старые CSS-капли, брызги и их keyframes удалены.
+    for (const dead of [
+      ".row-rain-plane",
+      ".row-rain-drop",
+      ".row-rain-splash",
+      ".row-rain-mist",
+      "@keyframes row-rain",
+    ]) {
+      expect(section, `остался старый слой ${dead}`).not.toContain(dead);
+    }
 
     // Камера: ближние слои сцены и ряда смещаются сильнее дальних.
     expect(block(section, ".weather-scene {")).toContain(
