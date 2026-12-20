@@ -403,6 +403,7 @@ export function GameBoard() {
             side={enemySide}
             game={game}
             top
+            targeting={Boolean(target)}
             targetRows={targetsOnSide(target, enemySide)}
             onRowClick={handleRowClick}
             onHoverCard={setHoverCard}
@@ -448,6 +449,7 @@ export function GameBoard() {
             side={playerSide}
             game={game}
             isPlayer
+            targeting={Boolean(target)}
             targetRows={targetsOnSide(target, playerSide)}
             onRowClick={handleRowClick}
             onHoverCard={setHoverCard}
@@ -544,6 +546,7 @@ function Crystals({ wins }: { wins: number }) {
 function TableHalf({
   side,
   game,
+  targeting = false,
   targetRows,
   onRowClick,
   onHoverCard,
@@ -553,6 +556,7 @@ function TableHalf({
 }: {
   side: Side;
   game: GameState;
+  targeting?: boolean;
   targetRows: Row[];
   onRowClick: (owner: Side, row: Row) => void;
   onHoverCard: (card: ZoomCard | null) => void;
@@ -597,6 +601,7 @@ function TableHalf({
             "board-row",
             `board-row--${row}`,
             isTarget ? "board-row--target" : "",
+            targeting && !isTarget ? "board-row--invalid" : "",
             frozen ? "board-row--weather" : "",
             protectedRow ? "board-row--banner" : "",
           ]
@@ -609,6 +614,7 @@ function TableHalf({
               className={rowClass}
               data-row={row}
               data-owner={side}
+              data-count={units.length}
               data-icon={ROW_INFO[row].icon}
             >
               <div className="row-plank">

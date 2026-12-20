@@ -36,7 +36,7 @@
 - [Marvel Snap](https://www.marvelsnap.com/) — компактные полноэкранные поля и крупные читаемые карты на столе без наклона камеры.
 - [Tabletop Simulator](https://www.tabletopsimulator.com/) — вид строго сверху на стол в настольных играх: плоскость столешницы без перспективных искажений, чтобы карты читались.
 - [MDN: flex](https://developer.mozilla.org/en-US/docs/Web/CSS/flex) — равное растягивание половин и рядов на всю высоту экрана вместо фиксированных высот.
-- [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карты руки и поля держат единый вертикальный формат `2 / 3`: ширина следует из высоты карты, а не наоборот.
+- [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карты руки и поля держат единый вертикальный формат `5 / 7`: ширина следует из высоты карты, а не наоборот.
 - [MDN: длины относительно вьюпорта](https://developer.mozilla.org/en-US/docs/Web/CSS/length#relative_length_units_based_on_viewport) — `100dvh` и `clamp()` с `vh`/`vw`, чтобы шапка, ряды и рука подстраивались под высоту окна.
 - [MDN: repeating-linear-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-linear-gradient) — слоистые полосы досок и волокон дерева на столешнице и рядах без растровых текстур.
 - [MDN: box-shadow](https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow) — несколько `inset`-теней собирают плоскую деревянно-бронзовую раму по краю экрана, фаски и внутренние рамки рядов.
@@ -82,7 +82,7 @@
 
 ## Просмотр карты, голоса и горячие клавиши
 
-- [Gwent: The Witcher Card Game — карта Хеймдалля (референс владельца)](https://www.playgwent.com/) — вертикальная карта `2 / 3`: сила в круглом медальоне слева сверху, вертикальная лента способности вдоль левого края, крупный арт на всю карту и пергаментная плашка с именем и правилом внизу; отсюда единая анатомия карт руки и поля.
+- [Gwent: The Witcher Card Game — карта Хеймдалля (референс владельца)](https://www.playgwent.com/) — вертикальная карта `5 / 7`: сила в круглом медальоне слева сверху, вертикальная лента способности вдоль левого края, крупный арт на всю карту и пергаментная плашка с именем и правилом внизу; отсюда единая анатомия карт руки и поля, широкие ряды с крупными картами и подъём карты при наведении.
 - [Hearthstone](https://hearthstone.blizzard.com/) — карта в руке раскрывается целиком при наведении и осмотре; отсюда рука веером и крупный просмотр карты.
 - [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — модальный просмотр карты: `role="dialog"`, `aria-modal`, фокус внутрь, закрытие по Esc и клику по фону.
 - [MDN: KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) — горячая клавиша Q по `event.key`, без модификаторов и не в полях ввода.

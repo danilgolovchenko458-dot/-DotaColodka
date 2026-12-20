@@ -416,19 +416,19 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.42rem 0.8rem;
-  border-radius: 0.2rem;
-  border: 1px solid rgba(196, 160, 96, 0.5);
-  background: linear-gradient(180deg, #2c2822, #16130f);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #7a5e34;
+  background: linear-gradient(180deg, #221d16, #121418);
   box-shadow:
     inset 0 1px 0 rgba(255, 236, 190, 0.12),
     0 2px 0 #0c0a07;
   font-family: var(--font-display);
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
-  color: #e6d3a8;
+  color: #d8c294;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -438,7 +438,7 @@ body {
 }
 
 .btn-zoom:hover:not(:disabled) {
-  background: linear-gradient(180deg, #3c352b, #1e1913);
+  background: linear-gradient(180deg, #2d2619, #171a1d);
   border-color: #d6b06a;
   color: #fff3d2;
 }
@@ -6199,8 +6199,8 @@ body {
 }
 
 .center-strip .btn-zoom {
-  padding: 0.34rem 0.7rem;
-  font-size: 0.66rem;
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
 .center-strip .btn-pass {
@@ -8245,7 +8245,7 @@ body {
   height: 100%;
   min-height: 0;
   padding: 0 0.35rem 0 0.28rem;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
   border-radius: 0.3rem;
   border: 1px solid #5d4326;
@@ -8287,6 +8287,7 @@ body {
   inset: 0;
   z-index: 0;
   display: block;
+  border-radius: inherit;
   pointer-events: none;
   filter: none;
   transform: none;
@@ -8449,13 +8450,18 @@ body {
   min-width: 0;
   min-height: 0;
   padding: 0 clamp(0.18rem, 0.4vw, 0.4rem);
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: visible;
   scrollbar-width: thin;
   scrollbar-color: rgba(190, 150, 95, 0.35) transparent;
   perspective: none;
   transform: none;
   transform-style: flat;
+}
+
+/* Если карт в ряду совсем много, ряд возвращает горизонтальную прокрутку. */
+.game-page--battle .battle-table .row-units:has(.unit-card:nth-child(16)) {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .game-page--battle .table-half .board-row .row-empty {
@@ -8580,7 +8586,37 @@ body {
   box-shadow:
     inset 0 0 0 1px rgba(255, 209, 102, 0.55),
     inset 0 0 18px rgba(255, 209, 102, 0.2),
-    0 0 14px rgba(255, 209, 102, 0.3);
+    0 0 0 1px rgba(255, 209, 102, 0.45),
+    0 0 18px rgba(255, 209, 102, 0.34);
+}
+
+.game-page--battle .table-half .board-row.board-row--target {
+  cursor: pointer;
+}
+
+.game-page--battle .table-half .board-row.board-row--invalid {
+  opacity: 0.5;
+  filter: saturate(0.55);
+  pointer-events: none;
+}
+
+/* Наведённая карта ряда выходит поверх поля погоды, медальона ряда и соседних рядов. */
+.game-page--battle .table-half:has(.unit-card:hover),
+.game-page--battle .table-half:has(.unit-card:focus-visible) {
+  z-index: 2;
+}
+
+.game-page--battle .table-half .board-row:has(.unit-card:hover),
+.game-page--battle .table-half .board-row:has(.unit-card:focus-visible) {
+  z-index: 5;
+}
+
+.game-page--battle .table-half .board-row:has(.unit-card:hover) .row-units,
+.game-page--battle
+  .table-half
+  .board-row:has(.unit-card:focus-visible)
+  .row-units {
+  z-index: 4;
 }
 
 .game-page--battle .table-half .board-row.board-row--target .row-score,
@@ -8666,7 +8702,7 @@ body {
   color: #e2f5ff;
 }
 
-/* Карты на поле и в руке — единый вертикальный формат 2:3 в духе Gwent. */
+/* Карты на поле и в руке — единый вертикальный формат 5 / 7 в духе Gwent. */
 .game-page--battle .battle-table .unit-card {
   --unit-accent: #b08a3e;
   --card-accent: var(--unit-accent);
@@ -8683,7 +8719,7 @@ body {
   min-height: 0;
   max-height: none;
   max-width: none;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 5 / 7;
   gap: 0;
   padding: 0;
   overflow: hidden;
@@ -8718,13 +8754,14 @@ body {
 
 .game-page--battle .battle-table .unit-card:hover,
 .game-page--battle .battle-table .unit-card:focus-visible {
-  z-index: 10;
-  transform: none;
+  z-index: 30;
+  transform: translateY(-10px) scale(1.2);
   border-color: #f4d78f;
   box-shadow:
-    0 0 0 1px rgba(255, 238, 176, 0.65),
-    inset 0 0 14px rgba(246, 207, 122, 0.2),
-    0 0 16px rgba(246, 207, 122, 0.32);
+    0 0 0 1px rgba(255, 238, 176, 0.75),
+    inset 0 0 16px rgba(246, 207, 122, 0.24),
+    0 0 24px rgba(246, 207, 122, 0.48),
+    0 16px 34px rgba(0, 0, 0, 0.62);
   filter: brightness(1.08) saturate(1.04);
 }
 
@@ -8976,20 +9013,20 @@ body {
   display: none;
 }
 
-/* Карты руки: тот же вертикальный формат 2:3, медальон силы, лента способности и нижняя плашка. */
+/* Карты руки: тот же вертикальный формат 5 / 7, медальон силы, лента способности и нижняя плашка. */
 .game-page--battle .hand-card {
   --card-accent: #b08a3e;
   --card-glow: rgba(176, 138, 62, 0.28);
-  --ribbon-w: clamp(1rem, 1.95vh, 1.24rem);
-  --power-size: clamp(1.26rem, 2.6vh, 1.65rem);
-  --edge: clamp(0.42rem, 0.85vh, 0.58rem);
+  --ribbon-w: clamp(0.9rem, 1.7vh, 1.1rem);
+  --power-size: clamp(1.05rem, 2.2vh, 1.4rem);
+  --edge: clamp(0.36rem, 0.7vh, 0.48rem);
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 5 / 7;
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
@@ -9307,8 +9344,8 @@ body {
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: clamp(0.18rem, 0.4vh, 0.28rem) clamp(0.28rem, 0.6vw, 0.4rem)
-    clamp(0.22rem, 0.48vh, 0.32rem);
+  padding: clamp(0.14rem, 0.3vh, 0.22rem) clamp(0.22rem, 0.45vw, 0.32rem)
+    clamp(0.16rem, 0.34vh, 0.24rem);
   overflow: hidden;
   border-top: 1px solid rgba(216, 184, 120, 0.5);
   background: linear-gradient(
@@ -9340,7 +9377,7 @@ body {
   background: none;
   box-shadow: none;
   font-family: var(--font-display);
-  font-size: clamp(0.68rem, 1.32vh, 0.88rem);
+  font-size: clamp(0.6rem, 1.08vh, 0.78rem);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: 0.01em;
@@ -9367,7 +9404,7 @@ body {
   padding: 0;
   background: none;
   font-family: var(--font-body);
-  font-size: clamp(0.36rem, 0.66vh, 0.42rem);
+  font-size: clamp(0.34rem, 0.58vh, 0.4rem);
   line-height: 1.1;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -9384,14 +9421,14 @@ body {
   align-items: initial;
   justify-content: initial;
   min-height: 0;
-  margin-top: clamp(0.14rem, 0.3vh, 0.2rem);
-  padding: clamp(0.12rem, 0.26vh, 0.18rem) clamp(0.2rem, 0.4vw, 0.28rem);
+  margin-top: clamp(0.1rem, 0.22vh, 0.16rem);
+  padding: clamp(0.1rem, 0.22vh, 0.15rem) clamp(0.16rem, 0.32vw, 0.24rem);
   border: 1px solid rgba(216, 184, 120, 0.2);
   border-radius: 0.18rem;
   background: rgba(8, 6, 4, 0.62);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   font-family: var(--font-body);
-  font-size: clamp(0.43rem, 0.84vh, 0.52rem);
+  font-size: clamp(0.4rem, 0.72vh, 0.48rem);
   font-weight: 400;
   line-height: 1.16;
   text-align: left;
@@ -9410,34 +9447,34 @@ body {
 
 /* Рука: веер на все карты сразу — перекрытие, наклон от нижнего края, дуга и hover-подсветка. */
 .game-page--battle .hand-fan {
-  --hand-card-w: calc(var(--hand-card-h, 9.35rem) * 0.6666667);
-  --hand-step-ratio: 0.64;
-  --fan-step-angle: 3.4deg;
-  --fan-max-angle: 16deg;
+  --hand-card-w: calc(var(--hand-card-h, 9.275rem) * 5 / 7);
+  --hand-step-ratio: 0.79;
+  --fan-step-angle: 2.1deg;
+  --fan-max-angle: 10deg;
   --fan-arc: 0.05;
-  --fan-lift: 0.12;
+  --fan-lift: 0.23;
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
   width: 100%;
-  padding: 0.4rem 0.75rem clamp(1.6rem, 2.95vh, 2.05rem);
+  padding: 0.1rem 0.75rem 1.6rem;
   pointer-events: none;
 }
 
 /* Больше десяти карт — веер плотнее и чуть меньше наклон, чтобы не вылезать за стол. */
 .game-page--battle .hand-fan:where(:has(.hand-slot:nth-child(11))) {
-  --hand-step-ratio: 0.58;
-  --fan-step-angle: 3deg;
+  --hand-step-ratio: 0.74;
+  --fan-step-angle: 1.9deg;
 }
 
 .game-page--battle .hand-fan:where(:has(.hand-slot:nth-child(13))) {
-  --hand-step-ratio: 0.5;
-  --fan-step-angle: 2.6deg;
+  --hand-step-ratio: 0.68;
+  --fan-step-angle: 1.7deg;
 }
 
 .game-page--battle .hand-fan:where(:has(.hand-slot:nth-child(16))) {
-  --hand-step-ratio: 0.42;
-  --fan-step-angle: 2.2deg;
+  --hand-step-ratio: 0.62;
+  --fan-step-angle: 1.5deg;
 }
 
 .game-page--battle .hand-slot {
@@ -9445,12 +9482,12 @@ body {
   z-index: calc(var(--i, 0) + 1);
   flex: 0 0 auto;
   width: var(--hand-card-w);
-  height: var(--hand-card-h, 9.35rem);
+  height: var(--hand-card-h, 9.275rem);
   min-width: 0;
   margin: 0;
-  transform-origin: 50% 100%;
+  transform-origin: 50% 115%;
   transform: translateY(
-      calc(var(--arc, 0) * var(--hand-card-h, 9.35rem) * var(--fan-arc))
+      calc(var(--arc, 0) * var(--hand-card-h, 9.275rem) * var(--fan-arc))
     )
     rotate(
       clamp(
@@ -9477,24 +9514,24 @@ body {
 
 .game-page--battle .hand-slot[data-selected="true"] {
   z-index: 50;
-  transform: translateY(calc(var(--hand-card-h, 9.35rem) * -0.045)) rotate(0deg)
-    scale(1.02);
+  transform: translateY(calc(var(--hand-card-h, 9.275rem) * -0.045))
+    rotate(0deg) scale(1.02);
 }
 
 .game-page--battle .hand-slot:hover,
 .game-page--battle .hand-slot:focus-within {
-  z-index: 60;
+  z-index: 80;
   transform: translateY(
-      calc(var(--hand-card-h, 9.35rem) * var(--fan-lift) * -1)
+      calc(var(--hand-card-h, 9.275rem) * var(--fan-lift) * -1)
     )
-    rotate(0deg) scale(1.055);
+    rotate(0deg) scale(1.16);
 }
 
 .game-page--battle .hand-slot .hand-card {
   width: 100%;
   height: 100%;
   min-height: 0;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 5 / 7;
   padding: 0;
   overflow: hidden;
   cursor: pointer;
@@ -10332,11 +10369,11 @@ body {
 
 @media (min-width: 761px) {
   .game-page.game-page--battle {
-    --top-safe: 2.5rem;
-    --table-pad-x: clamp(1rem, 1.7vw, 1.8rem);
+    --top-safe: 2.4rem;
+    --table-pad-x: clamp(0.6rem, 1vw, 1rem);
     --table-frame-w: clamp(0.38rem, 0.85vh, 0.56rem);
-    --hand-card-h: clamp(9.35rem, 18vh, 12rem);
-    --hand-reserve: calc(var(--hand-card-h) + 2.55rem);
+    --hand-card-h: clamp(7.525rem, 13.44vh, 9.275rem);
+    --hand-reserve: calc(var(--hand-card-h) + 1.625rem);
     position: relative;
     height: 100vh;
     height: 100dvh;
@@ -10474,8 +10511,8 @@ body {
     display: grid;
     flex: 1 1 0;
     grid-template-columns:
-      clamp(11.4rem, 14.4vw, 15.4rem) minmax(0, 1fr)
-      clamp(3.6rem, 4.6vw, 5rem);
+      clamp(10.625rem, 12vw, 13.125rem) minmax(0, 1fr)
+      clamp(3.6rem, 4vw, 4.5rem);
     grid-template-areas: "side rows piles";
     gap: clamp(0.36rem, 0.75vw, 0.64rem);
     min-height: 0;
@@ -10529,12 +10566,12 @@ body {
 
   .game-page--battle .table-half .board-row .row-plank {
     display: grid;
-    grid-template-columns: auto clamp(4.6rem, 21%, 6.8rem) minmax(0, 1fr);
+    grid-template-columns: auto clamp(4.2rem, 18%, 5.8rem) minmax(0, 1fr);
     align-items: stretch;
     width: 100%;
     height: 100%;
     min-height: 0;
-    padding: 0 clamp(0.28rem, 0.55vw, 0.55rem) 0 clamp(0.24rem, 0.48vw, 0.46rem);
+    padding: 0 clamp(0.24rem, 0.45vw, 0.45rem) 0 clamp(0.28rem, 0.48vw, 0.46rem);
     border-radius: 0.3rem;
     transform: none;
     transform-style: flat;
@@ -10563,8 +10600,7 @@ body {
     height: 100%;
     min-height: 0;
     padding: 0 clamp(0.14rem, 0.3vw, 0.32rem);
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
     perspective: none;
     transform: none;
   }
@@ -10576,7 +10612,7 @@ body {
     min-height: 0;
     max-height: none;
     max-width: none;
-    aspect-ratio: 2 / 3;
+    aspect-ratio: 5 / 7;
     gap: 0;
     overflow: hidden;
     transform: none;
@@ -10587,9 +10623,24 @@ body {
 
   .game-page--battle .battle-table .unit-card:hover,
   .game-page--battle .battle-table .unit-card:focus-visible {
-    z-index: 10;
-    transform: none;
+    z-index: 30;
+    transform: translateY(-10px) scale(1.2);
     filter: brightness(1.08) saturate(1.04);
+  }
+
+  /* Одинокая карта и пара карт в ряду чуть крупнее — как в спецификации крупных рядов. */
+  .game-page--battle
+    .battle-table
+    .board-row[data-count="1"]
+    .unit-card:not(:hover):not(:focus-visible) {
+    transform: scale(1.07);
+  }
+
+  .game-page--battle
+    .battle-table
+    .board-row[data-count="2"]
+    .unit-card:not(:hover):not(:focus-visible) {
+    transform: scale(1.035);
   }
 
   /* Полоса погоды под половиной игрока, над рукой. */
@@ -10597,8 +10648,12 @@ body {
     position: relative;
     z-index: 1;
     flex: 0 0 auto;
-    margin-top: clamp(0.1rem, 0.26vh, 0.2rem);
-    padding: clamp(0.08rem, 0.2vh, 0.14rem) clamp(0.2rem, 0.4vw, 0.32rem);
+    margin-top: 0.08rem;
+    padding: 0.06rem clamp(0.18rem, 0.36vw, 0.28rem);
+  }
+
+  .game-page--battle .weather-strip .weather-slot {
+    padding: 0.08rem clamp(0.2rem, 0.4vw, 0.3rem);
   }
 
   .game-page--battle .center-strip {
@@ -10606,8 +10661,8 @@ body {
     z-index: 1;
     flex: 0 0 auto;
     gap: clamp(0.55rem, 1.2vw, 1rem);
-    margin: clamp(0.1rem, 0.24vh, 0.18rem) 0;
-    padding: clamp(0.12rem, 0.3vh, 0.22rem) clamp(0.65rem, 1.25vw, 1rem);
+    margin: 0.05rem 0;
+    padding: clamp(0.06rem, 0.16vh, 0.12rem) clamp(0.65rem, 1.25vw, 1rem);
     border-radius: 0.22rem;
     border: 1px solid #7a5e34;
     background: linear-gradient(180deg, #3a2a18 0%, #24170d 50%, #150e08 100%);
@@ -10637,13 +10692,20 @@ body {
   }
 
   .game-page--battle .center-strip .btn-zoom {
-    padding: clamp(0.18rem, 0.45vh, 0.28rem) clamp(0.48rem, 0.85vw, 0.68rem);
-    font-size: clamp(0.56rem, 1.12vh, 0.66rem);
+    padding: 6px 12px;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    line-height: 1.2;
+    color: #d8c294;
+    background: linear-gradient(180deg, #221d16, #121418);
+    border: 1px solid #7a5e34;
+    border-radius: 6px;
   }
 
   .game-page--battle .center-strip .btn-pass {
     padding: clamp(0.2rem, 0.5vh, 0.3rem) clamp(0.8rem, 1.4vw, 1.15rem);
     font-size: clamp(0.64rem, 1.35vh, 0.76rem);
+    line-height: 1.2;
   }
 
   /* Рука лежит поверх нижнего края; клики ловят только сами карты. */
@@ -10675,8 +10737,8 @@ body {
 /* Узкие столы: латиница героя чуть мельче, а веер плотнее и с меньшим наклоном, чтобы все 10 карт влезали. */
 @media (min-width: 761px) and (max-width: 1120px) {
   .game-page--battle .hand-fan {
-    --hand-step-ratio: 0.48;
-    --fan-step-angle: 2.7deg;
+    --hand-step-ratio: 0.74;
+    --fan-step-angle: 1.9deg;
   }
 
   .game-page--battle .hand-fan .hand-card .hc-latin {
@@ -10898,10 +10960,10 @@ body {
     --ribbon-w: 0.54rem;
     --power-size: 0.78rem;
     --edge: 0.1rem;
-    width: calc(4.95rem * 0.6666667);
+    width: calc(4.95rem * 5 / 7);
     height: 4.95rem;
     min-height: 0;
-    aspect-ratio: 2 / 3;
+    aspect-ratio: 5 / 7;
     transform: none;
     transition: none;
     animation: unit-in 0.22s ease-out both;
@@ -11083,8 +11145,8 @@ body {
 /* Низкие окна стола: компактная рука освобождает высоту рядам, лидеру и картам поля. */
 @media (min-width: 761px) and (max-height: 740px) {
   .game-page.game-page--battle {
-    --hand-card-h: clamp(7.75rem, 17.5vh, 10rem);
-    --hand-reserve: calc(var(--hand-card-h) + 2.55rem);
+    --hand-card-h: clamp(6.4rem, 14.5vh, 7.4rem);
+    --hand-reserve: calc(var(--hand-card-h) + 1.625rem);
   }
 
   .game-page--battle .hand-slot .hand-card {
