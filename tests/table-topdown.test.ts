@@ -440,12 +440,50 @@ describe("Деревянный стол в духе Gwent", () => {
 
     const score = block(section, ".game-page--battle .table-score {");
     expect(score).toContain("grid-area: score;");
+    expect(score).toContain("width: clamp(2.25rem, 5.2vh, 3.05rem);");
+    expect(score).toContain("height: clamp(2.25rem, 5.2vh, 3.05rem);");
     expect(score).toContain("border-radius: 50%;");
     expect(score).toContain("border: 2px solid var(--brass);");
     expect(score).toContain("radial-gradient(");
     expect(block(section, ".game-page--battle .table-score-num {")).toContain(
-      "font-family: var(--font-display);",
+      "font-size: clamp(0.86rem, 2.1vh, 1.22rem);",
     );
+    expect(block(section, ".game-page--battle .table-score-label {")).toContain(
+      "font-size: clamp(0.38rem, 0.74vh, 0.44rem);",
+    );
+    expect(block(desktop, ".game-page--battle .table-score {")).toContain(
+      "width: clamp(2.25rem, 5.2vh, 3.05rem);",
+    );
+    const mobileScore = block(mobile, ".game-page--battle .table-score {");
+    expect(mobileScore).toContain("width: 2.4rem;");
+    expect(mobileScore).toContain("height: 2.4rem;");
+    expect(block(mobile, ".game-page--battle .table-score-num {")).toContain(
+      "font-size: 0.88rem;",
+    );
+    expect(block(mobile, ".game-page--battle .table-score-label {")).toContain(
+      "font-size: 0.34rem;",
+    );
+
+    // Панель стороны: компактные эмблема и зазор, латиница над меткой в колонку,
+    // чтобы «соперник» помещался целиком и не заезжал под круг силы.
+    const playerId = block(section, ".game-page--battle .table-player-id {");
+    expect(playerId).toContain("gap: clamp(0.26rem, 0.5vh, 0.4rem);");
+    const panelEmblem = block(
+      section.slice(section.indexOf(".game-page--battle .table-player-id {")),
+      ".game-page--battle .table-emblem {",
+    );
+    expect(panelEmblem).toContain("width: clamp(1.85rem, 4.4vh, 2.15rem);");
+    expect(panelEmblem).toContain("height: clamp(1.85rem, 4.4vh, 2.15rem);");
+    const panelSub = block(section, ".game-page--battle .table-player-sub {");
+    expect(panelSub).toContain("flex-direction: column;");
+    expect(panelSub).toContain("align-items: flex-start;");
+    expect(panelSub).not.toContain("flex-wrap: wrap;");
+    const sideTag = block(
+      section,
+      ".game-page--battle .table-player .side-tag {",
+    );
+    expect(sideTag).toContain("padding: 0.04rem 0.24rem;");
+    expect(sideTag).toContain("letter-spacing: 0.06em;");
 
     const leaderCard = block(section, ".game-page--battle .leader-card {");
     expect(leaderCard).toContain("position: relative;");
@@ -1469,6 +1507,79 @@ describe("Деревянный стол в духе Gwent", () => {
     ).toContain(".row-weather,");
   });
 
+  it("дождь осады: герой и подписи над полем дождя, как на замороженном ряду, и без жёсткой полосы отблеска", () => {
+    const rainCanvas = read("src/components/game/rain-canvas.tsx");
+    const sheenStart = rainCanvas.indexOf("const drawSheen =");
+    expect(sheenStart).toBeGreaterThanOrEqual(0);
+    const sheen = rainCanvas.slice(
+      sheenStart,
+      rainCanvas.indexOf("const getFlash", sheenStart),
+    );
+    // Радиальное свечение лужи заполняет весь квадрат радиуса: обрезка по 62% высоты давала жёсткую полосу.
+    expect(sheen).toContain(
+      "ctx.fillRect(x - radius, height - radius, radius * 2, radius * 2);",
+    );
+    expect(sheen).not.toContain("height * 0.62");
+    expect(sheen).not.toContain("height * 0.38");
+
+    // Осадный ряд с ливнем изолирует смешивание, как замороженный.
+    const rainRow = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-weather--siege) {",
+    );
+    expect(rainRow).toContain("isolation: isolate;");
+
+    // Подписи, медальон, эмблема, контейнер карт и сами карты идут над полем дождя без смешивания.
+    const rainStack = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-weather--siege) .row-score,",
+    );
+    expect(rainStack).toContain(".row-emblem,");
+    expect(rainStack).toContain(".row-name,");
+    expect(rainStack).toContain(".row-units,");
+    expect(rainStack).toContain(".unit-card {");
+    expect(rainStack).toContain("position: relative;");
+    expect(rainStack).toContain("z-index: 5;");
+    expect(rainStack).toContain("mix-blend-mode: normal;");
+    expect(rainStack).toContain("opacity: 1;");
+    expect(rainStack).toContain("filter: none;");
+    expect(rainStack).not.toContain(".row-weather--ranged");
+    expect(rainStack).not.toContain(".row-weather--melee");
+
+    const rainHoverCard = block(
+      section,
+      ".game-page--battle\n  .table-half\n  .board-row:has(.row-weather--siege)\n  .unit-card:hover,",
+    );
+    expect(rainHoverCard).toContain("z-index: 30;");
+    expect(rainHoverCard).toContain("filter: brightness(1.08) saturate(1.04);");
+    expect(
+      block(
+        section,
+        ".game-page--battle\n  .table-half\n  .board-row:has(.row-weather--siege):has(.unit-card:hover)\n  .row-units,",
+      ),
+    ).toContain("z-index: 6;");
+
+    const rainEmblem = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {",
+    );
+    expect(rainEmblem).toContain("border-right: 0;");
+    expect(rainEmblem).toContain("background: none;");
+    expect(rainEmblem).toContain("box-shadow: none;");
+
+    const rainName = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name {",
+    );
+    expect(rainName).toContain("padding: 6px 10px;");
+    expect(rainName).toContain("border: 1px solid rgba(180, 225, 255, 0.35);");
+    expect(rainName).toContain("background: rgba(8, 14, 20, 0.72);");
+    expect(rainName).toContain("color: #eaf6ff;");
+
+    // Поле дождя остаётся над деревом ряда, но под поднятыми картами и подписями.
+    expect(block(section, ".row-weather {")).toContain("z-index: 2;");
+  });
+
   it("лёд замороженного ряда: слой инея под картами, кромка и панорама с screen, рамка и ореол", () => {
     const weatherScene = read("src/components/game/weather-scene.tsx");
     const rowWeather = fnBlock(weatherScene, "RowWeather");
@@ -1485,7 +1596,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(
         section,
-        ".game-page--battle .table-half .board-row:has(.row-frost-layer) {",
+        ".game-page--battle .table-half .board-row:has(.row-frost-layer),",
       ),
     ).toContain("isolation: isolate;");
 
@@ -1573,7 +1684,7 @@ describe("Деревянный стол в духе Gwent", () => {
     // Левая панель замороженного ряда не рисует фон, правую границу и тень — шва со льдом нет.
     const frostEmblem = block(
       section,
-      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem {",
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {",
     );
     expect(frostEmblem).toContain("border-right: 0;");
     expect(frostEmblem).toContain("background: none;");
@@ -1582,7 +1693,7 @@ describe("Деревянный стол в духе Gwent", () => {
     // Название ряда получает ледяную плашку, как заголовок замороженного ряда.
     const frostName = block(
       section,
-      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name {",
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name {",
     );
     expect(frostName).toContain("box-sizing: border-box;");
     expect(frostName).toContain("max-width: 100%;");

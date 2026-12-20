@@ -7696,13 +7696,13 @@ body {
 .game-page--battle .table-player-id {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: clamp(0.26rem, 0.5vh, 0.4rem);
   min-width: 0;
 }
 
 .game-page--battle .table-emblem {
-  width: clamp(2.15rem, 5.2vh, 2.85rem);
-  height: clamp(2.15rem, 5.2vh, 2.85rem);
+  width: clamp(1.85rem, 4.4vh, 2.15rem);
+  height: clamp(1.85rem, 4.4vh, 2.15rem);
   font-size: 0;
 }
 
@@ -7726,8 +7726,8 @@ body {
 
 .game-page--battle .table-player-sub {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.26rem;
   min-width: 0;
 }
@@ -7739,14 +7739,14 @@ body {
 }
 
 .game-page--battle .table-player .side-tag {
-  padding: 0.04rem 0.3rem;
+  padding: 0.04rem 0.24rem;
   border-radius: 0.12rem;
   border: 1px solid rgba(210, 176, 120, 0.28);
   background: rgba(0, 0, 0, 0.32);
   font-family: var(--font-display);
   font-size: clamp(0.42rem, 0.84vh, 0.5rem);
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: #e6d4ae;
   white-space: nowrap;
 }
@@ -7849,8 +7849,8 @@ body {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: clamp(3.05rem, 7.6vh, 4.55rem);
-  height: clamp(3.05rem, 7.6vh, 4.55rem);
+  width: clamp(2.25rem, 5.2vh, 3.05rem);
+  height: clamp(2.25rem, 5.2vh, 3.05rem);
   border-radius: 50%;
   border: 2px solid var(--brass);
   background: radial-gradient(
@@ -7867,7 +7867,7 @@ body {
 
 .game-page--battle .table-score-num {
   font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2.7vh, 1.6rem);
+  font-size: clamp(0.86rem, 2.1vh, 1.22rem);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -7877,7 +7877,7 @@ body {
 
 .game-page--battle .table-score-label {
   margin-top: 0.06rem;
-  font-size: clamp(0.4rem, 0.8vh, 0.48rem);
+  font-size: clamp(0.38rem, 0.74vh, 0.44rem);
   line-height: 1;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -8221,8 +8221,9 @@ body {
     radial-gradient(70% 120% at 100% 50%, rgba(0, 0, 0, 0.26), transparent 70%);
 }
 
-/* Замороженный ряд изолирует смешивание, чтобы иней не выходил за его скругление. */
-.game-page--battle .table-half .board-row:has(.row-frost-layer) {
+/* Замороженный и дождливый ряды изолируют смешивание, чтобы погода не выходила за скругление ряда. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer),
+.game-page--battle .table-half .board-row:has(.row-weather--siege) {
   isolation: isolate;
 }
 
@@ -8276,12 +8277,17 @@ body {
   opacity: 0.18;
 }
 
-/* Подписи, медальон и карты замороженного ряда идут над инеем без смешивания. */
+/* Подписи, медальон и карты замороженного и дождливого рядов идут над погодой без смешивания. */
 .game-page--battle .table-half .board-row:has(.row-frost-layer) .row-score,
 .game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,
 .game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,
 .game-page--battle .table-half .board-row:has(.row-frost-layer) .row-units,
-.game-page--battle .table-half .board-row:has(.row-frost-layer) .unit-card {
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .unit-card,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-score,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-units,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .unit-card {
   position: relative;
   z-index: 5;
   mix-blend-mode: normal;
@@ -8289,7 +8295,7 @@ body {
   filter: none;
 }
 
-/* Наведённая карта на льду сохраняет подъём, подсветку и верхний слой. */
+/* Наведённая карта на льду и под дождём сохраняет подъём, подсветку и верхний слой. */
 .game-page--battle
   .table-half
   .board-row:has(.row-frost-layer)
@@ -8297,6 +8303,14 @@ body {
 .game-page--battle
   .table-half
   .board-row:has(.row-frost-layer)
+  .unit-card:focus-visible,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-weather--siege)
+  .unit-card:hover,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-weather--siege)
   .unit-card:focus-visible {
   z-index: 30;
   filter: brightness(1.08) saturate(1.04);
@@ -8309,19 +8323,29 @@ body {
 .game-page--battle
   .table-half
   .board-row:has(.row-frost-layer):has(.unit-card:focus-visible)
+  .row-units,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-weather--siege):has(.unit-card:hover)
+  .row-units,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-weather--siege):has(.unit-card:focus-visible)
   .row-units {
   z-index: 6;
 }
 
-/* Левая панель замороженного ряда не рисует свою заливку и шов — иней проходит насквозь. */
-.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem {
+/* Левая панель замороженного и дождливого рядов не рисует свою заливку и шов — погода проходит насквозь. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {
   border-right: 0;
   background: none;
   box-shadow: none;
 }
 
-/* Плашка названия ряда на льду. */
-.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name {
+/* Плашка названия ряда на льду и под дождём. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name {
   box-sizing: border-box;
   max-width: 100%;
   padding: 6px 10px;
@@ -10593,8 +10617,8 @@ body {
   }
 
   .game-page--battle .table-score {
-    width: clamp(2.9rem, 7.2vh, 4.3rem);
-    height: clamp(2.9rem, 7.2vh, 4.3rem);
+    width: clamp(2.25rem, 5.2vh, 3.05rem);
+    height: clamp(2.25rem, 5.2vh, 3.05rem);
   }
 
   .game-page--battle .table-half > .piles {
@@ -10908,17 +10932,17 @@ body {
   }
 
   .game-page--battle .table-score {
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 2.4rem;
+    height: 2.4rem;
     align-self: center;
   }
 
   .game-page--battle .table-score-num {
-    font-size: 1rem;
+    font-size: 0.88rem;
   }
 
   .game-page--battle .table-score-label {
-    font-size: 0.38rem;
+    font-size: 0.34rem;
   }
 
   .game-page--battle .table-half > .piles {

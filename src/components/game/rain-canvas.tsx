@@ -512,7 +512,7 @@ export function RainCanvas() {
         glow.addColorStop(0, "rgba(156, 206, 255, 0.12)");
         glow.addColorStop(1, "rgba(156, 206, 255, 0)");
         ctx.fillStyle = glow;
-        ctx.fillRect(x - radius, height * 0.62, radius * 2, height * 0.38);
+        ctx.fillRect(x - radius, height - radius, radius * 2, radius * 2);
       }
       ctx.globalCompositeOperation = "source-over";
     };
