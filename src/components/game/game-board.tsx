@@ -743,9 +743,7 @@ function PlayerCard({
   isPlayer: boolean;
 }) {
   const info = SIDE_INFO[side];
-  const buff = SIDE_BUFF_INFO[side];
   const active = game.phase === "playing" && game.turn === side;
-  const dawnSpent = side === "radiant" && !player.dawnReady;
   const passed = player.passed && game.phase === "playing";
   const status = passed ? "Пас" : active ? "Ход" : "Ждёт";
   const statusClass = passed
@@ -786,12 +784,6 @@ function PlayerCard({
           </span>
         </div>
         <div className="table-player-tags">
-          <span
-            className={`side-buff ${dawnSpent ? "side-buff--spent" : ""}`}
-            title={`${buff.name}: ${dawnSpent ? "уже сработало в этом раунде" : buff.text}`}
-          >
-            <span aria-hidden="true">{buff.icon}</span> {buff.name}
-          </span>
           <span className={`table-status ${statusClass}`}>{status}</span>
         </div>
         <div className="table-player-meta">

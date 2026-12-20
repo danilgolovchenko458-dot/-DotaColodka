@@ -2345,30 +2345,6 @@ body {
   background: rgba(120, 82, 22, 0.3);
 }
 
-.side-buff {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid rgba(226, 178, 77, 0.28);
-  background: linear-gradient(
-    180deg,
-    rgba(70, 48, 16, 0.42),
-    rgba(20, 14, 6, 0.5)
-  );
-  font-family: var(--font-display);
-  font-size: 0.62rem;
-  letter-spacing: 0.02em;
-  color: #f6df9a;
-  white-space: nowrap;
-}
-
-.side-buff--spent {
-  opacity: 0.5;
-  filter: grayscale(0.35);
-}
-
 .board-row {
   overflow: hidden;
   grid-template-columns: 11rem minmax(0, 1fr);
@@ -3186,14 +3162,6 @@ body {
   min-width: 0;
 }
 
-.table-player-tags .side-buff {
-  gap: 0.18rem;
-  padding: 0.06rem 0.34rem;
-  font-size: 0.54rem;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
 .table-hand-chip {
   display: inline-flex;
   align-items: center;
@@ -3995,10 +3963,6 @@ body {
     font-size: 0.92rem;
   }
 
-  .table-player-tags .side-buff {
-    font-size: 0.5rem;
-  }
-
   .table-score {
     width: 3.3rem;
     height: 3.3rem;
@@ -4151,11 +4115,6 @@ body {
   }
 
   .table-player .side-latin {
-    font-size: 0.52rem;
-  }
-
-  .table-player-tags .side-buff {
-    padding: 0.05rem 0.3rem;
     font-size: 0.52rem;
   }
 
@@ -4451,11 +4410,6 @@ body {
 
   .table-player .side-latin {
     display: none;
-  }
-
-  .table-player-tags .side-buff {
-    padding: 0.05rem 0.28rem;
-    font-size: 0.48rem;
   }
 
   .table-hand-chip {
@@ -5270,7 +5224,6 @@ body {
 }
 
 .side-tag,
-.side-buff,
 .pass-tag,
 .table-hand-chip,
 .row-badge {
@@ -5287,12 +5240,6 @@ body {
   color: #f0dca8;
   border-color: #b8935a;
   background: #3a2b12;
-}
-
-.side-buff {
-  border: 1px solid #6b5736;
-  background: #17130d;
-  color: #e2cc9c;
 }
 
 .pass-tag {
@@ -5488,12 +5435,6 @@ body {
 
 .table-player .side-latin {
   color: #a2947a;
-}
-
-.table-player-tags .side-buff {
-  border-color: #5c4a2c;
-  background: #14110c;
-  color: #dcc696;
 }
 
 .table-hand-chip {
@@ -7818,26 +7759,6 @@ body {
   min-width: 0;
 }
 
-.game-page--battle .table-player-tags .side-buff {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.18rem;
-  padding: 0.06rem 0.34rem;
-  border-radius: 0.14rem;
-  border: 1px solid #5c4a2c;
-  background: #14110c;
-  font-family: var(--font-display);
-  font-size: clamp(0.46rem, 0.92vh, 0.56rem);
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  color: #dcc696;
-  white-space: nowrap;
-}
-
-.game-page--battle .table-player-tags .side-buff--spent {
-  opacity: 0.5;
-}
-
 .game-page--battle .table-status {
   display: inline-flex;
   align-items: center;
@@ -8300,11 +8221,16 @@ body {
     radial-gradient(70% 120% at 100% 50%, rgba(0, 0, 0, 0.26), transparent 70%);
 }
 
-/* Слой инея замороженного ряда: кромка и панорама кристаллов под картами. */
+/* Замороженный ряд изолирует смешивание, чтобы иней не выходил за его скругление. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) {
+  isolation: isolate;
+}
+
+/* Слой инея замороженного ряда: панорама и отдельная кромка под картами. */
 .game-page--battle .table-half .board-row .row-frost-layer {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   display: block;
   overflow: hidden;
   border-radius: inherit;
@@ -8312,17 +8238,27 @@ body {
   mix-blend-mode: screen;
 }
 
-.game-page--battle .table-half .board-row .row-frost-layer::before {
-  content: "";
+.game-page--battle .table-half .board-row .row-frost-layer .row-frost-panorama,
+.game-page--battle .table-half .board-row .row-frost-layer .row-frost-crust {
   position: absolute;
   inset: 0;
-  background-image:
-    url("/table/frost-crust.png"), url("/table/frost-panorama.webp");
-  background-position: center, center;
-  background-size:
-    100% 100%,
-    auto 100%;
-  background-repeat: no-repeat, repeat-x;
+  display: block;
+  pointer-events: none;
+}
+
+.game-page--battle .table-half .board-row .row-frost-panorama {
+  background-image: url("/table/frost-panorama.webp");
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  opacity: 0.82;
+}
+
+.game-page--battle .table-half .board-row .row-frost-crust {
+  background-image: url("/table/frost-crust.png");
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   opacity: 0.92;
 }
 
@@ -8337,7 +8273,65 @@ body {
     rgba(140, 210, 255, 0.04) 75%,
     rgba(190, 235, 255, 0.16) 100%
   );
-  opacity: 0.7;
+  opacity: 0.18;
+}
+
+/* Подписи, медальон и карты замороженного ряда идут над инеем без смешивания. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-score,
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-units,
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .unit-card {
+  position: relative;
+  z-index: 5;
+  mix-blend-mode: normal;
+  opacity: 1;
+  filter: none;
+}
+
+/* Наведённая карта на льду сохраняет подъём, подсветку и верхний слой. */
+.game-page--battle
+  .table-half
+  .board-row:has(.row-frost-layer)
+  .unit-card:hover,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-frost-layer)
+  .unit-card:focus-visible {
+  z-index: 30;
+  filter: brightness(1.08) saturate(1.04);
+}
+
+.game-page--battle
+  .table-half
+  .board-row:has(.row-frost-layer):has(.unit-card:hover)
+  .row-units,
+.game-page--battle
+  .table-half
+  .board-row:has(.row-frost-layer):has(.unit-card:focus-visible)
+  .row-units {
+  z-index: 6;
+}
+
+/* Левая панель замороженного ряда не рисует свою заливку и шов — иней проходит насквозь. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem {
+  border-right: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Плашка названия ряда на льду. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid rgba(180, 225, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(8, 14, 20, 0.72);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  color: #eaf6ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 .game-page--battle .table-half .board-row .row-score,
@@ -8567,9 +8561,14 @@ body {
 .game-page--battle .table-half .board-row.board-row--weather .row-bg {
   background: radial-gradient(
     80% 130% at 24% 50%,
-    rgba(125, 211, 252, 0.16),
+    rgba(125, 211, 252, 0.12),
     transparent 66%
   );
+}
+
+/* Ледяной ряд холодно темнеет изнутри, без циановой заливки. */
+.game-page--battle .table-half .board-row:has(.row-frost-layer) .row-bg {
+  background-color: rgba(8, 20, 32, 0.35);
 }
 
 .game-page--battle .table-half .board-row.board-row--weather .row-icon {
@@ -8657,7 +8656,7 @@ body {
   .table-half
   .board-row:has(.unit-card:focus-visible)
   .row-units {
-  z-index: 4;
+  z-index: 6;
 }
 
 .game-page--battle .table-half .board-row.board-row--target .row-score,
@@ -9420,7 +9419,7 @@ body {
   font-family: var(--font-display);
   font-size: clamp(0.6rem, 1.08vh, 0.78rem);
   font-weight: 700;
-  line-height: 1.04;
+  line-height: 1.08;
   letter-spacing: 0.01em;
   text-align: left;
   color: #fff3d8;
@@ -9498,7 +9497,7 @@ body {
   align-items: flex-end;
   justify-content: flex-start;
   width: 100%;
-  padding: 0.1rem 0.75rem 1.6rem;
+  padding: 0.1rem 0.75rem 2.1rem;
   pointer-events: none;
 }
 
@@ -10286,89 +10285,103 @@ body {
   animation: weather-glow-pulse 6.2s ease-in-out infinite;
 }
 
-/* Трескучий мороз: снег на двух планах, ледяные вихри и студёная дымка. */
+/* Трескучий мороз: редкая ледяная пыль на двух планах, два студёных пятна и лёгкая дымка. */
 .row-weather--melee .row-weather-haze {
   background:
     radial-gradient(
       84% 130% at 50% 50%,
-      rgba(176, 224, 255, 0.12),
+      rgba(176, 224, 255, 0.08),
       transparent 70%
     ),
     linear-gradient(
       180deg,
-      rgba(190, 228, 255, 0.16),
-      rgba(120, 190, 245, 0.08) 50%,
-      rgba(200, 236, 255, 0.18)
+      rgba(190, 228, 255, 0.1),
+      rgba(120, 190, 245, 0.04) 50%,
+      rgba(200, 236, 255, 0.12)
     );
-  box-shadow: inset 0 0 1.4rem rgba(125, 211, 252, 0.24);
+  box-shadow: inset 0 0 1.2rem rgba(125, 211, 252, 0.16);
 }
 
 .row-weather--melee .row-weather-far {
   --row-z: -2rem;
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 1px, transparent 1.7px),
     radial-gradient(
-      circle,
-      rgba(214, 240, 255, 0.82) 0 0.9px,
-      transparent 1.5px
+      circle at 14% 36%,
+      rgba(255, 255, 255, 0.9) 0 0.7px,
+      transparent 1.3px
+    ),
+    radial-gradient(
+      circle at 36% 68%,
+      rgba(214, 240, 255, 0.82) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 62% 26%,
+      rgba(255, 255, 255, 0.86) 0 0.8px,
+      transparent 1.4px
+    ),
+    radial-gradient(
+      circle at 84% 62%,
+      rgba(214, 240, 255, 0.8) 0 0.6px,
+      transparent 1.2px
     );
-  background-size: 2.4rem 2.2rem;
-  opacity: 0.85;
-  animation: row-snow-far 8s linear infinite;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.62;
+  animation: row-ice-dust-far 32s ease-in-out infinite alternate;
 }
 
 .row-weather--melee .row-weather-mid {
   --row-z: 0.4rem;
-  top: -15%;
-  right: auto;
-  bottom: -15%;
-  left: -100%;
-  width: 300%;
   background-image:
     radial-gradient(
-      30% 60% at 18% 48%,
-      rgba(190, 228, 255, 0.22),
+      22% 46% at 24% 48%,
+      rgba(190, 228, 255, 0.2),
       transparent 72%
     ),
     radial-gradient(
-      26% 52% at 54% 56%,
-      rgba(216, 240, 255, 0.2),
+      20% 42% at 72% 56%,
+      rgba(216, 240, 255, 0.16),
       transparent 74%
-    ),
-    radial-gradient(
-      32% 58% at 86% 42%,
-      rgba(170, 214, 250, 0.2),
-      transparent 72%
     );
-  background-size: 33.3333% 100%;
-  background-repeat: repeat;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   mix-blend-mode: screen;
-  animation: row-fog-drift 21s linear infinite;
+  opacity: 0.7;
+  animation: row-ice-haze 34s ease-in-out infinite alternate;
 }
 
 .row-weather--melee .row-weather-near {
   --row-z: 3.4rem;
   background-image:
     radial-gradient(
-      circle,
-      #fff 0 1.6px,
-      rgba(230, 246, 255, 0.9) 1.6px 2.4px,
-      transparent 3px
+      circle at 22% 44%,
+      rgba(255, 255, 255, 0.94) 0 1px,
+      rgba(230, 246, 255, 0.45) 1.2px,
+      transparent 2px
     ),
     radial-gradient(
-      circle,
-      rgba(236, 250, 255, 0.92) 0 1.3px,
-      transparent 2.2px
+      circle at 56% 62%,
+      rgba(236, 250, 255, 0.9) 0 0.9px,
+      rgba(230, 246, 255, 0.38) 1.1px,
+      transparent 1.9px
+    ),
+    radial-gradient(
+      circle at 81% 34%,
+      rgba(255, 255, 255, 0.92) 0 1.1px,
+      rgba(230, 246, 255, 0.42) 1.3px,
+      transparent 2.1px
     );
-  background-size: 3.8rem 3.4rem;
-  opacity: 0.95;
-  animation: row-snow-near 4.6s linear infinite;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.78;
+  animation: row-ice-dust-near 27s ease-in-out infinite alternate;
 }
 
 .row-weather--melee .row-weather-glow {
   background: radial-gradient(
     58% 120% at 50% 50%,
-    rgba(206, 238, 255, 0.28),
+    rgba(206, 238, 255, 0.2),
     transparent 72%
   );
   mix-blend-mode: screen;
@@ -10414,7 +10427,7 @@ body {
     --table-pad-x: clamp(0.6rem, 1vw, 1rem);
     --table-frame-w: clamp(0.38rem, 0.85vh, 0.56rem);
     --hand-card-h: clamp(7.525rem, 13.44vh, 9.275rem);
-    --hand-reserve: calc(var(--hand-card-h) + 1.625rem);
+    --hand-reserve: calc(var(--hand-card-h) + 2.2rem);
     position: relative;
     height: 100vh;
     height: 100dvh;
@@ -10886,10 +10899,6 @@ body {
     font-size: 0.46rem;
   }
 
-  .game-page--battle .table-player-tags .side-buff {
-    display: none;
-  }
-
   .game-page--battle .table-status {
     font-size: 0.46rem;
   }
@@ -11111,7 +11120,7 @@ body {
     --fan-arc: 0.05;
     justify-content: flex-start;
     width: 100%;
-    padding: 2.2rem 1.8rem 1.6rem;
+    padding: 2.2rem 1.8rem 2.1rem;
     overflow-x: auto;
     overflow-y: hidden;
     pointer-events: auto;
@@ -11187,7 +11196,7 @@ body {
 @media (min-width: 761px) and (max-height: 740px) {
   .game-page.game-page--battle {
     --hand-card-h: clamp(6.4rem, 14.5vh, 7.4rem);
-    --hand-reserve: calc(var(--hand-card-h) + 1.625rem);
+    --hand-reserve: calc(var(--hand-card-h) + 2.2rem);
   }
 
   .game-page--battle .hand-slot .hand-card {
@@ -11365,29 +11374,30 @@ body {
   }
 }
 
-@keyframes row-snow-far {
+@keyframes row-ice-dust-far {
   from {
-    background-position:
-      0 0,
-      1rem 0.9rem;
+    background-position: 0 0;
   }
   to {
-    background-position:
-      -2.4rem 2.2rem,
-      -1.4rem 3.1rem;
+    background-position: 1.6rem -1.1rem;
   }
 }
 
-@keyframes row-snow-near {
+@keyframes row-ice-dust-near {
   from {
-    background-position:
-      0.3rem 0.4rem,
-      2rem 1.7rem;
+    background-position: 0.4rem 0.3rem;
   }
   to {
-    background-position:
-      -3.5rem 3.8rem,
-      -1.8rem 5.1rem;
+    background-position: -1.2rem 0.9rem;
+  }
+}
+
+@keyframes row-ice-haze {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 1.2rem -0.6rem;
   }
 }
 

@@ -112,7 +112,7 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(page).not.toContain("--hand-gap");
     expect(page).toContain(
-      "--hand-reserve: calc(var(--hand-card-h) + 1.625rem);",
+      "--hand-reserve: calc(var(--hand-card-h) + 2.2rem);",
     );
 
     const header = block(desktop, ".game-page--battle > header {");
@@ -285,7 +285,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(rowBg).toContain("filter: none;");
     expect(rowBg).toContain("radial-gradient(");
     expect(section).not.toContain("--row-tex");
-    expect(section).not.toContain("filter: blur");
+    // Размытие допустимо только как backdrop-filter ледяной плашки названия ряда.
+    expect(section).not.toMatch(/(?<!backdrop-)filter:\s*blur\(/);
     expect(section).not.toContain("brightness(0.6)");
 
     const rowScore = block(
@@ -352,7 +353,10 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(player).toContain('"/table/avatar-dire.jpg"');
     expect(player).toContain("table-player-sub");
     expect(player).toContain("side-tag");
-    expect(player).toContain("side-buff");
+    expect(player).not.toContain("side-buff");
+    expect(player).not.toContain("dawnSpent");
+    expect(player).not.toContain("SIDE_BUFF_INFO");
+    expect(section).not.toContain(".side-buff");
     expect(player).toContain("table-status");
     expect(player).toContain('passed ? "Пас" : active ? "Ход" : "Ждёт"');
     expect(player).toContain("table-hand-count");
@@ -924,6 +928,7 @@ describe("Деревянный стол в духе Gwent", () => {
       "padding-left: calc(var(--ribbon-w) + clamp(0.2rem, 0.45vh, 0.3rem));",
     );
     const name = block(section, ".game-page--battle .hand-card .hc-name {");
+    expect(name).toContain("line-height: 1.08;");
     expect(name).toContain("color: #fff3d8;");
     expect(name).toContain("text-shadow:");
     expect(name).toContain("-webkit-line-clamp: 2;");
@@ -958,7 +963,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(fan).toContain("align-items: flex-end;");
     expect(fan).toContain("justify-content: flex-start;");
     expect(fan).toContain("width: 100%;");
-    expect(fan).toContain("padding: 0.1rem 0.75rem 1.6rem;");
+    expect(fan).toContain("padding: 0.1rem 0.75rem 2.1rem;");
     expect(fan).not.toContain("gap:");
     expect(fan).toContain("pointer-events: none;");
 
@@ -988,7 +993,7 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(desktopPage).not.toContain("--hand-gap");
     expect(desktopPage).toContain(
-      "--hand-reserve: calc(var(--hand-card-h) + 1.625rem);",
+      "--hand-reserve: calc(var(--hand-card-h) + 2.2rem);",
     );
 
     const slot = block(section, ".game-page--battle .hand-slot {");
@@ -1378,16 +1383,52 @@ describe("Деревянный стол в духе Gwent", () => {
       "translate3d(-33.3333%, 0, var(--row-z, 0));",
     );
 
-    // Мороз: мелкий и крупный снег, ледяные вихри и стужа.
-    expect(block(section, ".row-weather--melee .row-weather-far {")).toContain(
-      "animation: row-snow-far 8s linear infinite;",
+    // Мороз: редкая ледяная пыль без повторяющейся сетки, два размытых пятна и медленный дрейф.
+    const frostFar = block(section, ".row-weather--melee .row-weather-far {");
+    expect(frostFar.match(/radial-gradient\(/g)).toHaveLength(4);
+    expect(frostFar).toContain("background-size: 100% 100%;");
+    expect(frostFar).toContain("background-repeat: no-repeat;");
+    expect(frostFar).toContain(
+      "animation: row-ice-dust-far 32s ease-in-out infinite alternate;",
     );
-    expect(block(section, ".row-weather--melee .row-weather-near {")).toContain(
-      "animation: row-snow-near 4.6s linear infinite;",
+    expect(frostFar).not.toContain("2.4rem 2.2rem");
+    expect(frostFar).not.toContain("background-repeat: repeat;");
+    expect(frostFar).not.toContain("repeat-x;");
+
+    const frostMid = block(section, ".row-weather--melee .row-weather-mid {");
+    expect(frostMid.match(/radial-gradient\(/g)).toHaveLength(2);
+    expect(frostMid).toContain("background-size: 100% 100%;");
+    expect(frostMid).toContain("background-repeat: no-repeat;");
+    expect(frostMid).toContain(
+      "animation: row-ice-haze 34s ease-in-out infinite alternate;",
     );
-    expect(block(section, ".row-weather--melee .row-weather-mid {")).toContain(
-      "animation: row-fog-drift 21s linear infinite;",
+    expect(frostMid).not.toContain("33.3333%");
+    expect(frostMid).not.toContain("width: 300%;");
+    expect(frostMid).not.toContain("background-repeat: repeat;");
+    expect(frostMid).not.toContain("repeat-x;");
+
+    const frostNear = block(section, ".row-weather--melee .row-weather-near {");
+    expect(frostNear.match(/radial-gradient\(/g)).toHaveLength(3);
+    expect(frostNear).toContain("background-size: 100% 100%;");
+    expect(frostNear).toContain("background-repeat: no-repeat;");
+    expect(frostNear).toContain(
+      "animation: row-ice-dust-near 27s ease-in-out infinite alternate;",
     );
+    expect(frostNear).not.toContain("3.8rem 3.4rem");
+    expect(frostNear).not.toContain("background-repeat: repeat;");
+    expect(frostNear).not.toContain("repeat-x;");
+
+    expect(block(section, "@keyframes row-ice-dust-far {")).toContain(
+      "background-position: 1.6rem -1.1rem;",
+    );
+    expect(block(section, "@keyframes row-ice-dust-near {")).toContain(
+      "background-position: -1.2rem 0.9rem;",
+    );
+    expect(block(section, "@keyframes row-ice-haze {")).toContain(
+      "background-position: 1.2rem -0.6rem;",
+    );
+    expect(section).not.toContain("@keyframes row-snow-far");
+    expect(section).not.toContain("@keyframes row-snow-near");
 
     // Дождь: canvas на весь ряд, поверх карт, без перехвата кликов.
     const rainCanvasCss = block(
@@ -1433,40 +1474,53 @@ describe("Деревянный стол в духе Gwent", () => {
     const rowWeather = fnBlock(weatherScene, "RowWeather");
     expect(rowWeather).toContain('row === "melee" ? (');
     expect(rowWeather).toContain('className="row-frost-layer"');
+    expect(rowWeather).toContain('className="row-frost-panorama"');
+    expect(rowWeather).toContain('className="row-frost-crust"');
     expect(rowWeather).toContain('aria-hidden="true"');
     expect(rowWeather.indexOf('className="row-frost-layer"')).toBeLessThan(
       rowWeather.indexOf("row-weather row-weather--"),
     );
 
-    // Слой инея лежит под картами, обрезается скруглением ряда и растворяет чёрный фон панорамы.
+    // Замороженный ряд изолирует смешивание, чтобы экранный иней не выходил за скругление ряда.
+    expect(
+      block(
+        section,
+        ".game-page--battle .table-half .board-row:has(.row-frost-layer) {",
+      ),
+    ).toContain("isolation: isolate;");
+
+    // Слой инея лежит под картами на z-index 1, обрезается скруглением ряда и смешивается экраном.
     const frostLayer = block(
       section,
       ".game-page--battle .table-half .board-row .row-frost-layer {",
     );
     expect(frostLayer).toContain("position: absolute;");
     expect(frostLayer).toContain("inset: 0;");
-    expect(frostLayer).toContain("z-index: 0;");
+    expect(frostLayer).toContain("z-index: 1;");
     expect(frostLayer).toContain("overflow: hidden;");
     expect(frostLayer).toContain("border-radius: inherit;");
     expect(frostLayer).toContain("pointer-events: none;");
     expect(frostLayer).toContain("mix-blend-mode: screen;");
 
-    // Кромка инея растянута на всю доску, панорама кристаллов идёт по ширине без искажения.
-    const frostBefore = block(
+    // Панорама кристаллов идёт без искажения по ширине, кромка растянута на всю доску.
+    const frostPanorama = block(
       section,
-      ".game-page--battle .table-half .board-row .row-frost-layer::before {",
+      ".game-page--battle .table-half .board-row .row-frost-panorama {",
     );
-    expect(frostBefore).toContain('url("/table/frost-crust.png")');
-    expect(frostBefore).toContain('url("/table/frost-panorama.webp")');
-    expect(frostBefore.indexOf('url("/table/frost-crust.png")')).toBeLessThan(
-      frostBefore.indexOf('url("/table/frost-panorama.webp")'),
+    expect(frostPanorama).toContain('url("/table/frost-panorama.webp")');
+    expect(frostPanorama).toContain("background-size: auto 100%;");
+    expect(frostPanorama).toContain("background-repeat: repeat-x;");
+    expect(frostPanorama).toContain("opacity: 0.82;");
+    expect(frostPanorama).not.toContain("cover");
+
+    const frostCrust = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-frost-crust {",
     );
-    expect(frostBefore).toContain("100% 100%,");
-    expect(frostBefore).toContain("auto 100%;");
-    expect(frostBefore).toContain("no-repeat,");
-    expect(frostBefore).toContain("repeat-x;");
-    expect(frostBefore).toContain("opacity: 0.92;");
-    expect(frostBefore).not.toContain("cover");
+    expect(frostCrust).toContain('url("/table/frost-crust.png")');
+    expect(frostCrust).toContain("background-size: 100% 100%;");
+    expect(frostCrust).toContain("background-repeat: no-repeat;");
+    expect(frostCrust).toContain("opacity: 0.92;");
 
     const frostAfter = block(
       section,
@@ -1476,9 +1530,70 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(frostAfter).toContain("rgba(140, 210, 255, 0.04) 25%");
     expect(frostAfter).toContain("rgba(140, 210, 255, 0.04) 75%");
     expect(frostAfter).toContain("rgba(190, 235, 255, 0.16) 100%");
-    expect(frostAfter).toContain("opacity: 0.7;");
+    expect(frostAfter).toContain("opacity: 0.18;");
 
-    // Стопка ряда: фон и иней на нуле, карты выше льда, снег и дымка поверх карт, медальон и эмблема выше всех.
+    // Фон замороженного ряда холодно темнеет, но не заливается цианом.
+    const frostBg = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-bg {",
+    );
+    expect(frostBg).toContain("background-color: rgba(8, 20, 32, 0.35);");
+
+    // Подписи, эмблема, контейнер карт и карты идут поверх инея и погоды без смешивания.
+    const frostStack = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-score,",
+    );
+    expect(frostStack).toContain(".row-emblem,");
+    expect(frostStack).toContain(".row-name,");
+    expect(frostStack).toContain(".row-units,");
+    expect(frostStack).toContain(".unit-card {");
+    expect(frostStack).toContain("position: relative;");
+    expect(frostStack).toContain("z-index: 5;");
+    expect(frostStack).toContain("mix-blend-mode: normal;");
+    expect(frostStack).toContain("opacity: 1;");
+    expect(frostStack).toContain("filter: none;");
+
+    // Наведённая карта на льду остаётся выше соседей и сохраняет подъём с подсветкой.
+    const frostHoverCard = block(
+      section,
+      ".game-page--battle\n  .table-half\n  .board-row:has(.row-frost-layer)\n  .unit-card:hover,",
+    );
+    expect(frostHoverCard).toContain("z-index: 30;");
+    expect(frostHoverCard).toContain(
+      "filter: brightness(1.08) saturate(1.04);",
+    );
+    expect(
+      block(
+        section,
+        ".game-page--battle\n  .table-half\n  .board-row:has(.row-frost-layer):has(.unit-card:hover)\n  .row-units,",
+      ),
+    ).toContain("z-index: 6;");
+
+    // Левая панель замороженного ряда не рисует фон, правую границу и тень — шва со льдом нет.
+    const frostEmblem = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem {",
+    );
+    expect(frostEmblem).toContain("border-right: 0;");
+    expect(frostEmblem).toContain("background: none;");
+    expect(frostEmblem).toContain("box-shadow: none;");
+
+    // Название ряда получает ледяную плашку, как заголовок замороженного ряда.
+    const frostName = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name {",
+    );
+    expect(frostName).toContain("box-sizing: border-box;");
+    expect(frostName).toContain("max-width: 100%;");
+    expect(frostName).toContain("padding: 6px 10px;");
+    expect(frostName).toContain("border: 1px solid rgba(180, 225, 255, 0.35);");
+    expect(frostName).toContain("border-radius: 10px;");
+    expect(frostName).toContain("background: rgba(8, 14, 20, 0.72);");
+    expect(frostName).toContain("backdrop-filter: blur(2px);");
+    expect(frostName).toContain("color: #eaf6ff;");
+
+    // Стопка ряда: фон на нуле, иней на единице, карты на пяти, снег и дымка на двух, медальон и эмблема выше всех.
     const rowBg = block(
       section,
       ".game-page--battle .table-half .board-row .row-bg {",
@@ -1502,7 +1617,7 @@ describe("Деревянный стол в духе Gwent", () => {
         section,
         ".game-page--battle .table-half .board-row:has(.unit-card:hover) .row-units,",
       ),
-    ).toContain("z-index: 4;");
+    ).toContain("z-index: 6;");
 
     // Картинки инея лежат в public/table; тяжёлый исходный JPEG не храним.
     for (const asset of [
@@ -1633,9 +1748,6 @@ describe("Деревянный стол в духе Gwent", () => {
       "display: none;",
     );
     expect(
-      block(mobile, ".game-page--battle .table-player-tags .side-buff {"),
-    ).toContain("display: none;");
-    expect(
       block(mobile, ".game-page--battle .table-half > .piles {"),
     ).toContain("flex-direction: row;");
     expect(
@@ -1680,7 +1792,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(mobileFan).toContain("--fan-arc: 0.05;");
     expect(mobileFan).toContain("justify-content: flex-start;");
     expect(mobileFan).toContain("width: 100%;");
-    expect(mobileFan).toContain("padding: 2.2rem 1.8rem 1.6rem;");
+    expect(mobileFan).toContain("padding: 2.2rem 1.8rem 2.1rem;");
     expect(mobileFan).toContain("overflow-x: auto;");
     expect(mobileFan).toContain("overflow-y: hidden;");
     expect(mobileFan).toContain("overscroll-behavior-x: contain;");
@@ -1741,7 +1853,7 @@ describe("Деревянный стол в духе Gwent", () => {
         section,
         ".game-page--battle .table-half .board-row:has(.unit-card:hover) .row-units,",
       ),
-    ).toContain("z-index: 4;");
+    ).toContain("z-index: 6;");
     expect(
       block(
         section,
@@ -1796,7 +1908,7 @@ describe("Деревянный стол в духе Gwent", () => {
     const page = block(low, ".game-page.game-page--battle {");
     expect(page).toContain("--hand-card-h: clamp(6.4rem, 14.5vh, 7.4rem);");
     expect(page).toContain(
-      "--hand-reserve: calc(var(--hand-card-h) + 1.625rem);",
+      "--hand-reserve: calc(var(--hand-card-h) + 2.2rem);",
     );
 
     expect(block(low, ".game-page--battle .hand-slot .hand-card {")).toContain(

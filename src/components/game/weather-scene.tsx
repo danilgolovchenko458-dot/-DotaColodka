@@ -34,13 +34,16 @@ export function WeatherScene({ def }: { def: CardDef }) {
  * Поле погоды ряда: когда погода действует, поверх карт и дерева ряда
  * идут объёмные слои тумана или снега, а на ряду осады — canvas-ливень.
  * Для «Трескучего мороза» (ближний бой) под карты дополнительно кладётся
- * слой инея `.row-frost-layer` с кромкой и панорамой кристаллов.
+ * слой инея `.row-frost-layer` с панорамой кристаллов и отдельной кромкой.
  */
 export function RowWeather({ row }: { row: Row }) {
   return (
     <>
       {row === "melee" ? (
-        <span className="row-frost-layer" aria-hidden="true" />
+        <span className="row-frost-layer" aria-hidden="true">
+          <span className="row-frost-panorama" />
+          <span className="row-frost-crust" />
+        </span>
       ) : null}
       <span
         className={`weather-scene weather-scene--${row} row-weather row-weather--${row}`}
