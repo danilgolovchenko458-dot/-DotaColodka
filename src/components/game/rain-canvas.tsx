@@ -206,25 +206,41 @@ export function RainCanvas() {
     let elapsed = 0;
     let disposed = false;
 
+    // Ветер задаёт наклон явно: дальние капли почти отвесные (≈4–5°),
+    // ближние заметно круче (≈6–7°), средний план между ними — два читаемых слоя.
     const makeDrop = (depth: number): Drop => {
-      const dropWidth = lerp(0.7, 3.4, depth) * (0.85 + rng() * 0.4);
+      const dropWidth = lerp(0.5, 4, depth) * (0.85 + rng() * 0.4);
+      const slant =
+        depth < 0.32
+          ? 0.075 + rng() * 0.013
+          : depth > 0.68
+            ? 0.106 + rng() * 0.016
+            : 0.088 + rng() * 0.018;
+      const speed = lerp(210, 920, depth) * (0.85 + rng() * 0.35);
+      const alpha =
+        depth > 0.68
+          ? 0.86 + rng() * 0.14
+          : lerp(0.07, 0.6, depth) * (0.7 + rng() * 0.4);
       return {
         x: rng() * (width + 80) - 40,
         y: rng() * height,
         depth,
-        len: lerp(9, 56, depth) * (0.8 + rng() * 0.55),
+        len: lerp(7, 68, depth) * (0.8 + rng() * 0.55),
         width: dropWidth,
-        speed: lerp(240, 880, depth) * (0.85 + rng() * 0.35),
-        drift: lerp(-28, -120, depth) * (0.75 + rng() * 0.5),
-        alpha: lerp(0.12, 0.82, depth) * (0.7 + rng() * 0.5),
+        speed,
+        drift: -speed * slant,
+        alpha,
       };
     };
+
+    // Брызги остаются у нижней кромки: подъём не выше десятой части ряда.
+    const splashLift = () => rng() * Math.min(10, height * 0.1);
 
     const makeSplash = (initial: boolean): Splash => {
       const life = 0.55 + rng() * 0.8;
       return {
         x: 8 + rng() * Math.max(1, width - 16),
-        lift: rng() * Math.min(10, height * 0.1),
+        lift: splashLift(),
         age: initial ? rng() * life : 0,
         life,
         size: 8 + rng() * 22,
@@ -233,7 +249,7 @@ export function RainCanvas() {
 
     const resetSplash = (splash: Splash) => {
       splash.x = 8 + rng() * Math.max(1, width - 16);
-      splash.lift = rng() * Math.min(10, height * 0.1);
+      splash.lift = splashLift();
       splash.age = 0;
       splash.life = 0.55 + rng() * 0.8;
       splash.size = 8 + rng() * 22;
@@ -373,20 +389,21 @@ export function RainCanvas() {
           if (drop.x < -40) drop.x += width + 80;
           if (drop.x > width + 40) drop.x -= width + 80;
         }
-        const near = drop.depth > 0.62;
+        // Ближний план крупнее и ярче: золотистое свечение только у него.
+        const near = drop.depth > 0.66;
         const angle = Math.atan2(-drop.drift, drop.speed);
         ctx.save();
         ctx.translate(drop.x, drop.y);
         ctx.rotate(angle);
         if (near) {
           ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = drop.alpha * 0.4;
+          ctx.globalAlpha = drop.alpha * 0.46;
           ctx.drawImage(
             sprites.glow,
-            -drop.width * 2.5,
-            0,
-            drop.width * 5,
-            drop.len * 1.15,
+            -drop.width * 2.8,
+            -drop.len * 0.06,
+            drop.width * 5.6,
+            drop.len * 1.2,
           );
         }
         ctx.globalCompositeOperation = near ? "lighter" : "source-over";

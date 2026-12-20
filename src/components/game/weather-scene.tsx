@@ -1,5 +1,6 @@
 import type { CardDef, Row } from "../../game/cards";
 
+import { FogCanvas } from "./fog-canvas";
 import { RainCanvas } from "./rain-canvas";
 
 /**
@@ -56,6 +57,7 @@ export function RowWeather({ row }: { row: Row }) {
             <RainCanvas />
           ) : (
             <>
+              {row === "ranged" ? <FogCanvas /> : null}
               <span className="row-weather-far" />
               <span className="row-weather-mid" />
               <span className="row-weather-near" />

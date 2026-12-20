@@ -27,6 +27,7 @@ import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
+import { MusicToggle, useMusicPreference } from "./music-toggle";
 
 type GameMenuProps = {
   side: Side;
@@ -58,6 +59,7 @@ export function GameMenu({
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
+  const [musicEnabled, setMusicEnabled] = useMusicPreference();
 
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
@@ -169,6 +171,10 @@ export function GameMenu({
           Game 1 <span className="game-title-sub">· карточная партия</span>
         </Link>
         <div className="flex items-center gap-2">
+          <MusicToggle
+            enabled={musicEnabled}
+            onToggle={() => setMusicEnabled(!musicEnabled)}
+          />
           <button type="button" className="btn-ghost" onClick={onOpenRules}>
             Правила
           </button>

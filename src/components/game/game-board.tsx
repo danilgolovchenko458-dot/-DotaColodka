@@ -41,6 +41,7 @@ import {
   unitPower,
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
+import { startBattleMusic, stopBattleMusic } from "../../game/battle-music";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { useLiveBackgroundTheme } from "../background-theme";
@@ -49,6 +50,7 @@ import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
+import { MusicToggle, useMusicPreference } from "./music-toggle";
 import { RowWeather, WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
@@ -129,6 +131,7 @@ export function GameBoard() {
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
+  const [musicEnabled, setMusicEnabled] = useMusicPreference();
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -211,8 +214,14 @@ export function GameBoard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setup, game, rulesOpen, zoom, hoverCard, focusCard, selectedUnit]);
 
-  // Ушли со страницы — реплика замолкает.
-  useEffect(() => () => stopHeroVoice(), []);
+  // Ушли со страницы — реплика и боевая музыка замолкают.
+  useEffect(
+    () => () => {
+      stopHeroVoice();
+      stopBattleMusic();
+    },
+    [],
+  );
   useEffect(() => {
     if (game && game.phase !== "playing") stopHeroVoice();
   }, [game]);
@@ -226,6 +235,8 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    if (musicEnabled) startBattleMusic();
+    else stopBattleMusic();
   };
 
   const rematch = () => {
@@ -241,16 +252,29 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    if (musicEnabled) startBattleMusic();
+    else stopBattleMusic();
   };
 
   const backToMenu = () => {
     stopHeroVoice();
+    stopBattleMusic();
     setGame(null);
     setSelected(null);
     setRulesOpen(false);
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+  };
+
+  const toggleMusic = () => {
+    const next = !musicEnabled;
+    setMusicEnabled(next);
+    if (!next) {
+      stopBattleMusic();
+      return;
+    }
+    if (setup && game) startBattleMusic();
   };
 
   if (!setup || !game) {
@@ -374,6 +398,7 @@ export function GameBoard() {
           Game 1 <span className="game-title-sub">· карточная партия</span>
         </Link>
         <div className="flex items-center gap-2">
+          <MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />
           <button
             type="button"
             className="btn-ghost"
@@ -432,7 +457,7 @@ export function GameBoard() {
                 disabled={game.phase !== "playing" || !zoomCandidate}
                 title="Посмотреть карту крупно (Q)"
               >
-                Крупно · Q
+                🔍 Осмотр (Q)
               </button>
               <button
                 type="button"
@@ -892,6 +917,7 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
           <span
             key={row}
             className={`weather-slot ${on ? "weather-slot--on" : ""}`}
+            data-weather={on ? row : "clear"}
             title={
               on
                 ? `${ROW_INFO[row].name}: ${WEATHER_INFO[row].name}`
@@ -899,12 +925,11 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
             }
             aria-hidden="true"
           >
+            <span className="weather-dot" />
             <span className="weather-row-icon">{ROW_INFO[row].icon}</span>
             <span className="weather-row-name">{ROW_INFO[row].name}</span>
             <span className="weather-name">
-              {on
-                ? `${WEATHER_INFO[row].icon} ${WEATHER_INFO[row].name}`
-                : "Ясно"}
+              {on ? WEATHER_INFO[row].name : "Ясно"}
             </span>
           </span>
         );

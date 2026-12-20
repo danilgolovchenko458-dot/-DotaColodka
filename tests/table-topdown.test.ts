@@ -580,10 +580,12 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(card).toContain("--edge: clamp(0.04rem, 0.1vh, 0.08rem);");
     expect(card).toContain("position: relative;");
     expect(card).toContain("width: auto;");
-    expect(card).toContain("height: 100%;");
+    expect(card).toContain("height: 110%;");
     expect(card).not.toContain("height: calc(");
     expect(card).toContain("aspect-ratio: 5 / 7;");
     expect(card).toContain("border: 2px solid var(--unit-accent);");
+    expect(card).toContain("0 6px 14px rgba(0, 0, 0, 0.55),");
+    expect(card).toContain("0 0 14px rgba(246, 207, 122, 0.2);");
     expect(card).toContain("transform: none;");
     expect(card).toContain("transform-style: flat;");
     expect(card).toContain("animation: unit-in-top 0.22s ease-out;");
@@ -605,13 +607,14 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(cardHover).toContain("z-index: 30;");
     expect(cardHover).toContain("transform: translateY(-10px) scale(1.2);");
     expect(cardHover).toContain("border-color: #f4d78f;");
+    expect(cardHover).toContain("0 0 24px rgba(246, 207, 122, 0.48),");
     expect(cardHover).toContain("filter: brightness(1.08) saturate(1.04);");
 
     const desktopCard = block(
       desktop,
       ".game-page--battle .battle-table .unit-card {",
     );
-    expect(desktopCard).toContain("height: 100%;");
+    expect(desktopCard).toContain("height: 110%;");
     expect(desktopCard).not.toContain("height: calc(");
     expect(desktopCard).toContain("aspect-ratio: 5 / 7;");
     const desktopCardHover = block(
@@ -1659,6 +1662,12 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(frostStack).toContain(".row-name,");
     expect(frostStack).toContain(".row-units,");
     expect(frostStack).toContain(".unit-card {");
+    expect(frostStack).toContain(
+      ".game-page--battle .table-half .board-row:has(.row-weather--ranged) .row-score,",
+    );
+    expect(frostStack).toContain(
+      ".game-page--battle .table-half .board-row:has(.row-weather--ranged) .unit-card,",
+    );
     expect(frostStack).toContain("position: relative;");
     expect(frostStack).toContain("z-index: 5;");
     expect(frostStack).toContain("mix-blend-mode: normal;");
@@ -1684,7 +1693,7 @@ describe("Деревянный стол в духе Gwent", () => {
     // Левая панель замороженного ряда не рисует фон, правую границу и тень — шва со льдом нет.
     const frostEmblem = block(
       section,
-      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {",
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--ranged) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {",
     );
     expect(frostEmblem).toContain("border-right: 0;");
     expect(frostEmblem).toContain("background: none;");
@@ -1693,7 +1702,7 @@ describe("Деревянный стол в духе Gwent", () => {
     // Название ряда получает ледяную плашку, как заголовок замороженного ряда.
     const frostName = block(
       section,
-      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name {",
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-name,\n.game-page--battle .table-half .board-row:has(.row-weather--ranged) .row-name,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-name {",
     );
     expect(frostName).toContain("box-sizing: border-box;");
     expect(frostName).toContain("max-width: 100%;");
@@ -1743,6 +1752,123 @@ describe("Деревянный стол в духе Gwent", () => {
     ).toBe(false);
   });
 
+  it("туман дальнего боя — WebGL1-шейдер FogCanvas: три слоя fBm, маска краёв, кромочный свет и тихий запас", () => {
+    const fog = read("src/components/game/fog-canvas.tsx");
+    const weatherScene = read("src/components/game/weather-scene.tsx");
+
+    expect(weatherScene).toContain('import { FogCanvas } from "./fog-canvas";');
+    const rowWeather = fnBlock(weatherScene, "RowWeather");
+    expect(rowWeather).toContain('{row === "ranged" ? <FogCanvas /> : null}');
+    expect(
+      rowWeather.indexOf('{row === "ranged" ? <FogCanvas /> : null}'),
+    ).toBeLessThan(rowWeather.indexOf('className="row-weather-far"'));
+    expect(rowWeather).toContain('row === "siege" ? (');
+    expect(rowWeather).toContain("<RainCanvas />");
+
+    expect(fog).toContain("export function FogCanvas()");
+    expect(fog).toContain('className="row-fog-canvas"');
+    expect(fog).toContain('aria-hidden="true"');
+    expect(fog).toContain('canvas.getContext("webgl"');
+    expect(fog).toContain("attribute vec2 a_pos;");
+    expect(fog).toContain("uniform float u_time;");
+    expect(fog).toContain("uniform vec2 u_res;");
+    expect(fog).toContain("float fbm(vec2 p)");
+    expect(fog).toContain("vec3 fogPalette(float t)");
+    // Палитра: глубокая синева, средний дымчато-синий, светлая дымка.
+    expect(fog).toContain("vec3(0.08, 0.16, 0.22)");
+    expect(fog).toContain("vec3(0.36, 0.54, 0.64)");
+    expect(fog).toContain("vec3(0.72, 0.88, 0.96)");
+    // Три слоя fBm с разными масштабами и направлениями дрейфа.
+    expect(fog).toContain("float far = fbm(p * 2.2");
+    expect(fog).toContain("float middle = fbm(p * 3.5");
+    expect(fog).toContain("float near = fbm(p * 5.4");
+    expect(fog).toContain("float edgeMask =");
+    expect(fog).toContain("float rim =");
+    expect(fog).toContain("0.0, 0.88);");
+    expect(fog).toContain("gl_FragColor = vec4(color * alpha, alpha);");
+
+    expect(fog).toContain("const FOG_STATIC_TIME = 4.0;");
+    expect(fog).toContain("const FOG_RESOLUTION_SCALE = 0.6;");
+    expect(fog).toContain("const FOG_MAX_DPR = 2;");
+    expect(fog).toContain("const FOG_TIME_WRAP = 3600;");
+    expect(fog).toContain("rect.width * FOG_RESOLUTION_SCALE * dpr");
+    expect(fog).toContain(
+      "Math.min(window.devicePixelRatio || 1, FOG_MAX_DPR)",
+    );
+    expect(fog).toContain("new ResizeObserver");
+    expect(fog).toContain('document.addEventListener("visibilitychange"');
+    expect(fog).toContain("window.matchMedia");
+    expect(fog).toContain("prefers-reduced-motion: reduce");
+    expect(fog).toContain("if (reducedMotion)");
+    expect(fog).toContain("draw(FOG_STATIC_TIME)");
+    expect(fog).toContain("context.deleteBuffer(buffer)");
+    expect(fog).toContain("context.deleteProgram(program)");
+    expect(fog).not.toContain("WEBGL_lose_context");
+    expect(fog).not.toContain("loseContext");
+    expect(fog).not.toContain("Math.random");
+    // Без WebGL компонент молча оставляет canvas прозрачным — CSS-туман остаётся.
+    expect(fog).toContain("if (!gl) return;");
+    expect(fog).toContain("if (!program) return;");
+
+    const fogCss = block(section, ".row-weather-stage > .row-fog-canvas {");
+    expect(fogCss).toContain("position: absolute;");
+    expect(fogCss).toContain("inset: 0;");
+    expect(fogCss).toContain("z-index: 2;");
+    expect(fogCss).toContain("width: 100%;");
+    expect(fogCss).toContain("height: 100%;");
+    expect(fogCss).toContain("pointer-events: none;");
+    expect(fogCss).toContain("mix-blend-mode: screen;");
+    // Живой WebGL притухает прежние CSS-полосы; при сбое атрибута нет и они работают в полную силу.
+    expect(fog).toContain('canvas.dataset.fogActive = "true";');
+    expect(fog).toContain('canvas.addEventListener("webglcontextlost"');
+    expect(fog).toContain("delete canvas.dataset.fogActive;");
+    for (const [layer, opacity] of [
+      ["far", "0.22"],
+      ["mid", "0.2"],
+      ["near", "0.24"],
+    ] as const) {
+      const dim = block(
+        section,
+        `.row-weather--ranged:has(.row-fog-canvas[data-fog-active="true"])\n  .row-weather-${layer} {`,
+      );
+      expect(dim).toContain(`opacity: ${opacity};`);
+      expect(dim).not.toContain("display: none");
+    }
+  });
+
+  it("ливень осадного ряда: косые струи 4–7°, два читаемых плана и брызги у нижней кромки", () => {
+    const rain = read("src/components/game/rain-canvas.tsx");
+    const makeDrop = rain.slice(
+      rain.indexOf("const makeDrop ="),
+      rain.indexOf("const splashLift ="),
+    );
+    // Наклон задан по планам: дальний 4.3–5.0°, средний 5.0–6.1°, ближний 6.1–7.0°.
+    expect(makeDrop).toContain("depth < 0.32");
+    expect(makeDrop).toContain("0.075 + rng() * 0.013");
+    expect(makeDrop).toContain("0.088 + rng() * 0.018");
+    expect(makeDrop).toContain("depth > 0.68");
+    expect(makeDrop).toContain("0.106 + rng() * 0.016");
+    expect(makeDrop).toContain("drift: -speed * slant");
+    // Дальние тоньше, короче, медленнее и тусклее; ближние толще, длиннее, быстрее и ярче.
+    expect(makeDrop).toContain("lerp(0.5, 4, depth)");
+    expect(makeDrop).toContain("lerp(7, 68, depth)");
+    expect(makeDrop).toContain("lerp(210, 920, depth)");
+    expect(makeDrop).toContain("depth > 0.68");
+    expect(makeDrop).toContain("0.86 + rng() * 0.14");
+    expect(rain).toContain("ctx.rotate(angle);");
+    expect(rain).toContain("const near = drop.depth > 0.66;");
+    expect(rain).toContain("drop.alpha * 0.46");
+    expect(rain).toContain("drop.width * 5.6");
+    expect(rain).toContain("drop.len * 1.2");
+    // Брызги остаются у нижней кромки: подъём ограничен десятой частью ряда и 10 px.
+    expect(rain).toContain(
+      "const splashLift = () => rng() * Math.min(10, height * 0.1);",
+    );
+    expect(rain).toContain("lift: splashLift(),");
+    expect(rain).toContain("splash.lift = splashLift();");
+    expect(rain).toContain("const y = height - 3 - splash.lift;");
+  });
+
   it("шапка с крестиком возврата, правила и полоса погоды под половиной игрока", () => {
     const headerStart = board.indexOf("<header");
     const headerEnd = board.indexOf("</header>", headerStart);
@@ -1781,6 +1907,16 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(weather).toContain("ROWS.map");
     expect(weather).toContain("weather-slot");
     expect(weather).toContain("weather-slot--on");
+    expect(weather).toContain('data-weather={on ? row : "clear"}');
+    expect(weather).toContain('className="weather-dot"');
+    expect(weather).toContain('className="weather-row-icon"');
+    expect(weather).toContain('className="weather-name"');
+    expect(weather).toContain('{on ? WEATHER_INFO[row].name : "Ясно"}');
+    // В названии больше нет дубля значка: тип различает цветная точка.
+    expect(weather).not.toContain("WEATHER_INFO[row].icon}");
+    expect(weather.indexOf('className="weather-dot"')).toBeLessThan(
+      weather.indexOf('className="weather-row-icon"'),
+    );
 
     const playerHalfStart = board.indexOf("side={playerSide}");
     const weatherStart = board.indexOf(
@@ -1796,13 +1932,45 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(strip).toContain(
       "grid-template-columns: repeat(3, minmax(0, 1fr));",
     );
+    expect(strip).toContain("padding: 0.18rem 0.24rem;");
     expect(strip).toContain("border: 1px solid rgba(122, 92, 50, 0.55);");
+    expect(block(section, ".game-page--battle .weather-slot {")).toContain(
+      "gap: 0.22rem;",
+    );
     expect(block(section, ".game-page--battle .weather-slot--on {")).toContain(
       "border-color: rgba(125, 211, 252, 0.65);",
     );
     expect(block(desktop, ".game-page--battle .weather-strip {")).toContain(
       "margin-top: 0.08rem;",
     );
+    const dot = block(section, ".game-page--battle .weather-dot {");
+    expect(dot).toContain("width: 0.42rem;");
+    expect(dot).toContain("height: 0.42rem;");
+    expect(dot).toContain("border-radius: 50%;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .weather-slot[data-weather="melee"] .weather-dot {',
+      ),
+    ).toContain("background: #9ad9ff;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .weather-slot[data-weather="ranged"] .weather-dot {',
+      ),
+    ).toContain("background: #8fb8b0;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .weather-slot[data-weather="siege"] .weather-dot {',
+      ),
+    ).toContain("background: #4b93ff;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .weather-slot[data-weather="clear"] .weather-dot {',
+      ),
+    ).toContain("background: #b08a3e;");
   });
 
   it("медиа-блоки: компактные плашки карт руки на средних столах и мобильная раскладка", () => {
@@ -1874,6 +2042,22 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(mobileUnit).toContain("width: calc(4.95rem * 5 / 7);");
     expect(mobileUnit).toContain("height: 4.95rem;");
     expect(mobileUnit).toContain("aspect-ratio: 5 / 7;");
+    const mobilePage = block(mobile, ".game-page.game-page--battle {");
+    expect(mobilePage).toContain(
+      "--hand-card-h: clamp(7.4rem, 32vw, 9.25rem);",
+    );
+    expect(mobilePage).toContain(
+      "padding-bottom: calc(var(--hand-card-h) + 4.65rem);",
+    );
+    const mobileHand = block(mobile, ".game-page--battle .hand-area {");
+    expect(mobileHand).toContain("position: fixed;");
+    expect(mobileHand).toContain("left: 0;");
+    expect(mobileHand).toContain("right: 0;");
+    expect(mobileHand).toContain("bottom: 0;");
+    expect(mobileHand).toContain("z-index: 35;");
+    expect(mobileHand).toContain("width: 100%;");
+    expect(mobileHand).toContain("pointer-events: none;");
+    expect(mobileHand).not.toContain("position: relative;");
     expect(mobileUnit).toContain("animation: unit-in 0.22s ease-out both;");
     expect(block(mobile, ".game-page--battle .board-row {")).toContain(
       "min-height: 5.4rem;",
@@ -1979,9 +2163,10 @@ describe("Деревянный стол в духе Gwent", () => {
     ).toContain("z-index: 2;");
   });
 
-  it("кнопка осмотра «Крупно · Q» — бронзовая плашка 12 px с рамкой и градиентом", () => {
+  it("кнопка осмотра «🔍 Осмотр (Q)» — бронзовая плашка покрупнее, 12 px с рамкой и градиентом", () => {
     const zoom = block(css, ".btn-zoom {");
-    expect(zoom).toContain("padding: 6px 12px;");
+    expect(zoom).toContain("min-height: 2rem;");
+    expect(zoom).toContain("padding: 8px 14px;");
     expect(zoom).toContain("border-radius: 6px;");
     expect(zoom).toContain("border: 1px solid #7a5e34;");
     expect(zoom).toContain(
@@ -1989,25 +2174,157 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(zoom).toContain("font-size: 12px;");
     expect(zoom).toContain("letter-spacing: 0.6px;");
+    expect(zoom).toContain("text-transform: none;");
     expect(zoom).toContain("color: #d8c294;");
     const centerZoom = block(css, ".center-strip .btn-zoom {");
-    expect(centerZoom).toContain("padding: 6px 12px;");
+    expect(centerZoom).toContain("min-height: 2rem;");
+    expect(centerZoom).toContain("padding: 8px 14px;");
     expect(centerZoom).toContain("font-size: 12px;");
+    expect(centerZoom).toContain("text-transform: none;");
     const desktopZoom = block(
       desktop,
       ".game-page--battle .center-strip .btn-zoom {",
     );
-    expect(desktopZoom).toContain("padding: 6px 12px;");
+    expect(desktopZoom).toContain("min-height: 2rem;");
+    expect(desktopZoom).toContain("padding: 8px 14px;");
     expect(desktopZoom).toContain("font-size: 12px;");
     expect(desktopZoom).toContain("letter-spacing: 0.6px;");
     expect(desktopZoom).toContain("line-height: 1.2;");
+    expect(desktopZoom).toContain("text-transform: none;");
     expect(desktopZoom).toContain("color: #d8c294;");
     expect(desktopZoom).toContain(
       "background: linear-gradient(180deg, #221d16, #121418);",
     );
     expect(desktopZoom).toContain("border: 1px solid #7a5e34;");
     expect(desktopZoom).toContain("border-radius: 6px;");
-    expect(board).toContain("Крупно · Q");
+    expect(board).toContain("🔍 Осмотр (Q)");
+    expect(board).not.toContain("Крупно · Q");
+  });
+
+  it("пустое поле под погодой ярче, а эмблема ряда без шва на льду, в тумане и под ливнем", () => {
+    const empty = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-weather) .row-empty {",
+    );
+    expect(empty).toContain("color: rgba(235, 248, 255, 0.78);");
+    expect(empty).toContain("font-weight: 600;");
+    expect(empty).toContain("text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);");
+    const baseEmpty = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-empty {",
+    );
+    expect(baseEmpty).toContain("color: rgba(235, 215, 180, 0.55);");
+    const emblemReset = block(
+      section,
+      ".game-page--battle .table-half .board-row:has(.row-frost-layer) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--ranged) .row-emblem,\n.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-emblem {",
+    );
+    expect(emblemReset).toContain("border-right: 0;");
+    expect(emblemReset).toContain("background: none;");
+    expect(emblemReset).toContain("box-shadow: none;");
+  });
+
+  it("боевая музыка: компактная иконка-нота в шапке, возврат в партию и приглушение под реплики", () => {
+    const music = read("src/game/battle-music.ts");
+    const toggle = read("src/components/game/music-toggle.tsx");
+    const voice = read("src/game/voice.ts");
+    const menu = read("src/components/game/game-menu.tsx");
+
+    expect(music).toContain("export const MUSIC_DUCK_LEVEL = 0.35;");
+    expect(music).toContain("export function musicToggleText");
+    expect(music).toContain('return "♪";');
+    expect(music).not.toContain("Музыка: вкл");
+    expect(music).toContain("export function duckBattleMusic(active: boolean)");
+    const duck = music.slice(
+      music.indexOf("export function duckBattleMusic"),
+      music.indexOf("export function isBattleMusicActive"),
+    );
+    expect(duck).toContain("ducked = active;");
+    expect(duck).toContain("const target = active ? MUSIC_DUCK_LEVEL : 1;");
+
+    expect(toggle).toContain('className="btn-ghost btn-music"');
+    expect(toggle).toContain("aria-pressed={enabled}");
+    expect(toggle).toContain("aria-label={");
+    expect(toggle).toContain("title={");
+    expect(toggle).toContain('className="music-note"');
+    expect(toggle).toContain('aria-hidden="true"');
+    expect(toggle).toContain("musicToggleText(enabled)");
+
+    // Голос героя запускает и снимает приглушение музыки.
+    expect(voice).toContain(
+      'import { duckBattleMusic } from "./battle-music";',
+    );
+    const voicePlay = voice.slice(
+      voice.indexOf("export function playHeroVoice"),
+    );
+    expect(voicePlay).toContain("duckBattleMusic(true)");
+    expect(voicePlay.indexOf("audio.play()")).toBeLessThan(
+      voicePlay.indexOf("duckBattleMusic(true)"),
+    );
+    expect(voicePlay).toContain("duckBattleMusic(false)");
+    const voiceStop = voice.slice(
+      voice.indexOf("export function stopHeroVoice"),
+      voice.indexOf("export function playHeroVoice"),
+    );
+    expect(voiceStop).toContain("duckBattleMusic(false)");
+
+    // Партия и меню держат один переключатель в шапке перед «Правилами».
+    expect(board).toContain(
+      'import { startBattleMusic, stopBattleMusic } from "../../game/battle-music";',
+    );
+    expect(board).toContain(
+      "<MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />",
+    );
+    const boardHeader = board.slice(
+      board.indexOf("<header"),
+      board.indexOf("</header>"),
+    );
+    expect(boardHeader).toContain("Правила");
+    expect(boardHeader).toContain(
+      "<MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />",
+    );
+    expect(boardHeader.indexOf("<MusicToggle")).toBeLessThan(
+      boardHeader.indexOf("Правила"),
+    );
+    expect(board).toContain("if (musicEnabled) startBattleMusic();");
+    expect(board).toContain("else stopBattleMusic();");
+    const boardCleanup = board.slice(
+      board.indexOf("// Ушли со страницы"),
+      board.indexOf("useEffect(() => {", board.indexOf("// Ушли со страницы")),
+    );
+    expect(boardCleanup).toContain("stopBattleMusic();");
+    expect(board).toContain("if (setup && game) startBattleMusic();");
+
+    expect(menu).toContain(
+      'import { MusicToggle, useMusicPreference } from "./music-toggle";',
+    );
+    expect(menu).toContain(
+      "const [musicEnabled, setMusicEnabled] = useMusicPreference();",
+    );
+    expect(menu).toContain("<MusicToggle");
+    expect(menu.indexOf("<MusicToggle")).toBeLessThan(
+      menu.indexOf("onClick={onOpenRules}", menu.indexOf("<MusicToggle")),
+    );
+
+    // Бронзовая палитра, компактные размеры и диагональная черта выключенной ноты.
+    const musicBtn = block(css, ".btn-music {");
+    expect(musicBtn).toContain("min-width: 2rem;");
+    expect(musicBtn).toContain("min-height: 1.9rem;");
+    const on = block(css, '.btn-music[aria-pressed="true"] {');
+    expect(on).toContain("border-color: #c9a45f;");
+    expect(on).toContain("color: #ffe6a8;");
+    expect(on).toContain("rgba(201, 164, 95, 0.18)");
+    const off = block(css, '.btn-music[aria-pressed="false"] {');
+    expect(off).toContain("border-color: rgba(196, 160, 96, 0.3);");
+    expect(off).toContain(
+      "background: linear-gradient(180deg, #232019, #12100c);",
+    );
+    expect(off).toContain("color: #9a8f7c;");
+    const strike = block(
+      css,
+      '.btn-music[aria-pressed="false"] .music-note::after {',
+    );
+    expect(strike).toContain("background: currentColor;");
+    expect(strike).toContain("rotate(-32deg)");
   });
 
   it("низкие окна стола: компактная рука отдаёт высоту рядам, лидеру и картам поля", () => {
