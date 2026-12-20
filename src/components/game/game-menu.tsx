@@ -3,12 +3,14 @@
 /* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { musicToggleText } from "../../game/battle-music";
 import {
   ABILITY_INFO,
   CARDS,
   DECK_HERO_COUNT,
   DECK_SPECIAL_COUNT,
+  ROWS,
   ROW_INFO,
   SIDE_BUFF_INFO,
   SIDE_INFO,
@@ -21,13 +23,14 @@ import {
   deckProblem,
   defaultDeckIds,
 } from "../../game/cards";
-import type { CardDef, Side } from "../../game/cards";
+import type { CardDef, Row, Side } from "../../game/cards";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
+import { RulesList } from "./rules-list";
 
 type GameMenuProps = {
   side: Side;
@@ -38,11 +41,50 @@ type GameMenuProps = {
   onOpenRules: () => void;
 };
 
+type MenuTab = "deck" | "bestiary" | "rules" | "settings";
+type PowerBand = "all" | "1-3" | "4-6" | "7+";
+type RowFilter = "all" | Row;
+type CatalogSide = "all" | Side;
+
+const MENU_TABS: readonly { id: MenuTab; label: string }[] = [
+  { id: "deck", label: "Колода" },
+  { id: "bestiary", label: "Бестиарий" },
+  { id: "rules", label: "Правила" },
+  { id: "settings", label: "Настройки" },
+];
+
+const POWER_BANDS: readonly {
+  id: PowerBand;
+  label: string;
+  test: (power: number) => boolean;
+}[] = [
+  { id: "all", label: "Все", test: () => true },
+  { id: "1-3", label: "1–3", test: (power) => power >= 1 && power <= 3 },
+  { id: "4-6", label: "4–6", test: (power) => power >= 4 && power <= 6 },
+  { id: "7+", label: "7+", test: (power) => power >= 7 },
+];
+
 function startingDeck(side: Side, initialDeck?: string[]): string[] {
   if (initialDeck && deckProblem(side, initialDeck) === null) {
     return [...initialDeck];
   }
   return defaultDeckIds(side);
+}
+
+function menuZoomCard(card: CardDef): ZoomCard {
+  return {
+    defId: card.id,
+    power: card.kind === "hero" ? card.power : undefined,
+    origin: "collection",
+  };
+}
+
+function menuSearchText(card: CardDef): string {
+  const kind =
+    card.kind === "hero"
+      ? ABILITY_INFO[card.ability].name
+      : `${SPECIAL_INFO[card.kind].name} ${card.row ? ROW_INFO[card.row].name : ""}`;
+  return `${card.name} ${card.latin} ${kind} ${SIDE_INFO[card.side].name}`.toLowerCase();
 }
 
 export function GameMenu({
@@ -56,10 +98,55 @@ export function GameMenu({
   const [deck, setDeck] = useState<string[]>(() =>
     startingDeck(side, initialDeck),
   );
+  const [tab, setTab] = useState<MenuTab>("deck");
+  const [search, setSearch] = useState("");
+  const [powerFilter, setPowerFilter] = useState<PowerBand>("all");
+  const [rowFilter, setRowFilter] = useState<RowFilter>("all");
+  const [catalogSide, setCatalogSide] = useState<CatalogSide>("all");
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
   const [musicEnabled, setMusicEnabled] = useMusicPreference();
+  const spreadRef = useRef<HTMLDivElement>(null);
+
+  // Лёгкий 3D-наклон книги за курсором: ±4° по горизонтали, ±3° по вертикали.
+  useEffect(() => {
+    const spread = spreadRef.current;
+    if (!spread) return;
+    const reduced =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+
+    const setTilt = (rx: number, ry: number) => {
+      spread.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+      spread.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (reduced?.matches || event.pointerType === "touch") return;
+      const rect = spread.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx =
+        (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const ny =
+        (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      const cx = Math.max(-1, Math.min(1, nx));
+      const cy = Math.max(-1, Math.min(1, ny));
+      setTilt(-cy * 3, cx * 4);
+    };
+
+    const onLeave = () => setTilt(0, 0);
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+    };
+  }, []);
 
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
@@ -121,6 +208,25 @@ export function GameMenu({
   const specialsFull = selectedSpecials >= DECK_SPECIAL_COUNT;
   const problem = deckProblem(side, deck);
 
+  const query = search.trim().toLowerCase();
+  const band =
+    POWER_BANDS.find((item) => item.id === powerFilter) ?? POWER_BANDS[0];
+  const matchesFilters = (card: CardDef) => {
+    if (query && !menuSearchText(card).includes(query)) return false;
+    if (band.id !== "all" && (card.kind !== "hero" || !band.test(card.power))) {
+      return false;
+    }
+    if (rowFilter !== "all" && card.row !== rowFilter) return false;
+    return true;
+  };
+
+  const visibleHeroes = heroes.filter(matchesFilters);
+  const bestiaryCards = CARDS.filter(
+    (card) =>
+      (catalogSide === "all" || card.side === catalogSide) &&
+      matchesFilters(card),
+  );
+
   const chooseSide = (next: Side) => {
     if (next === side) return;
     stopHeroVoice();
@@ -129,6 +235,13 @@ export function GameMenu({
     setZoom(null);
     onSideChange(next);
     setDeck(defaultDeckIds(next));
+  };
+
+  const selectTab = (next: MenuTab) => {
+    if (next === tab) return;
+    setTab(next);
+    setHoverCard(null);
+    setFocusCard(null);
   };
 
   const toggleCard = (card: CardDef) => {
@@ -149,11 +262,7 @@ export function GameMenu({
   };
 
   const cardHover = (card: CardDef) => {
-    const cardZoom: ZoomCard = {
-      defId: card.id,
-      power: card.power,
-      origin: "collection",
-    };
+    const cardZoom = menuZoomCard(card);
     return {
       onMouseEnter: () => setHoverCard(cardZoom),
       onMouseLeave: () => setHoverCard(null),
@@ -162,7 +271,13 @@ export function GameMenu({
     };
   };
 
+  const openZoom = (card: CardDef) => setZoom(menuZoomCard(card));
+
   const buff = SIDE_BUFF_INFO[side];
+  const heroCountLabel = `${selectedHeroes}/${DECK_HERO_COUNT}`;
+  const specialCountLabel = `${selectedSpecials}/${DECK_SPECIAL_COUNT}`;
+  const searchPlaceholder =
+    tab === "bestiary" ? "Поиск по бестиарию..." : "Поиск героя...";
 
   return (
     <main className="game-page menu-page relative flex min-h-screen flex-col text-zinc-100">
@@ -181,212 +296,555 @@ export function GameMenu({
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 pb-3 md:px-6">
-        <section className="menu-panel" aria-label="Меню партии">
-          <div className="menu-heading">
-            <p className="menu-kicker">Свет против Тьмы</p>
-            <h1 className="menu-title">Меню партии</h1>
-            <p className="menu-sub">
-              Выберите сторону со своим баффом и соберите колоду из предложенных
-              карт.
-            </p>
-          </div>
+      <div className="book-stage">
+        <div className="book-scene">
+          <div className="book-props" aria-hidden="true" />
 
-          <div className="menu-grid">
-            <div className="menu-sides" role="radiogroup" aria-label="Сторона">
-              {SIDES.map((id) => {
-                const info = SIDE_INFO[id];
-                const sideBuff = SIDE_BUFF_INFO[id];
-                const active = id === side;
+          <div className="book-spread" id="bookSpread" ref={spreadRef}>
+            <nav
+              className="book-tabs"
+              role="tablist"
+              aria-label="Разделы книги"
+            >
+              {MENU_TABS.map((item) => {
+                const active = tab === item.id;
                 return (
                   <button
-                    key={id}
+                    key={item.id}
                     type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`side-card side-card--${id} ${active ? "side-card--active" : ""}`}
-                    data-side={id}
-                    onClick={() => chooseSide(id)}
+                    role="tab"
+                    id={`book-tab-${item.id}`}
+                    aria-selected={active}
+                    aria-controls="bookPage"
+                    className={`book-tab ${active ? "is-active" : ""}`}
+                    data-tab={item.id}
+                    onClick={() => selectTab(item.id)}
                   >
-                    <span className="side-medallion" aria-hidden="true">
-                      {sideBuff.icon}
-                    </span>
-                    <span className="side-card-body">
-                      <span className="side-card-head">
-                        <span className="side-card-name">{info.name}</span>
-                        <span className="side-latin">{info.latin}</span>
-                        {active ? (
-                          <span className="side-card-picked">выбрано</span>
-                        ) : null}
-                      </span>
-                      <span className="side-card-buff">
-                        <span aria-hidden="true">{sideBuff.icon}</span>{" "}
-                        {sideBuff.name}
-                      </span>
-                      <span className="side-card-text">{sideBuff.text}</span>
-                    </span>
+                    {item.label}
                   </button>
                 );
               })}
-              <p className="menu-note">
-                Бот играет за другую сторону её набором по умолчанию. Первым в
-                первом раунде ходит Свет.
-              </p>
-            </div>
+            </nav>
 
-            <div className="deck-panel">
-              <div className="deck-head">
-                <div className="deck-head-text">
-                  <h2 className="deck-title">Колода: {SIDE_INFO[side].name}</h2>
-                  <p className="deck-note">
-                    21 карта: 16 героев и 5 особых. Отметьте нужные — лишние не
-                    добавятся, пока не снимете выбранную. Наведите карту и
-                    нажмите Q — откроется лор и правило.
-                  </p>
-                </div>
-                <div className="deck-counters">
-                  <span
-                    className={`deck-counter ${selectedHeroes === DECK_HERO_COUNT ? "deck-counter--done" : ""}`}
-                    data-counter="heroes"
-                  >
-                    Герои {selectedHeroes}/{DECK_HERO_COUNT}
-                  </span>
-                  <span
-                    className={`deck-counter ${selectedSpecials === DECK_SPECIAL_COUNT ? "deck-counter--done" : ""}`}
-                    data-counter="specials"
-                  >
-                    Особые {selectedSpecials}/{DECK_SPECIAL_COUNT}
-                  </span>
-                </div>
-              </div>
+            <div className="book-spine" aria-hidden="true" />
 
-              <div className="deck-scroll">
-                <h3 className="deck-group-title">
-                  Герои <span>{heroes.length} в коллекции</span>
-                </h3>
-                <div className="pick-grid pick-grid--heroes">
-                  {heroes.map((card) => {
-                    const selected = deck.includes(card.id);
-                    const locked = !selected && heroesFull;
-                    const ability = ABILITY_INFO[card.ability];
-                    const rowName = card.row ? ROW_INFO[card.row].name : "";
-                    const label = `${card.name}, сила ${card.power}, ${rowName}${ability.name ? `, ${ability.name}: ${cardRule(card)}` : ""}`;
+            <aside className="book-page page-left">
+              <div className="page-inner">
+                <p className="menu-kicker">Свет против Тьмы</p>
+                <h1 className="page-title">Меню партии</h1>
+
+                <div
+                  className="faction-list"
+                  role="radiogroup"
+                  aria-label="Сторона"
+                >
+                  {SIDES.map((id) => {
+                    const info = SIDE_INFO[id];
+                    const sideBuff = SIDE_BUFF_INFO[id];
+                    const active = id === side;
                     return (
                       <button
-                        key={card.id}
+                        key={id}
                         type="button"
-                        className="pick-card pick-card--hero"
-                        data-kind="hero"
-                        data-row={card.row ?? undefined}
-                        data-selected={selected ? "true" : "false"}
-                        data-locked={locked ? "true" : "false"}
-                        aria-pressed={selected}
-                        aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""} · Q — крупно: лор и правило`}
-                        disabled={locked}
-                        onClick={() => toggleCard(card)}
-                        {...cardHover(card)}
+                        role="radio"
+                        aria-checked={active}
+                        className={`faction-card faction-card--${id} ${active ? "is-selected" : ""}`}
+                        data-faction={id}
+                        data-side={id}
+                        onClick={() => chooseSide(id)}
                       >
-                        <img
-                          className="pick-face"
-                          src={cardArt(card.id)}
-                          alt=""
-                          draggable={false}
-                        />
-                        <span className="pick-shade" aria-hidden="true" />
-                        <span className="pick-power">{card.power}</span>
-                        <span className="pick-name">
-                          {ability.icon ? (
-                            <span className="pick-ability" aria-hidden="true">
-                              {ability.icon}
-                            </span>
-                          ) : null}
-                          {card.name}
-                        </span>
-                        <span className="pick-check" aria-hidden="true">
-                          ✓
-                        </span>
-                        <CardFrame />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <h3 className="deck-group-title">
-                  Особые карты <span>{specials.length} в коллекции</span>
-                </h3>
-                <div className="pick-grid pick-grid--specials">
-                  {specials.map((card) => {
-                    const selected = deck.includes(card.id);
-                    const locked = !selected && specialsFull;
-                    const specialKind = card.kind === "hero" ? null : card.kind;
-                    const kindInfo = specialKind
-                      ? SPECIAL_INFO[specialKind]
-                      : null;
-                    const label = `${card.name}, ${kindInfo?.name ?? ""}: ${cardRule(card)}`;
-                    return (
-                      <button
-                        key={card.id}
-                        type="button"
-                        className={`pick-card pick-card--special pick-card--${card.kind}`}
-                        data-kind={card.kind}
-                        data-row={card.row ?? undefined}
-                        data-selected={selected ? "true" : "false"}
-                        data-locked={locked ? "true" : "false"}
-                        aria-pressed={selected}
-                        aria-label={label}
-                        title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""} · Q — крупно: лор и правило`}
-                        disabled={locked}
-                        onClick={() => toggleCard(card)}
-                        {...cardHover(card)}
-                      >
-                        <span className="pick-sigil" aria-hidden="true">
-                          {cardIcon(card)}
-                        </span>
-                        <span className="pick-special-body">
-                          <span className="pick-special-name">{card.name}</span>
-                          <span className="pick-special-meta">
-                            {cardRule(card)}
+                        <span className="faction-head">
+                          <span className="faction-icon" aria-hidden="true">
+                            {sideBuff.icon}
                           </span>
+                          <span className="faction-name">{info.name}</span>
+                          <span className="faction-latin">{info.latin}</span>
+                          {active ? (
+                            <span className="faction-tag">Выбрано</span>
+                          ) : null}
                         </span>
-                        <span className="pick-check" aria-hidden="true">
-                          ✓
-                        </span>
-                        <CardFrame />
+                        <span className="leader-name">{sideBuff.name}</span>
+                        <span className="leader-desc">{sideBuff.text}</span>
                       </button>
                     );
                   })}
                 </div>
-              </div>
 
-              <div className="deck-foot">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setDeck(defaultDeckIds(side))}
-                >
-                  Сбросить
-                </button>
-                <span
-                  className={`deck-problem ${problem ? "deck-problem--wait" : ""}`}
-                  role="status"
-                >
-                  {problem ?? `Колода готова · ${buff.name}`}
-                </span>
-                <button
-                  type="button"
-                  className="btn-primary menu-start"
-                  disabled={problem !== null}
-                  onClick={() => {
-                    if (problem === null) onStart(side, deck);
-                  }}
-                >
-                  В бой!
-                </button>
+                <p className="page-note">
+                  Бот играет за другую сторону её набором по умолчанию. Первым в
+                  первом раунде ходит Свет.
+                </p>
+
+                <div className="left-footer">
+                  <button
+                    type="button"
+                    className="btn-reset"
+                    onClick={() => setDeck(defaultDeckIds(side))}
+                  >
+                    Сбросить
+                  </button>
+                  <span className="left-deck-note">
+                    Колода {selectedHeroes + selectedSpecials}/21
+                  </span>
+                </div>
               </div>
-            </div>
+            </aside>
+
+            <main
+              className="book-page page-right"
+              id="bookPage"
+              role="tabpanel"
+              aria-labelledby={`book-tab-${tab}`}
+            >
+              {tab === "deck" || tab === "bestiary" ? (
+                <div className="page-inner">
+                  <header className="deck-toolbar">
+                    <div className="toolbar-top">
+                      <div className="search-wrap">
+                        <span className="search-icon" aria-hidden="true">
+                          🔍
+                        </span>
+                        <input
+                          className="search-input"
+                          type="search"
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                          placeholder={searchPlaceholder}
+                          aria-label="Поиск карт"
+                        />
+                      </div>
+
+                      <div className="deck-counters">
+                        {tab === "deck" ? (
+                          <>
+                            <span
+                              className={`deck-counter ${selectedHeroes === DECK_HERO_COUNT ? "deck-counter--done" : ""}`}
+                              data-counter="heroes"
+                            >
+                              Герои <strong>{heroCountLabel}</strong>
+                            </span>
+                            <span className="counter-sep" aria-hidden="true">
+                              ·
+                            </span>
+                            <span
+                              className={`deck-counter ${selectedSpecials === DECK_SPECIAL_COUNT ? "deck-counter--done" : ""}`}
+                              data-counter="specials"
+                            >
+                              Особые <strong>{specialCountLabel}</strong>
+                            </span>
+                          </>
+                        ) : (
+                          <span
+                            className="deck-counter deck-counter--done"
+                            data-counter="bestiary"
+                          >
+                            Карт{" "}
+                            <strong>
+                              {bestiaryCards.length}/{CARDS.length}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="filter-row">
+                      <div
+                        className="filter-group"
+                        role="group"
+                        aria-label="Сила"
+                      >
+                        <span className="filter-label">Сила</span>
+                        {POWER_BANDS.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`chip ${powerFilter === item.id ? "is-active" : ""}`}
+                            data-filter="power"
+                            data-value={item.id}
+                            aria-pressed={powerFilter === item.id}
+                            onClick={() => setPowerFilter(item.id)}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div
+                        className="filter-group"
+                        role="group"
+                        aria-label="Ряд"
+                      >
+                        <span className="filter-label">Ряд</span>
+                        <button
+                          type="button"
+                          className={`chip ${rowFilter === "all" ? "is-active" : ""}`}
+                          data-filter="row"
+                          data-value="all"
+                          aria-pressed={rowFilter === "all"}
+                          onClick={() => setRowFilter("all")}
+                        >
+                          Все
+                        </button>
+                        {ROWS.map((row) => (
+                          <button
+                            key={row}
+                            type="button"
+                            className={`chip chip--row ${rowFilter === row ? "is-active" : ""}`}
+                            data-filter="row"
+                            data-value={row}
+                            aria-pressed={rowFilter === row}
+                            aria-label={ROW_INFO[row].name}
+                            title={ROW_INFO[row].name}
+                            onClick={() => setRowFilter(row)}
+                          >
+                            <span aria-hidden="true">{ROW_INFO[row].icon}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div
+                        className="filter-group"
+                        role="group"
+                        aria-label="Сторона"
+                      >
+                        <span className="filter-label">Сторона</span>
+                        {tab === "bestiary" ? (
+                          <button
+                            type="button"
+                            className={`chip ${catalogSide === "all" ? "is-active" : ""}`}
+                            data-filter="side"
+                            data-value="all"
+                            aria-pressed={catalogSide === "all"}
+                            onClick={() => setCatalogSide("all")}
+                          >
+                            Все
+                          </button>
+                        ) : null}
+                        {SIDES.map((id) => {
+                          const active =
+                            tab === "bestiary"
+                              ? catalogSide === id
+                              : side === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              className={`chip chip--side chip--${id} ${active ? "is-active" : ""}`}
+                              data-filter="side"
+                              data-value={id}
+                              aria-pressed={active}
+                              onClick={() => {
+                                if (tab === "bestiary") setCatalogSide(id);
+                                else chooseSide(id);
+                              }}
+                            >
+                              {SIDE_INFO[id].name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </header>
+
+                  {tab === "deck" ? (
+                    <>
+                      <div
+                        className="card-grid card-grid--heroes"
+                        id="heroGrid"
+                        aria-label="Герои выбранной стороны"
+                      >
+                        {visibleHeroes.length === 0 ? (
+                          <div className="deck-empty">
+                            <strong>Ничего не найдено</strong>
+                            <span>
+                              Снимите фильтры силы или ряда — в коллекции есть
+                              другие герои.
+                            </span>
+                          </div>
+                        ) : null}
+                        {visibleHeroes.map((card) => {
+                          const selected = deck.includes(card.id);
+                          const locked = !selected && heroesFull;
+                          const ability = ABILITY_INFO[card.ability];
+                          const rowInfo = card.row ? ROW_INFO[card.row] : null;
+                          const rowName = rowInfo?.name ?? "";
+                          const label = `${card.name}, сила ${card.power}, ${rowName}${ability.name ? `, ${ability.name}: ${cardRule(card)}` : ""}`;
+                          return (
+                            <button
+                              key={card.id}
+                              type="button"
+                              className="pick-card pick-card--hero"
+                              data-kind="hero"
+                              data-row={card.row ?? undefined}
+                              data-side={card.side}
+                              data-selected={selected ? "true" : "false"}
+                              data-locked={locked ? "true" : "false"}
+                              aria-pressed={selected}
+                              aria-label={label}
+                              title={`${label}${selected ? " · в колоде" : locked ? " · лимит героев заполнен" : ""} · Q — крупно: лор и правило`}
+                              disabled={locked}
+                              onClick={() => toggleCard(card)}
+                              onContextMenu={(event) => {
+                                event.preventDefault();
+                                openZoom(card);
+                              }}
+                              {...cardHover(card)}
+                            >
+                              <img
+                                className="pick-face"
+                                src={cardArt(card.id)}
+                                alt=""
+                                draggable={false}
+                              />
+                              <span className="pick-shade" aria-hidden="true" />
+                              <span className="pick-power">{card.power}</span>
+                              {rowInfo ? (
+                                <span
+                                  className="pick-row-badge"
+                                  aria-hidden="true"
+                                  title={rowName}
+                                >
+                                  {rowInfo.icon}
+                                </span>
+                              ) : null}
+                              <span className="pick-name">{card.name}</span>
+                              <span className="pick-check" aria-hidden="true">
+                                ✓
+                              </span>
+                              <CardFrame />
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <section
+                        className="special-strip"
+                        aria-label="Особые карты"
+                      >
+                        <div className="strip-label">
+                          Особые карты{" "}
+                          <span>
+                            {selectedSpecials}/{DECK_SPECIAL_COUNT}
+                          </span>
+                        </div>
+                        <div className="special-row">
+                          {specials.map((card) => {
+                            const selected = deck.includes(card.id);
+                            const locked = !selected && specialsFull;
+                            const specialKind =
+                              card.kind === "hero" ? null : card.kind;
+                            const kindInfo = specialKind
+                              ? SPECIAL_INFO[specialKind]
+                              : null;
+                            const label = `${card.name}, ${kindInfo?.name ?? ""}: ${cardRule(card)}`;
+                            return (
+                              <button
+                                key={card.id}
+                                type="button"
+                                className={`pick-card pick-card--special pick-card--${card.kind}`}
+                                data-kind={card.kind}
+                                data-row={card.row ?? undefined}
+                                data-side={card.side}
+                                data-selected={selected ? "true" : "false"}
+                                data-locked={locked ? "true" : "false"}
+                                aria-pressed={selected}
+                                aria-label={label}
+                                title={`${label}${selected ? " · в колоде" : locked ? " · лимит особых карт заполнен" : ""} · Q — крупно: лор и правило`}
+                                disabled={locked}
+                                onClick={() => toggleCard(card)}
+                                onContextMenu={(event) => {
+                                  event.preventDefault();
+                                  openZoom(card);
+                                }}
+                                {...cardHover(card)}
+                              >
+                                <span className="pick-sigil" aria-hidden="true">
+                                  {cardIcon(card)}
+                                </span>
+                                <span className="pick-special-body">
+                                  <span className="pick-special-name">
+                                    {card.name}
+                                  </span>
+                                </span>
+                                <span className="pick-check" aria-hidden="true">
+                                  ✓
+                                </span>
+                                <CardFrame />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    </>
+                  ) : (
+                    <div
+                      className="card-grid card-grid--bestiary"
+                      id="heroGrid"
+                      aria-label="Бестиарий всех карт"
+                    >
+                      {bestiaryCards.length === 0 ? (
+                        <div className="deck-empty">
+                          <strong>Ничего не найдено</strong>
+                          <span>
+                            Попробуйте другое имя, силу, ряд или сторону.
+                          </span>
+                        </div>
+                      ) : null}
+                      {bestiaryCards.map((card) => {
+                        const hero = card.kind === "hero";
+                        const ability = ABILITY_INFO[card.ability];
+                        const rowInfo = card.row ? ROW_INFO[card.row] : null;
+                        const kindInfo =
+                          card.kind === "hero" ? null : SPECIAL_INFO[card.kind];
+                        const label = hero
+                          ? `${card.name}, ${SIDE_INFO[card.side].name}, сила ${card.power}, ${rowInfo?.name ?? ""}${ability.name ? `, ${ability.name}: ${cardRule(card)}` : ""}`
+                          : `${card.name}, ${SIDE_INFO[card.side].name}, ${kindInfo?.name ?? ""}: ${cardRule(card)}`;
+                        return (
+                          <button
+                            key={card.id}
+                            type="button"
+                            className={`beast-card ${hero ? "beast-card--hero" : "beast-card--special"}`}
+                            data-kind={card.kind}
+                            data-row={card.row ?? undefined}
+                            data-side={card.side}
+                            aria-label={label}
+                            title={`${label} · нажмите, ПКМ или Q — лор и правило`}
+                            onClick={() => openZoom(card)}
+                            onContextMenu={(event) => {
+                              event.preventDefault();
+                              openZoom(card);
+                            }}
+                            {...cardHover(card)}
+                          >
+                            {hero ? (
+                              <img
+                                className="beast-art"
+                                src={cardArt(card.id)}
+                                alt=""
+                                draggable={false}
+                              />
+                            ) : (
+                              <span
+                                className={`beast-art beast-art--${card.kind}`}
+                                aria-hidden="true"
+                              >
+                                <span className="beast-sigil">
+                                  {cardIcon(card)}
+                                </span>
+                              </span>
+                            )}
+                            <span className="beast-shade" aria-hidden="true" />
+                            {hero ? (
+                              <span className="beast-power">{card.power}</span>
+                            ) : (
+                              <span className="beast-kind">
+                                {kindInfo?.name}
+                              </span>
+                            )}
+                            <span className="beast-row" aria-hidden="true">
+                              {rowInfo ? rowInfo.icon : cardIcon(card)}
+                            </span>
+                            <span className="beast-meta">
+                              <span className="beast-side">
+                                {SIDE_INFO[card.side].name}
+                              </span>
+                              <span className="beast-name">{card.name}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              {tab === "rules" ? (
+                <div className="page-inner page-inner--scroll">
+                  <div className="page-panel rules-panel">
+                    <div className="panel-head">
+                      <p className="panel-kicker">Памятка</p>
+                      <h2 className="panel-title">Правила партии</h2>
+                    </div>
+                    <RulesList />
+                  </div>
+                </div>
+              ) : null}
+
+              {tab === "settings" ? (
+                <div className="page-inner page-inner--scroll">
+                  <div className="page-panel settings-panel">
+                    <div className="panel-head">
+                      <p className="panel-kicker">Настройки</p>
+                      <h2 className="panel-title">Звук и управление</h2>
+                    </div>
+
+                    <div className="settings-row">
+                      <div>
+                        <h3>Боевая музыка</h3>
+                        <p>
+                          Процедурная тема звучит только в партии и приглушается
+                          под реплики героев. Выбор запоминается в браузере.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className={`settings-toggle ${musicEnabled ? "is-on" : ""}`}
+                        aria-pressed={musicEnabled}
+                        onClick={() => setMusicEnabled(!musicEnabled)}
+                      >
+                        <span className="settings-note-icon" aria-hidden="true">
+                          {musicToggleText(musicEnabled)}
+                        </span>
+                        {musicEnabled ? "Включена" : "Выключена"}
+                      </button>
+                    </div>
+
+                    <div className="settings-block">
+                      <h3>Горячие клавиши</h3>
+                      <ul className="settings-keys">
+                        <li>
+                          <kbd>Q</kbd> — крупный просмотр карты под курсором или
+                          в фокусе: лор и правило; повторное нажатие закрывает.
+                        </li>
+                        <li>
+                          <kbd>Esc</kbd> — закрыть крупный просмотр.
+                        </li>
+                        <li>
+                          <span className="settings-mouse">ПКМ</span> — открыть
+                          карту в сетке колоды или бестиария.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <p className="settings-note">
+                      При включённом в браузере «уменьшении движения» наклон
+                      книги и анимации отключаются.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </main>
+
+            <footer className="book-footer">
+              <span
+                className={`deck-status ${problem ? "deck-status--wait" : ""}`}
+                role="status"
+              >
+                {problem ?? `Колода готова · ${buff.name}`}
+              </span>
+              <button
+                type="button"
+                className="btn-primary btn-fight"
+                disabled={problem !== null}
+                onClick={() => {
+                  if (problem === null) onStart(side, deck);
+                }}
+              >
+                В БОЙ!
+              </button>
+            </footer>
           </div>
-        </section>
+        </div>
       </div>
       {zoom ? <CardZoom card={zoom} onClose={() => setZoom(null)} /> : null}
     </main>

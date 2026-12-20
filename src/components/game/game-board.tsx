@@ -17,9 +17,7 @@ import {
   ROW_INFO,
   SIDE_BUFF_INFO,
   SIDE_INFO,
-  SIDES,
   SPECIAL_INFO,
-  SPECIAL_KINDS,
   WEATHER_INFO,
   cardArt,
   cardById,
@@ -51,6 +49,7 @@ import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
+import { RulesList } from "./rules-list";
 import { RowWeather, WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
@@ -1170,82 +1169,11 @@ function Overlay({
 }
 
 function RulesOverlay({ onClose }: { onClose: () => void }) {
-  const abilities = (
-    ["morale", "volley", "heal", "spy", "commander"] as const
-  ).map((key) => ({ key, ...ABILITY_INFO[key] }));
-  const specials = SPECIAL_KINDS.map((key) => ({
-    key,
-    ...SPECIAL_INFO[key],
-  }));
-  const weatherList = ROWS.map(
-    (row) =>
-      `${WEATHER_INFO[row].icon} «${WEATHER_INFO[row].name}» (${ROW_INFO[row].name.toLowerCase()})`,
-  ).join(", ");
   return (
     <Overlay wide>
       <p className="overlay-kicker">Памятка</p>
       <h2 className="overlay-title">Правила партии</h2>
-      <ul className="rules-list">
-        <li>
-          В меню вы выбираете сторону — <strong>Свет</strong> или{" "}
-          <strong>Тьму</strong> — и колоду из предложенных карт. Бот играет за
-          другую сторону её набором по умолчанию.
-        </li>
-        {SIDES.map((side) => {
-          const buff = SIDE_BUFF_INFO[side];
-          return (
-            <li key={side}>
-              <strong>
-                {buff.icon} {SIDE_INFO[side].name} — «{buff.name}»
-              </strong>{" "}
-              — {buff.text}
-            </li>
-          );
-        })}
-        <li>
-          Коллекция каждой стороны — 27 карт: 22 героя (8 ближнего боя, 8
-          дальнего, 6 осадных) и 5 особых карт — 3 погоды, «Ясная погода» и
-          знамя. В матч идёт выбранная в меню колода из 21 карты: ровно 16
-          героев и 5 особых.
-        </li>
-        <li>
-          Первым в первом раунде ходит <strong>Свет</strong>, даже если вы
-          выбрали Тьму. Дальше первым ходит победитель прошлого раунда, при
-          ничьей — другая сторона. Ходите по очереди: сыграйте карту или скажите
-          «Пас». Герой встаёт только в свой ряд. Спасовавший больше не играет в
-          этом раунде; когда спасовали оба, раунд выигрывает тот, у кого больше
-          сумма сил на поле с учётом погоды и знамён.
-        </li>
-        <li>
-          Матч идёт до двух побед. Победа в раунде даёт кристалл, при ничьей
-          кристалл не получает никто. Перед вторым раундом каждый берёт 2 карты,
-          перед третьим — 1. Поле, погода, знамёна и благословение зари
-          очищаются перед новым раундом.
-        </li>
-        {specials.map((item) => (
-          <li key={item.key}>
-            <strong>
-              {item.icon} {item.name}
-            </strong>{" "}
-            —{" "}
-            {item.key === "weather"
-              ? `${weatherList}. Сила всех карт этого ряда у обеих сторон становится 1, пока погоду не снимут или ряд не укроет знамя. Разыгрывается кликом по ряду этого типа на любом поле.`
-              : item.key === "clear"
-                ? "снимает всю погоду со всех рядов; разыгрывается сразу по клику на карту."
-                : item.text +
-                  ". Кладётся кликом в любой свой ряд; если погода уже бушевала, карты ряда сразу возвращают полную силу."}
-          </li>
-        ))}
-        <li>Особые карты уходят в сброс, Лекарь их не поднимает.</li>
-        {abilities.map((item) => (
-          <li key={item.key}>
-            <strong>
-              {item.icon} {item.name}
-            </strong>{" "}
-            — {item.text}.
-          </li>
-        ))}
-      </ul>
+      <RulesList />
       <button type="button" className="btn-primary mt-5" onClick={onClose}>
         Понятно
       </button>

@@ -16,6 +16,16 @@
 - [Gwent: The Witcher Card Game (Wikipedia)](https://en.wikipedia.org/wiki/Gwent:_The_Witcher_Card_Game) — колода собирается из выбранной фракции с уникальной способностью лидера; есть минимальный размер колоды и доля отрядов.
 - [Hearthstone (Wikipedia)](https://en.wikipedia.org/wiki/Hearthstone) — выбор героя-класса с уникальной силой героя, колода из 30 карт из коллекции и драфт колоды в «Арене» из предложенных на выбор карт.
 
+## Меню-книга и сетка коллекции
+
+- [Gwent: The Witcher Card Game](https://www.playgwent.com/) — конструктор колоды: крупные вертикальные карты в сетке, поиск и фильтры одной строкой сверху, счётчики и нижняя полоса действия; отсюда правая страница-сетка 4–5 колонок, карта `5 / 7`, минимум текста на карте и скролл только внутри сетки.
+- [Hearthstone: коллекция карт](https://hearthstone.blizzard.com/) — коллекция с поиском, фильтрами по силе/классу/типу и счётчиком собранной колоды; отсюда фильтры-чипы «Все / 1–3 / 4–6 / 7+» и счётчики «Герои 16/16 · Особые 5/5».
+- [Spread (typography)](<https://en.wikipedia.org/wiki/Spread_(typography)>) — второй прогон: разворот книги как физический предмет с левой и правой страницами, корешком посередине и закладками-вкладками по верхнему краю; отсюда `.book-spread`, `.book-spine`, `.book-tabs` и нижняя планка книги.
+- [WAI-ARIA APG: Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) — вкладки-закладки с `role="tablist"`, `role="tab"`, `aria-selected` и управлением с клавиатуры.
+- [MDN: Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) — `pointermove` на `window` и `pointerleave` для лёгкого наклона книги; касания и `prefers-reduced-motion` наклон не включают.
+- [MDN: rotateX()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateX) — `rotateX(var(--rx)) rotateY(var(--ry))` на развороте вокруг перспективы сцены: наклон до `±4deg` по горизонтали и `±3deg` по вертикали.
+- [MDN: getBoundingClientRect()](https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect) — нормировка курсора к центру книги для угла наклона.
+
 ## Фэнтезийное оформление
 
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — золочёные резные рамы карт, погодные эффекты поверх рядов, гербовые панели.
