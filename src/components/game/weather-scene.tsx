@@ -33,28 +33,35 @@ export function WeatherScene({ def }: { def: CardDef }) {
 /**
  * Поле погоды ряда: когда погода действует, поверх карт и дерева ряда
  * идут объёмные слои тумана или снега, а на ряду осады — canvas-ливень.
+ * Для «Трескучего мороза» (ближний бой) под карты дополнительно кладётся
+ * слой инея `.row-frost-layer` с кромкой и панорамой кристаллов.
  */
 export function RowWeather({ row }: { row: Row }) {
   return (
-    <span
-      className={`weather-scene weather-scene--${row} row-weather row-weather--${row}`}
-      data-weather={row}
-      aria-hidden="true"
-    >
-      <span className="row-weather-haze" />
-      <span className="row-weather-stage">
-        {row === "siege" ? (
-          <RainCanvas />
-        ) : (
-          <>
-            <span className="row-weather-far" />
-            <span className="row-weather-mid" />
-            <span className="row-weather-near" />
-            <span className="row-weather-glow" />
-            <span className="row-weather-flash" />
-          </>
-        )}
+    <>
+      {row === "melee" ? (
+        <span className="row-frost-layer" aria-hidden="true" />
+      ) : null}
+      <span
+        className={`weather-scene weather-scene--${row} row-weather row-weather--${row}`}
+        data-weather={row}
+        aria-hidden="true"
+      >
+        <span className="row-weather-haze" />
+        <span className="row-weather-stage">
+          {row === "siege" ? (
+            <RainCanvas />
+          ) : (
+            <>
+              <span className="row-weather-far" />
+              <span className="row-weather-mid" />
+              <span className="row-weather-near" />
+              <span className="row-weather-glow" />
+              <span className="row-weather-flash" />
+            </>
+          )}
+        </span>
       </span>
-    </span>
+    </>
   );
 }

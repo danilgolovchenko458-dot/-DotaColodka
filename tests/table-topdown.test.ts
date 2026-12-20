@@ -81,7 +81,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(shell).not.toMatch(/onClick|onKey|<button|<a\b|tabIndex|role=/);
   });
 
-  it("стол — тёмное дерево во весь экран без растровых текстур, перспективы и неона", () => {
+  it("стол — тёмное дерево во весь экран без растровых текстур дерева, перспективы и неона", () => {
     // 3D-перспектива допустима только у сцены погоды в картах, но не у правил стола.
     expect(section).not.toMatch(
       /rotateX|rotateY|table-edge|table-rim|table-settle/,
@@ -89,12 +89,16 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(desktop).not.toMatch(/translateZ|preserve-3d/);
     expect(medium).not.toMatch(/translateZ|preserve-3d/);
     expect(section).not.toMatch(
-      /battlefield-map\.svg|dire-rows\.webp|radiant-rows\.webp/,
+      /battlefield-map\.svg|dire-rows\.webp|radiant-rows\.webp|frost-panorama\.jpg/,
     );
     expect(section).not.toMatch(
       /#ff6b35|#2ec4b6|#7b2cbf|#2b0b3a|#5c0f2b|#103c2c|#2a6f4e/,
     );
-    expect(section).not.toContain("url(");
+    // Растр в CSS — только у слоя инея замороженного ряда; дерево и ряды собраны градиентами.
+    const withoutFrost = section
+      .replaceAll('url("/table/frost-crust.png")', "")
+      .replaceAll('url("/table/frost-panorama.webp")', "");
+    expect(withoutFrost).not.toContain("url(");
 
     const page = block(desktop, ".game-page.game-page--battle {");
     expect(page).toContain("height: 100vh;");
@@ -307,12 +311,14 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(section, ".game-page--battle .table-half .board-row .row-emblem {"),
     ).toContain("flex-direction: column;");
-    expect(
-      block(
-        section,
-        ".game-page--battle .table-half .board-row.board-row--weather .row-plank {",
-      ),
-    ).toContain("border-color: #7dd3fc;");
+    const weatherRow = block(
+      section,
+      ".game-page--battle .table-half .board-row.board-row--weather .row-plank {",
+    );
+    expect(weatherRow).toContain("overflow: visible;");
+    expect(weatherRow).toContain("border-color: rgba(190, 235, 255, 0.65);");
+    expect(weatherRow).toContain("inset 0 0 24px rgba(130, 210, 255, 0.2)");
+    expect(weatherRow).toContain("0 0 14px rgba(110, 200, 255, 0.25)");
     expect(
       block(
         section,
@@ -1420,6 +1426,95 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(section, "@media (prefers-reduced-motion: reduce) {"),
     ).toContain(".row-weather,");
+  });
+
+  it("лёд замороженного ряда: слой инея под картами, кромка и панорама с screen, рамка и ореол", () => {
+    const weatherScene = read("src/components/game/weather-scene.tsx");
+    const rowWeather = fnBlock(weatherScene, "RowWeather");
+    expect(rowWeather).toContain('row === "melee" ? (');
+    expect(rowWeather).toContain('className="row-frost-layer"');
+    expect(rowWeather).toContain('aria-hidden="true"');
+    expect(rowWeather.indexOf('className="row-frost-layer"')).toBeLessThan(
+      rowWeather.indexOf("row-weather row-weather--"),
+    );
+
+    // Слой инея лежит под картами, обрезается скруглением ряда и растворяет чёрный фон панорамы.
+    const frostLayer = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-frost-layer {",
+    );
+    expect(frostLayer).toContain("position: absolute;");
+    expect(frostLayer).toContain("inset: 0;");
+    expect(frostLayer).toContain("z-index: 0;");
+    expect(frostLayer).toContain("overflow: hidden;");
+    expect(frostLayer).toContain("border-radius: inherit;");
+    expect(frostLayer).toContain("pointer-events: none;");
+    expect(frostLayer).toContain("mix-blend-mode: screen;");
+
+    // Кромка инея растянута на всю доску, панорама кристаллов идёт по ширине без искажения.
+    const frostBefore = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-frost-layer::before {",
+    );
+    expect(frostBefore).toContain('url("/table/frost-crust.png")');
+    expect(frostBefore).toContain('url("/table/frost-panorama.webp")');
+    expect(frostBefore.indexOf('url("/table/frost-crust.png")')).toBeLessThan(
+      frostBefore.indexOf('url("/table/frost-panorama.webp")'),
+    );
+    expect(frostBefore).toContain("100% 100%,");
+    expect(frostBefore).toContain("auto 100%;");
+    expect(frostBefore).toContain("no-repeat,");
+    expect(frostBefore).toContain("repeat-x;");
+    expect(frostBefore).toContain("opacity: 0.92;");
+    expect(frostBefore).not.toContain("cover");
+
+    const frostAfter = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-frost-layer::after {",
+    );
+    expect(frostAfter).toContain("rgba(190, 235, 255, 0.16) 0%");
+    expect(frostAfter).toContain("rgba(140, 210, 255, 0.04) 25%");
+    expect(frostAfter).toContain("rgba(140, 210, 255, 0.04) 75%");
+    expect(frostAfter).toContain("rgba(190, 235, 255, 0.16) 100%");
+    expect(frostAfter).toContain("opacity: 0.7;");
+
+    // Стопка ряда: фон и иней на нуле, карты выше льда, снег и дымка поверх карт, медальон и эмблема выше всех.
+    const rowBg = block(
+      section,
+      ".game-page--battle .table-half .board-row .row-bg {",
+    );
+    expect(rowBg).toContain("z-index: 0;");
+    expect(
+      block(
+        section,
+        ".game-page--battle .table-half .board-row .row-score,\n.game-page--battle .table-half .board-row .row-emblem,\n.game-page--battle .table-half .board-row .row-units {",
+      ),
+    ).toContain("z-index: 1;");
+    expect(block(section, ".row-weather {")).toContain("z-index: 2;");
+    expect(
+      block(
+        section,
+        ".game-page--battle .table-half .board-row .row-score,\n.game-page--battle .table-half .board-row .row-emblem {",
+      ),
+    ).toContain("z-index: 3;");
+    expect(
+      block(
+        section,
+        ".game-page--battle .table-half .board-row:has(.unit-card:hover) .row-units,",
+      ),
+    ).toContain("z-index: 4;");
+
+    // Картинки инея лежат в public/table; тяжёлый исходный JPEG не храним.
+    for (const asset of [
+      "public/table/frost-crust.png",
+      "public/table/frost-panorama.webp",
+    ]) {
+      expect(existsSync(join(root, asset)), `нет ${asset}`).toBe(true);
+    }
+    expect(
+      existsSync(join(root, "public/table/frost-panorama.jpg")),
+      "исходный JPEG инея не должен лежать в public/table",
+    ).toBe(false);
   });
 
   it("шапка с крестиком возврата, правила и полоса погоды под половиной игрока", () => {
