@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu } = require("electron");
+﻿const { app, BrowserWindow, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -64,7 +64,6 @@ function startStaticServer(rootDir) {
         const ext = path.extname(filePath).toLowerCase();
         const hasExt = ext !== "";
 
-        // Если это RSC-запрос к маршруту (например /play/?_rsc=...)
         if (isRsc) {
           const candidates = [
             path.join(filePath, "index.txt"),
@@ -89,7 +88,6 @@ function startStaticServer(rootDir) {
           }
         }
 
-        // Если путь — директория, ищем index.html
         if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
           const indexInDir = path.join(filePath, "index.html");
           const withHtml = `${filePath}.html`;
@@ -100,16 +98,12 @@ function startStaticServer(rootDir) {
           }
         }
 
-        // Если файл не существует
         if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-          // Если запрошен файл с расширением (.js, .css, .txt, .png и т.д.) — 404, без HTML-заглушки!
           if (hasExt) {
             res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
             res.end(`Not found: ${urlPath}`);
             return;
           }
-
-          // Для клиентских маршрутов без расширения отдаём index.html
           filePath = path.join(root, "index.html");
         }
 
@@ -155,6 +149,7 @@ async function createWindow() {
     backgroundColor: "#090705",
     autoHideMenuBar: true,
     show: false,
+    fullscreen: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -166,6 +161,7 @@ async function createWindow() {
 
   mainWindow.once("ready-to-show", () => {
     mainWindow.show();
+    mainWindow.setFullScreen(true);
   });
 
   mainWindow.loadURL(`http://127.0.0.1:${port}/`);

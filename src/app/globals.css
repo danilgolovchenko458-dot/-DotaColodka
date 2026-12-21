@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
 @font-face {
@@ -7671,7 +7671,7 @@ body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: min(860px, 92vh);
+  height: min(940px, 92vh);
   perspective: 1800px;
   perspective-origin: 50% 46%;
 }
@@ -7694,7 +7694,7 @@ body {
 }
 
 .book-spread {
-  --left-page: 272px;
+  --left-page: 300px;
   position: relative;
   z-index: 1;
   display: grid;
@@ -7704,8 +7704,8 @@ body {
     "tabs tabs"
     "left right"
     "footer footer";
-  width: min(1480px, 96vw);
-  height: min(860px, 92vh);
+  width: min(1720px, 97vw);
+  height: min(940px, 92vh);
   padding: 0 16px;
   overflow: hidden;
   border: 1px solid #3c2f1e;
@@ -13830,4 +13830,10 @@ body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+html, body {
+  overflow: hidden;
+  height: 100%;
 }
