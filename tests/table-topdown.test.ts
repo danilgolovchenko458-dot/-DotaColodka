@@ -1347,17 +1347,18 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(zoom.indexOf("<WeatherScene def={def} />")).toBeLessThan(
       zoom.indexOf("cz-special-bg"),
     );
-    expect(zoom).toContain("const art = weatherArt(def.id);");
-    expect(zoom).toContain("cz-img cz-img--weather");
-    expect(zoom.indexOf("cz-img cz-img--weather")).toBeGreaterThan(czArt);
-    expect(zoom.indexOf("cz-img cz-img--weather")).toBeLessThan(
-      zoom.indexOf("<WeatherScene def={def} />"),
+    const art = zoom.indexOf("const art = zoomArt(def.id);");
+    expect(art).toBeGreaterThan(0);
+    expect(zoom).toContain(
+      '<img className="cz-img" src={art} alt="" draggable={false} />',
     );
+    expect(zoom).toContain(
+      'className={`cz-art cz-art--${def.kind} ${art ? "cz-art--photo" : ""}`}',
+    );
+    expect(zoom).not.toContain("cz-latin");
     const zoomCss = read("src/app/globals.css");
     expect(block(zoomCss, ".cz-art.cz-art--photo {")).toContain("#080706;");
-    expect(block(zoomCss, ".cz-img--weather {")).toContain(
-      "object-fit: contain;",
-    );
+    expect(block(zoomCss, ".cz-img {")).toContain("object-fit: cover;");
     expect(block(zoomCss, ".cz-art--photo .cz-art-fade {")).toContain(
       "rgba(5, 5, 5, 0.6) 100%",
     );

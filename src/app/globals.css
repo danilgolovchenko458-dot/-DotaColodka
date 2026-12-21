@@ -7,7 +7,6 @@ body {
   height: 100%;
 }
 @font-face {
-  
   font-family: "Russo One";
   font-style: normal;
   font-weight: 400;
@@ -4819,21 +4818,19 @@ body {
     0 0.62rem 0.95rem rgba(0, 0, 0, 0.48);
 }
 
+.battle-table {
+  --table-tilt: 7deg;
+  --z-panel: 8px;
+  --z-pile: 8px;
+  --z-strip: 12px;
+  --z-plank: 4px;
+  --z-card: 4px;
+  --card-stand: -7deg;
+}
 
-
-  .battle-table {
-    --table-tilt: 7deg;
-    --z-panel: 8px;
-    --z-pile: 8px;
-    --z-strip: 12px;
-    --z-plank: 4px;
-    --z-card: 4px;
-    --card-stand: -7deg;
-  }
-
-  .hand-fan {
-    padding-bottom: 1.1rem;
-  }
+.hand-fan {
+  padding-bottom: 1.1rem;
+}
 /* Узкие экраны: 3D-наклон отключается, чтобы стол и рука читались на телефоне. */
 @media (max-width: 760px) {
   .battle-wrap {
@@ -13846,14 +13843,15 @@ body {
 }
 /* Скрыть английские подписи (latin) у всех карт */
 .hc-latin,
-.unit-latin,
 .beast-latin,
 .pick-latin,
 .cz-latin {
   display: none !important;
 }
 
-.hc-latin { display: none !important; }
+.hc-latin {
+  display: none !important;
+}
 
 /* Облегчаем карты в руке: без drop-shadow, тяжёлых теней и backdrop-filter */
 .hand-card::after,
@@ -13874,7 +13872,6 @@ body {
 .hand-slot {
   will-change: transform;
 }
-
 
 /* Дополнительно облегчаем руку и фон */
 .hand-card .hc-art-img {

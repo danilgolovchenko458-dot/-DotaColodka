@@ -133,7 +133,6 @@ export function CardZoom({
             {card.frozen ? " · под погодой" : ""}
           </p>
           <h2 className="cz-name">{def.name}</h2>
-        
 
           <dl className="cz-stats">
             {special ? (

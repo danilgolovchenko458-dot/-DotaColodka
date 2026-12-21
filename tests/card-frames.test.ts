@@ -20,7 +20,7 @@ describe("оплётка карт", () => {
     expect(svg.match(/href="#corner"/g)).toHaveLength(4);
   });
 
-  it("CardFrame — отдельный некликабельный слой во всех четырёх местах", () => {
+  it("CardFrame — отдельный некликабельный слой в руке, на поле и в коллекции", () => {
     const frame = read("src/components/game/card-frame.tsx");
     expect(frame).toContain('className="card-frame"');
     expect(frame).toContain('aria-hidden="true"');
@@ -35,10 +35,10 @@ describe("оплётка карт", () => {
     expect(menu).toContain('from "./card-frame"');
     expect(menu.match(/<CardFrame \/>/g)).toHaveLength(2);
 
-    // Крупный просмотр по Q.
+    // Крупный просмотр по Q показывает чистый полноформатный арт без общей рамы.
     const zoom = read("src/components/game/card-zoom.tsx");
-    expect(zoom).toContain('from "./card-frame"');
-    expect(zoom.match(/<CardFrame \/>/g)).toHaveLength(1);
+    expect(zoom).not.toContain('from "./card-frame"');
+    expect(zoom).not.toContain("<CardFrame />");
   });
 
   it("стили рисуют раму через border-image и масштабируют её под каждую форму карты", () => {

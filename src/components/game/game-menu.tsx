@@ -117,7 +117,6 @@ export function GameMenu({
   const flippingRef = useRef(false);
   const flipCleanupRef = useRef<(() => void) | null>(null);
 
-
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -902,8 +901,8 @@ export function GameMenu({
                     </div>
 
                     <p className="settings-note">
-                      При включённом в браузере «уменьшении движения» наклон
-                      книги и анимации отключаются.
+                      При включённом в браузере «уменьшении движения» анимации
+                      отключаются.
                     </p>
                   </div>
                 </div>

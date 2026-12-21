@@ -1,11 +1,6 @@
 ﻿export type Row = "melee" | "ranged" | "siege";
 export type Ability =
-  | "none"
-  | "morale"
-  | "volley"
-  | "heal"
-  | "spy"
-  | "commander";
+  "none" | "morale" | "volley" | "heal" | "spy" | "commander";
 export type Side = "radiant" | "dire";
 export type SpecialKind = "weather" | "clear" | "banner";
 export type CardKind = "hero" | SpecialKind;
@@ -705,7 +700,7 @@ export const CARDS: CardDef[] = [
     ability: "none",
     fullArt: "/weather/dire-fog-full.jpeg",
   },
-   {
+  {
     id: "dire-rain",
     name: "Кара Мейден",
     latin: "Maiden's Bane",

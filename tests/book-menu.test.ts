@@ -60,18 +60,16 @@ describe("Меню-книга", () => {
 
     const scene = cssBlock(menuCss, ".book-scene {");
     expect(scene).toContain("perspective:");
-    expect(scene).toContain("height: min(860px, 92vh);");
+    expect(scene).toContain("height: min(960px, 95vh);");
 
     const spread = cssBlock(menuCss, ".book-spread {");
-    expect(spread).toContain("--left-page: 272px;");
+    expect(spread).toContain("--left-page: 300px;");
     expect(spread).toContain(
       "grid-template-columns: var(--left-page) minmax(0, 1fr);",
     );
-    expect(spread).toContain("width: min(1480px, 96vw);");
-    expect(spread).toContain("height: min(860px, 92vh);");
-    expect(spread).toContain(
-      "transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));",
-    );
+    expect(spread).toContain("width: min(1720px, 97vw);");
+    expect(spread).toContain("height: min(960px, 95vh);");
+    expect(spread).toContain("transform: rotateX(3deg);");
     expect(spread).toContain("overflow: hidden;");
 
     expect(menuCss).toContain(".book-spine {");
@@ -80,8 +78,8 @@ describe("Меню-книга", () => {
     expect(menuCss).toContain(".page-right {");
 
     const leftWidth = Number(spread.match(/--left-page:\s*(\d+)px/)?.[1]);
-    expect(leftWidth).toBeGreaterThanOrEqual(260);
-    expect(leftWidth).toBeLessThanOrEqual(290);
+    expect(leftWidth).toBeGreaterThanOrEqual(280);
+    expect(leftWidth).toBeLessThanOrEqual(320);
 
     const narrow = cssBlock(menuCss, "@media (max-width: 1080px) {");
     expect(narrow).toContain("--left-page: 260px;");
@@ -100,20 +98,13 @@ describe("Меню-книга", () => {
     }
   });
 
-  it("наклон книги следует за мышью ±4°/±3°, сбрасывается и молчит для touch и reduced motion", () => {
-    expect(menu).toContain('window.addEventListener("pointermove"');
-    expect(menu).toContain('window.addEventListener("pointerleave"');
-    expect(menu).toContain("spread.getBoundingClientRect()");
-    expect(menu).toContain('event.pointerType === "touch"');
-    expect(menu).toContain(
-      'window.matchMedia("(prefers-reduced-motion: reduce)")',
-    );
-    expect(menu).toContain("Math.max(-1, Math.min(1, nx))");
-    expect(menu).toContain("Math.max(-1, Math.min(1, ny))");
-    expect(menu).toContain("setTilt(-cy * 3, cx * 4)");
-    expect(menu).toContain("setTilt(0, 0)");
-    expect(menu).toContain('spread.style.setProperty("--ry"');
-    expect(menu).toContain('spread.style.setProperty("--rx"');
+  it("книга стоит статично с лёгким наклоном rotateX(3deg), без слежения за мышью", () => {
+    const spread = cssBlock(menuCss, ".book-spread {");
+    expect(spread).toContain("transform: rotateX(3deg);");
+    expect(menu).not.toContain("pointermove");
+    expect(menu).not.toContain("setTilt");
+    expect(menu).not.toContain('spread.style.setProperty("--ry"');
+    expect(menu).not.toContain('spread.style.setProperty("--rx"');
 
     const reduced = cssBlock(
       menuCss,
@@ -362,7 +353,6 @@ describe("Меню-книга", () => {
     expect(menu).toContain("<kbd>Esc</kbd>");
     expect(menu).toContain("ПКМ");
     expect(menu).toContain("уменьшении движения");
-    expect(menu).toContain("наклон");
   });
 
   it("подвал книги показывает статус «Колода готова · …» или проблему и кнопку «В БОЙ!»", () => {

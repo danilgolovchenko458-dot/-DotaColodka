@@ -1,4 +1,5 @@
-﻿const { app, BrowserWindow, Menu } = require("electron");
+﻿/* eslint-disable @typescript-eslint/no-require-imports -- Electron main process работает в CommonJS */
+const { app, BrowserWindow, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -44,8 +45,15 @@ function startStaticServer(rootDir) {
 
         // Заглушка для отключенных API-роутов статического экспорта
         if (urlPath.startsWith("/api/")) {
-          res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify({ error: "API disabled in static export", path: urlPath }));
+          res.writeHead(404, {
+            "Content-Type": "application/json; charset=utf-8",
+          });
+          res.end(
+            JSON.stringify({
+              error: "API disabled in static export",
+              path: urlPath,
+            }),
+          );
           return;
         }
 
