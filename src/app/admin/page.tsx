@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
+﻿import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import Link from "next/link";
 import { marked } from "marked";
 import { hasAdminPassword } from "../../lib/auth";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 type Decision = { date: string; agent: string; name: string; title: string };
 

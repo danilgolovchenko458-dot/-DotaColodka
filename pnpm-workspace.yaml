@@ -1,4 +1,7 @@
 allowBuilds:
+  electron: true
+  electron-builder: true
+  electron-winstaller: false
   esbuild: true
   sharp: false
   unrs-resolver: false

@@ -2,12 +2,15 @@
   "name": "game-1",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "electron": "electron .",
+    "exe": "pnpm build && electron-builder --win"
   },
   "dependencies": {
     "convex": "^1.51.2",
@@ -21,12 +24,37 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "prettier": "^3.10.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.game1.desktop",
+    "productName": "Game 1",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "out/**/*",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs",
+      "dependencies": {},
+      "devDependencies": {}
+    },
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    }
   },
   "packageManager": "pnpm@12.29.0"
 }

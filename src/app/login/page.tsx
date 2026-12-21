@@ -1,6 +1,6 @@
-import { hasAdminPassword } from "../../lib/auth";
+﻿import { hasAdminPassword } from "../../lib/auth";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
