@@ -1,7 +1,13 @@
 ﻿@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
+html,
+body {
+  overflow: hidden;
+  height: 100%;
+}
 @font-face {
+  
   font-family: "Russo One";
   font-style: normal;
   font-weight: 400;
@@ -7671,7 +7677,7 @@ body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: min(940px, 92vh);
+  height: min(960px, 95vh);
   perspective: 1800px;
   perspective-origin: 50% 46%;
 }
@@ -7705,7 +7711,7 @@ body {
     "left right"
     "footer footer";
   width: min(1720px, 97vw);
-  height: min(940px, 92vh);
+  height: min(960px, 95vh);
   padding: 0 16px;
   overflow: hidden;
   border: 1px solid #3c2f1e;
@@ -13831,9 +13837,55 @@ body {
     transition: none !important;
   }
 }
+.game-page.game-page--battle {
+  display: flex;
+  flex-direction: column;
+}
+.game-page.game-page--battle,
+.game-page.game-page--battle .battle-wrap,
+.game-page.game-page--battle .battle-table {
+  box-sizing: border-box;
+  max-width: 100vw;
+}
 
-
-html, body {
+.game-page.game-page--battle .battle-wrap {
+  padding-left: 0;
+  padding-right: 0;
   overflow: hidden;
-  height: 100%;
+}
+
+.game-page.game-page--battle .battle-table {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+.game-page.game-page--battle {
+  --table-pad-x: clamp(0.4rem, 0.8vw, 0.75rem);
+}
+/* Плашка ряда в руке не должна перекрывать медальон силы */
+.hand-card .hc-row {
+  left: auto;
+  right: 0.65rem;
+  bottom: 0.55rem;
+  max-width: calc(100% - 4.4rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Медальон силы — чуть выше/левее, чтобы точно не пересекался */
+.hand-card .hc-top {
+  z-index: 5;
+}
+
+.hand-card .hc-power {
+  position: relative;
+  z-index: 6;
+}
+/* Плашка ряда в руке не нужна: ряд виден по цвету и подписи внизу */
+.hand-card .hc-row {
+  display: none;
+}
+.hand-card .hc-kind,
+.hand-card .hc-row {
+  display: none !important;
 }
