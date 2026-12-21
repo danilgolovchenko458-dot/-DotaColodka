@@ -8552,6 +8552,7 @@ body {
 }
 
 .pick-card.pick-card--hero .pick-check {
+  top: auto;
   right: 0.86rem;
   bottom: 0.82rem;
   z-index: 11;

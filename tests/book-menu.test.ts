@@ -237,6 +237,26 @@ describe("Меню-книга", () => {
     expect(menu).not.toContain("pick-rule");
   });
 
+  it("галочка выбора героя стоит внизу плашки имени и не перекрывает значок ряда", () => {
+    const check = cssBlock(menuCss, ".pick-card.pick-card--hero .pick-check {");
+    expect(check).toContain("top: auto;");
+    expect(check).toContain("right: 0.86rem;");
+    expect(check).toContain("bottom: 0.82rem;");
+    expect(check).not.toMatch(/\btop:\s*[\d.]/);
+
+    const badge = cssBlock(menuCss, ".pick-row-badge {");
+    expect(badge).toContain("top: 0.72rem;");
+    expect(badge).toContain("right: 0.72rem;");
+    expect(badge).not.toContain("bottom:");
+
+    const mobile = cssBlock(menuCss, "@media (max-width: 760px) {");
+    const mobileCheck = cssBlock(
+      mobile,
+      ".pick-card.pick-card--hero .pick-check {",
+    );
+    expect(mobileCheck).toContain("bottom: 0.62rem;");
+  });
+
   it("особые карты — компактная полоса .special-strip с внутренним скроллом", () => {
     const strip = cssBlock(menuCss, ".special-strip {");
     expect(strip).toContain("display: flex;");
