@@ -6331,6 +6331,26 @@ body {
   user-select: none;
 }
 
+/* Погода с готовым полноформатным артом: показываем картинку целиком, без обрезки зашитой рамы. */
+.cz-art.cz-art--photo {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(96, 76, 48, 0.3), transparent 68%),
+    #080706;
+}
+
+.cz-img--weather {
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+.cz-art--photo .cz-art-fade {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 5, 5, 0) 74%,
+    rgba(5, 5, 5, 0.6) 100%
+  );
+}
+
 .cz-art--weather {
   background:
     radial-gradient(
@@ -8775,6 +8795,48 @@ body {
   white-space: nowrap;
 }
 
+/* Погодные карты с готовым артом в полосе особых: изображение на всю плашку, имя поверх. */
+.pick-card--special.pick-card--art {
+  padding-right: 2.2rem;
+  border: 0;
+  background: #0d0b08;
+}
+
+.pick-art-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.25s ease;
+}
+
+.pick-card--art:hover:not(:disabled) .pick-art-img {
+  transform: scale(1.06);
+}
+
+.pick-art-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(8, 6, 4, 0.78) 0%,
+    rgba(8, 6, 4, 0.4) 58%,
+    rgba(8, 6, 4, 0.74) 100%
+  );
+  pointer-events: none;
+}
+
+.pick-card--art .pick-special-name {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 0, 0, 0.8);
+}
+
 .pick-card.pick-card--special .pick-check {
   position: absolute;
   top: 50%;
@@ -8878,6 +8940,29 @@ body {
       transparent 58%
     ),
     linear-gradient(160deg, #2a2116, #100c08 75%);
+}
+
+/* Погодные карты с готовым артом в бестиарии: полноформатная картинка без общей рамы. */
+.beast-card--art {
+  border: 0;
+  background: #0d0b08;
+}
+
+.beast-art--photo {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.beast-card--art .beast-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(4, 4, 5, 0.12) 0%,
+    rgba(4, 4, 5, 0) 24%,
+    rgba(4, 4, 5, 0.04) 55%,
+    rgba(4, 4, 5, 0.62) 84%,
+    rgba(4, 4, 5, 0.9) 100%
+  );
+  box-shadow: none;
 }
 
 .beast-sigil {
@@ -9605,6 +9690,8 @@ body {
   .pick-card,
   .pick-face,
   .pick-card--hero:hover:not(:disabled) .pick-face,
+  .pick-art-img,
+  .pick-card--art:hover:not(:disabled) .pick-art-img,
   .beast-card,
   .beast-art,
   .btn-reset,
@@ -9622,7 +9709,8 @@ body {
   }
 
   .pick-card--hero:hover:not(:disabled) .pick-face,
-  .beast-card:hover .beast-art {
+  .beast-card:hover .beast-art,
+  .pick-card--art:hover:not(:disabled) .pick-art-img {
     transform: none;
   }
 }
@@ -11409,6 +11497,36 @@ body {
 .game-page--battle .hand-card .hc-art::after {
   content: none;
   display: none;
+}
+
+/* Погодные карты с готовым полноформатным артом: картинка от края до края, без общей рамы и цветной обводки. */
+.game-page--battle .hand-card[data-art="true"] {
+  --edge: clamp(0.5rem, 1.05vh, 0.68rem);
+  border: 0;
+  background: #0d0b08;
+}
+
+.game-page--battle .hand-card[data-art="true"]::after {
+  content: none;
+  display: none;
+}
+
+.game-page--battle .hand-card[data-art="true"] .hc-art {
+  background: #0d0b08;
+}
+
+.game-page--battle .hand-card .hc-art-img--weather {
+  object-position: 50% 50%;
+}
+
+.game-page--battle .hand-card[data-art="true"] .hc-body {
+  border-top-color: rgba(226, 178, 77, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(48, 31, 17, 0.86) 0%,
+    rgba(24, 16, 9, 0.94) 54%,
+    rgba(10, 7, 4, 0.97) 100%
+  );
 }
 
 /* Сила в круглом медальоне слева сверху карты руки. */
@@ -13394,6 +13512,10 @@ body {
     --power-size: 1.22rem;
     --edge: 0.3rem;
     min-height: 0;
+  }
+
+  .game-page--battle .hand-slot .hand-card[data-art="true"] {
+    --edge: 0.42rem;
   }
 
   .game-page--battle .hand-card .hc-power {

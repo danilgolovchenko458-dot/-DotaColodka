@@ -56,7 +56,7 @@ export const SIDE_BUFF_INFO: Record<
     name: "Тёмная жатва",
     icon: "☾",
     short: "залп-убийца +1",
-    text: "Когда герой Тьмы способностью «Залп» уничтожает вражескую карту, этот герой получает +1 к силе. Прибавка увеличивает запас силы: под погодой видимая сила всё равно 1, пока ряд не укрыт знаменем.",
+    text: "Когда герой Тьмы способностью «Залп» уничтожает вражескую карту, этот герой получает +1 к силе. Прибавка увеличивает запас силы, а видимую силу под погодой определяет ряд: «Туман Айсрака» даёт картам Тьмы 2, а врагу 1, «Кара Мейден» — 1 и 0, мороз и погода Света — по 1, пока ряд не укрыт знаменем.",
   },
 };
 
@@ -98,7 +98,7 @@ export const WEATHER_INFO: Record<
 > = {
   melee: { name: "Трескучий мороз", latin: "Biting Frost", icon: "❄" },
   ranged: { name: "Кромешный туман", latin: "Impenetrable Fog", icon: "☁" },
-  siege: { name: "Проливной дождь", latin: "Torrential Rain", icon: "🌧" },
+  siege: { name: "След Громовержца", latin: "Thunderer's Trail", icon: "🌧" },
 };
 
 export const SPECIAL_INFO: Record<
@@ -640,9 +640,9 @@ export const CARDS: CardDef[] = [
   },
   {
     id: "radiant-rain",
-    name: "Проливной дождь",
-    latin: "Torrential Rain",
-    lore: "Ливень обрушивается на осадные машины, гасит фитили и размывает землю под колёсами. Пока хлещет вода, ни одна батарея не принесёт больше силы, чем одинокий солдат.",
+    name: "След Громовержца",
+    latin: "Thunderer's Trail",
+    lore: "Громовержец проходит над осадным рядом, и его раскалённый след обращает небо в стену ливня. Под ударом стихии сила всех карт ряда — и своих, и чужих — становится 1, пока над ним не поднимут знамя.",
     side: "radiant",
     kind: "weather",
     row: "siege",
@@ -686,9 +686,9 @@ export const CARDS: CardDef[] = [
   },
   {
     id: "dire-fog",
-    name: "Кромешный туман",
-    latin: "Impenetrable Fog",
-    lore: "Тьма напускает на дальний ряд непроглядную, тяжёлую мглу. Стрелы вязнут в ней, а стрелки видят лишь собственные тени, и сила каждого лучника в этом ряду падает до единицы.",
+    name: "Туман Айсрака",
+    latin: "Aisrak's Fog",
+    lore: "Туман Айсрака душит дальний ряд непроглядной пеленой: чужие стрелки слепнут и бьют с силой 1, а карты Тьмы под этой мглой — с силой 2, пока ряд не укроет знамя.",
     side: "dire",
     kind: "weather",
     row: "ranged",
@@ -697,9 +697,9 @@ export const CARDS: CardDef[] = [
   },
   {
     id: "dire-rain",
-    name: "Проливной дождь",
-    latin: "Torrential Rain",
-    lore: "Грозовая туча Тьмы изливается на осадный ряд, заливая катапульты и гася огонь. Под холодными струями любая машина становится бесполезным железом.",
+    name: "Кара Мейден",
+    latin: "Maiden's Bane",
+    lore: "Кара Мейден обрушивает на осадный ряд Тьмы ядовитый ливень: вражеские машины под струями теряют всю силу и бьют на 0, а карты Тьмы держат 1 — пока их не укроет знамя.",
     side: "dire",
     kind: "weather",
     row: "siege",
@@ -743,6 +743,54 @@ export function cardArt(id: string): string {
   return `/heroes/${id}.png`;
 }
 
+/** Четыре погодные карты с готовым полноформатным артом и зашитой рамой. */
+const WEATHER_ART_IDS = new Set([
+  "dire-fog",
+  "dire-rain",
+  "radiant-fog",
+  "radiant-rain",
+]);
+
+/** Полноформатный арт погоды из public/weather; null у остальных карт. */
+export function weatherArt(id: string): string | null {
+  return WEATHER_ART_IDS.has(id) ? `/weather/${id}.jpg` : null;
+}
+
+/** id погодной карты стороны для ряда: мороз, туман или ливень. */
+export function weatherCardId(row: Row, side: Side): string {
+  const suffix = row === "melee" ? "frost" : row === "ranged" ? "fog" : "rain";
+  return `${side}-${suffix}`;
+}
+
+/** Название погоды ряда с учётом стороны, которая её наслала. */
+export function weatherName(row: Row, source: Side | null): string {
+  return source
+    ? cardById(weatherCardId(row, source)).name
+    : WEATHER_INFO[row].name;
+}
+
+/** Видимая сила карты стороны под погодой ряда: свои условия есть только у Тьмы. */
+export function weatherPower(
+  side: Side,
+  source: Side | null,
+  row: Row,
+): number {
+  if (source === "dire" && row === "ranged") return side === "dire" ? 2 : 1;
+  if (source === "dire" && row === "siege") return side === "dire" ? 1 : 0;
+  return 1;
+}
+
+const WEATHER_RULES: Record<string, string> = {
+  "dire-fog": "Тьма: сила карт Тьмы в этом ряду 2, врага — 1",
+  "dire-rain": "Тьма: сила карт Тьмы в этом ряду 1, врага — 0",
+};
+
+/** Полное правило погоды ряда с учётом стороны-источника. */
+export function weatherRule(row: Row, source: Side | null): string {
+  const own = source ? WEATHER_RULES[weatherCardId(row, source)] : undefined;
+  return own ?? SPECIAL_INFO.weather.text;
+}
+
 /** Знак карты: способность героя или эмблема особой карты. */
 export function cardIcon(def: CardDef): string {
   if (def.kind === "hero") return ABILITY_INFO[def.ability].icon;
@@ -752,9 +800,9 @@ export function cardIcon(def: CardDef): string {
 
 /** Короткое правило карты для карточки в руке и памятки. */
 export function cardRule(def: CardDef): string {
-  return def.kind === "hero"
-    ? ABILITY_INFO[def.ability].text
-    : SPECIAL_INFO[def.kind].text;
+  if (def.kind === "hero") return ABILITY_INFO[def.ability].text;
+  if (def.kind === "weather" && def.row) return weatherRule(def.row, def.side);
+  return SPECIAL_INFO[def.kind].text;
 }
 
 /** Куда ложится карта: ряд героя, ряд погоды или «любой свой ряд» у знамени. */

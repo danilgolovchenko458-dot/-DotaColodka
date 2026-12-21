@@ -278,8 +278,40 @@ describe("Меню-книга", () => {
       menu.indexOf('className="special-row"'),
       menu.indexOf("</section>", menu.indexOf('className="special-row"')),
     );
-    expect(specialRow).not.toContain("<img");
-    expect(specialRow).toContain("<CardFrame />");
+    expect(specialRow).toContain("weatherArt(card.id)");
+    expect(specialRow).toContain("pick-card--art");
+    expect(specialRow).toContain("pick-art-img");
+    expect(specialRow).toContain("pick-art-shade");
+    expect(specialRow).toContain('data-art={art ? "true" : undefined}');
+    expect(specialRow).toContain("{art ? null : <CardFrame />}");
+  });
+
+  it("погодные карты с готовым артом в полосе особых и бестиарии идут от края до края без общей рамы", () => {
+    const special = cssBlock(menuCss, ".pick-card--special.pick-card--art {");
+    expect(special).toContain("border: 0;");
+    expect(special).toContain("background: #0d0b08;");
+    const pickImg = cssBlock(menuCss, ".pick-art-img {");
+    expect(pickImg).toContain("position: absolute;");
+    expect(pickImg).toContain("inset: 0;");
+    expect(pickImg).toContain("object-fit: cover;");
+    expect(cssBlock(menuCss, ".pick-art-shade {")).toContain(
+      "linear-gradient(",
+    );
+    expect(cssBlock(menuCss, ".beast-card--art {")).toContain("border: 0;");
+    expect(cssBlock(menuCss, ".beast-art--photo {")).toContain(
+      "object-fit: cover;",
+    );
+    expect(cssBlock(menuCss, ".beast-card--art .beast-shade {")).toContain(
+      "box-shadow: none;",
+    );
+
+    const bestiary = menu.slice(
+      menu.indexOf('className="card-grid card-grid--bestiary"'),
+    );
+    expect(bestiary).toContain("weatherArt(card.id)");
+    expect(bestiary).toContain("beast-card--art");
+    expect(bestiary).toContain("beast-art beast-art--photo");
+    expect(bestiary).not.toContain("<CardFrame />");
   });
 
   it("бестиарий показывает все 54 карты с фильтрами и открывает CardZoom по клику, ПКМ и Q", () => {
@@ -374,16 +406,24 @@ describe("Меню-книга", () => {
       'import { playPageFlipSound } from "../../game/page-flip-sound";',
     );
     expect(menu).toContain("playPageFlipSound();");
+    expect(sound).toContain(
+      'export const PAGE_FLIP_SOUND_URL = "/sound/page-flip.wav";',
+    );
     expect(sound).toContain("export function playPageFlipSound(): void");
-    expect(sound).toContain("window.AudioContext");
-    expect(sound).toContain("webkitAudioContext");
-    expect(sound).toContain("ctx.createBuffer(1, sampleCount, ctx.sampleRate)");
-    expect(sound).toContain('filter.type = "bandpass"');
-    expect(sound).toContain("filter.frequency.setValueAtTime(2200");
-    expect(sound).toContain("exponentialRampToValueAtTime(");
-    expect(sound).toContain("900,");
+    expect(sound).toContain("new Audio(PAGE_FLIP_SOUND_URL)");
+    expect(sound).toContain("audio.currentTime = 0;");
+    expect(sound).toContain("audio.play()");
     expect(sound).toContain("catch {");
-    expect(sound).not.toContain("new Audio(");
+    expect(sound).not.toContain("AudioContext");
+    expect(sound).not.toContain("createBuffer");
+    const wav = readFileSync(join(root, "public", "sound", "page-flip.wav"));
+    expect(wav.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(wav.subarray(8, 12).toString("ascii")).toBe("WAVE");
+    expect(wav.readUInt16LE(20)).toBe(1);
+    expect(wav.readUInt16LE(22)).toBe(2);
+    expect(wav.readUInt32LE(24)).toBe(48000);
+    expect(wav.readUInt16LE(34)).toBe(16);
+    expect(wav.length).toBe(230516);
 
     expect(menu).toContain("const PAGE_FLIP_MID_MS = 270;");
     expect(menu).toContain("const PAGE_FLIP_FALLBACK_MS = 850;");
@@ -473,6 +513,10 @@ describe("Меню-книга", () => {
     );
     const reducedFlipper = cssBlock(reduced, ".page-flipper,");
     expect(reducedFlipper).toContain("transition: none;");
+    expect(reduced).toContain(".pick-art-img,");
+    expect(reduced).toContain(
+      ".pick-card--art:hover:not(:disabled) .pick-art-img",
+    );
   });
 
   it("мобильная раскладка ≤760px складывает книгу в колонку и оставляет сетке внутренний скролл", () => {

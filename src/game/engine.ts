@@ -6,6 +6,8 @@ import {
   cardById,
   deckProblem,
   defaultDeckIds,
+  weatherPower,
+  weatherRule,
 } from "./cards";
 import type { Ability, CardDef, Row, Side } from "./cards";
 
@@ -58,6 +60,8 @@ export type GameState = {
   players: Record<Side, PlayerState>;
   /** Активная погода по рядам: бьёт по ряду обеих сторон. */
   weather: Record<Row, boolean>;
+  /** Сторона, наславшая активную погоду ряда; null — погода не действует или чужая вручную. */
+  weatherBy: Record<Row, Side | null>;
   roundWinner: Side | "draw" | null;
   winner: Side | "draw" | null;
   nextUid: number;
@@ -79,6 +83,10 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
 
 function freshRows(): Record<Row, boolean> {
   return { melee: false, ranged: false, siege: false };
+}
+
+function freshWeatherBy(): Record<Row, Side | null> {
+  return { melee: null, ranged: null, siege: null };
 }
 
 function freshBoard(): Record<Row, Unit[]> {
@@ -136,9 +144,11 @@ export function isRowWeathered(
   return state.weather[row] && !state.players[side].banners[row];
 }
 
-/** Видимая сила карты: под погодой — 1, иначе накопленная сила. */
+/** Видимая сила карты: под погодой — по правилу ряда и источника, иначе накопленная сила. */
 export function unitPower(state: GameState, side: Side, unit: Unit): number {
-  if (unit.row && isRowWeathered(state, side, unit.row)) return 1;
+  if (unit.row && isRowWeathered(state, side, unit.row)) {
+    return weatherPower(side, state.weatherBy?.[unit.row] ?? null, unit.row);
+  }
   return unit.power;
 }
 
@@ -196,6 +206,7 @@ export function createGame(
     phase: "playing",
     players: { radiant: makePlayer("radiant"), dire: makePlayer("dire") },
     weather: freshRows(),
+    weatherBy: freshWeatherBy(),
     roundWinner: null,
     winner: null,
     nextUid,
@@ -277,9 +288,10 @@ export function playCard(
     case "weather": {
       const row = rowOf(def);
       next.weather[row] = true;
+      next.weatherBy[row] = side;
       pushLog(
         next,
-        `${sideName}: «${name}» — погода в ряду «${ROW_INFO[row].name}»: сила карт ряда становится 1.`,
+        `${sideName}: «${name}» — погода в ряду «${ROW_INFO[row].name}»: ${weatherRule(row, side)}.`,
         side,
       );
       player.discard.push(toDiscard(unit));
@@ -287,6 +299,7 @@ export function playCard(
     }
     case "clear": {
       next.weather = freshRows();
+      next.weatherBy = freshWeatherBy();
       pushLog(next, `${sideName}: «${name}» — вся погода развеялась.`, side);
       player.discard.push(toDiscard(unit));
       break;
@@ -515,6 +528,7 @@ export function startNextRound(state: GameState): GameState {
   const previousStarter = next.starter;
   next.round += 1;
   next.weather = freshRows();
+  next.weatherBy = freshWeatherBy();
 
   for (const side of SIDES) {
     const player = next.players[side];

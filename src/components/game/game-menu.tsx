@@ -22,6 +22,7 @@ import {
   cardRule,
   deckProblem,
   defaultDeckIds,
+  weatherArt,
 } from "../../game/cards";
 import type { CardDef, Row, Side } from "../../game/cards";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
@@ -724,15 +725,17 @@ export function GameMenu({
                             const kindInfo = specialKind
                               ? SPECIAL_INFO[specialKind]
                               : null;
+                            const art = weatherArt(card.id);
                             const label = `${card.name}, ${kindInfo?.name ?? ""}: ${cardRule(card)}`;
                             return (
                               <button
                                 key={card.id}
                                 type="button"
-                                className={`pick-card pick-card--special pick-card--${card.kind}`}
+                                className={`pick-card pick-card--special pick-card--${card.kind} ${art ? "pick-card--art" : ""}`}
                                 data-kind={card.kind}
                                 data-row={card.row ?? undefined}
                                 data-side={card.side}
+                                data-art={art ? "true" : undefined}
                                 data-selected={selected ? "true" : "false"}
                                 data-locked={locked ? "true" : "false"}
                                 aria-pressed={selected}
@@ -746,9 +749,27 @@ export function GameMenu({
                                 }}
                                 {...cardHover(card)}
                               >
-                                <span className="pick-sigil" aria-hidden="true">
-                                  {cardIcon(card)}
-                                </span>
+                                {art ? (
+                                  <>
+                                    <img
+                                      className="pick-art-img"
+                                      src={art}
+                                      alt=""
+                                      draggable={false}
+                                    />
+                                    <span
+                                      className="pick-art-shade"
+                                      aria-hidden="true"
+                                    />
+                                  </>
+                                ) : (
+                                  <span
+                                    className="pick-sigil"
+                                    aria-hidden="true"
+                                  >
+                                    {cardIcon(card)}
+                                  </span>
+                                )}
                                 <span className="pick-special-body">
                                   <span className="pick-special-name">
                                     {card.name}
@@ -757,7 +778,7 @@ export function GameMenu({
                                 <span className="pick-check" aria-hidden="true">
                                   ✓
                                 </span>
-                                <CardFrame />
+                                {art ? null : <CardFrame />}
                               </button>
                             );
                           })}
@@ -784,6 +805,7 @@ export function GameMenu({
                         const rowInfo = card.row ? ROW_INFO[card.row] : null;
                         const kindInfo =
                           card.kind === "hero" ? null : SPECIAL_INFO[card.kind];
+                        const art = weatherArt(card.id);
                         const label = hero
                           ? `${card.name}, ${SIDE_INFO[card.side].name}, сила ${card.power}, ${rowInfo?.name ?? ""}${ability.name ? `, ${ability.name}: ${cardRule(card)}` : ""}`
                           : `${card.name}, ${SIDE_INFO[card.side].name}, ${kindInfo?.name ?? ""}: ${cardRule(card)}`;
@@ -791,10 +813,11 @@ export function GameMenu({
                           <button
                             key={card.id}
                             type="button"
-                            className={`beast-card ${hero ? "beast-card--hero" : "beast-card--special"}`}
+                            className={`beast-card ${hero ? "beast-card--hero" : "beast-card--special"} ${art ? "beast-card--art" : ""}`}
                             data-kind={card.kind}
                             data-row={card.row ?? undefined}
                             data-side={card.side}
+                            data-art={art ? "true" : undefined}
                             aria-label={label}
                             title={`${label} · нажмите, ПКМ или Q — лор и правило`}
                             onClick={() => openZoom(card)}
@@ -808,6 +831,13 @@ export function GameMenu({
                               <img
                                 className="beast-art"
                                 src={cardArt(card.id)}
+                                alt=""
+                                draggable={false}
+                              />
+                            ) : art ? (
+                              <img
+                                className="beast-art beast-art--photo"
+                                src={art}
                                 alt=""
                                 draggable={false}
                               />

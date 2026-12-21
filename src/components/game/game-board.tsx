@@ -24,6 +24,9 @@ import {
   cardIcon,
   cardRule,
   cardScope,
+  weatherArt,
+  weatherName,
+  weatherRule,
 } from "../../game/cards";
 import type { CardDef, Row, Side } from "../../game/cards";
 import {
@@ -480,7 +483,7 @@ export function GameBoard() {
             onFocusCard={setFocusCard}
           />
 
-          <WeatherStrip weather={game.weather} />
+          <WeatherStrip weather={game.weather} weatherBy={game.weatherBy} />
         </section>
       </div>
 
@@ -618,6 +621,9 @@ function TableHalf({
           const units = player.board[row];
           const isTarget = targetRows.includes(row);
           const weatherHere = game.weather[row];
+          const weatherSource = weatherHere
+            ? (game.weatherBy[row] ?? null)
+            : null;
           const protectedRow = player.banners[row];
           const frozen = isRowWeathered(game, side, row);
           const rowTotal = rowPower(game, side, row);
@@ -662,8 +668,8 @@ function TableHalf({
                           className={`row-badge row-badge--weather ${protectedRow ? "row-badge--blocked" : ""}`}
                           title={
                             protectedRow
-                              ? "Погода: не действует — ряд под знаменем"
-                              : `Погода: ${WEATHER_INFO[row].name} — сила карт ряда равна 1`
+                              ? `Погода: «${weatherName(row, weatherSource)}» не действует — ряд под знаменем`
+                              : `Погода: ${weatherName(row, weatherSource)} — ${weatherRule(row, weatherSource)}`
                           }
                         >
                           <span aria-hidden="true">
@@ -897,13 +903,19 @@ function Pile({
 }
 
 /** Нижняя полоса погоды: три слота рядов с активной погодой или «Ясно». */
-function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
-  const summary = ROWS.map(
-    (row) =>
-      `${ROW_INFO[row].name.toLowerCase()} — ${
-        weather[row] ? WEATHER_INFO[row].name : "ясно"
-      }`,
-  ).join(", ");
+function WeatherStrip({
+  weather,
+  weatherBy,
+}: {
+  weather: Record<Row, boolean>;
+  weatherBy: Record<Row, Side | null>;
+}) {
+  const summary = ROWS.map((row) => {
+    const source = weather[row] ? (weatherBy[row] ?? null) : null;
+    return `${ROW_INFO[row].name.toLowerCase()} — ${
+      weather[row] ? weatherName(row, source) : "ясно"
+    }`;
+  }).join(", ");
   return (
     <div
       className="weather-strip"
@@ -912,6 +924,8 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
     >
       {ROWS.map((row) => {
         const on = weather[row];
+        const source = on ? (weatherBy[row] ?? null) : null;
+        const name = weatherName(row, source);
         return (
           <span
             key={row}
@@ -919,7 +933,7 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
             data-weather={on ? row : "clear"}
             title={
               on
-                ? `${ROW_INFO[row].name}: ${WEATHER_INFO[row].name}`
+                ? `${ROW_INFO[row].name}: ${name} — ${weatherRule(row, source)}`
                 : `${ROW_INFO[row].name}: ясно`
             }
             aria-hidden="true"
@@ -927,9 +941,7 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
             <span className="weather-dot" />
             <span className="weather-row-icon">{ROW_INFO[row].icon}</span>
             <span className="weather-row-name">{ROW_INFO[row].name}</span>
-            <span className="weather-name">
-              {on ? WEATHER_INFO[row].name : "Ясно"}
-            </span>
+            <span className="weather-name">{on ? name : "Ясно"}</span>
           </span>
         );
       })}
@@ -1022,10 +1034,18 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
   const special = def.kind !== "hero";
   const specialKind = def.kind === "hero" ? null : def.kind;
   const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
+  const art = weatherArt(def.id);
   return (
     <>
       <span className={`hc-art hc-art--${def.kind}`}>
-        {special ? (
+        {art ? (
+          <img
+            className="hc-art-img hc-art-img--weather"
+            src={art}
+            alt=""
+            draggable={false}
+          />
+        ) : special ? (
           <>
             <WeatherScene def={def} />
             <span className="hc-special-bg" aria-hidden="true" />
@@ -1041,7 +1061,7 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
             draggable={false}
           />
         )}
-        <span className="hc-art-fade" aria-hidden="true" />
+        {art ? null : <span className="hc-art-fade" aria-hidden="true" />}
       </span>
       {special && kindInfo ? (
         <span className="hc-kind">
@@ -1066,7 +1086,7 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
         <span className="hc-latin">{def.latin}</span>
         <span className="hc-text">{rule}</span>
       </span>
-      <CardFrame />
+      {art ? null : <CardFrame />}
     </>
   );
 }
@@ -1123,6 +1143,7 @@ function HandFan({
                 className="hand-card"
                 data-kind={def.kind}
                 data-row={def.row ?? undefined}
+                data-art={weatherArt(def.id) ? "true" : undefined}
                 data-ability={ability.name ? "true" : "false"}
                 data-can-act={canAct ? "true" : "false"}
                 aria-pressed={isSelected}

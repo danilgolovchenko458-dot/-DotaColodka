@@ -8,6 +8,7 @@ import {
   SPECIAL_INFO,
   SPECIAL_KINDS,
   WEATHER_INFO,
+  weatherName,
 } from "../../game/cards";
 
 /** Общий список правил партии: памятка в бою и вкладка «Правила» в меню-книге. */
@@ -19,10 +20,13 @@ export function RulesList() {
     key,
     ...SPECIAL_INFO[key],
   }));
-  const weatherList = ROWS.map(
-    (row) =>
-      `${WEATHER_INFO[row].icon} «${WEATHER_INFO[row].name}» (${ROW_INFO[row].name.toLowerCase()})`,
-  ).join(", ");
+  const weatherList = ROWS.map((row) => {
+    const light = weatherName(row, "radiant");
+    const dark = weatherName(row, "dire");
+    const names =
+      light === dark ? `«${light}»` : `«${light}» (Свет) и «${dark}» (Тьма)`;
+    return `${WEATHER_INFO[row].icon} ${names} — ${ROW_INFO[row].name.toLowerCase()}`;
+  }).join(", ");
   return (
     <ul className="rules-list">
       <li>
@@ -68,7 +72,7 @@ export function RulesList() {
           </strong>{" "}
           —{" "}
           {item.key === "weather"
-            ? `${weatherList}. Сила всех карт этого ряда у обеих сторон становится 1, пока погоду не снимут или ряд не укроет знамя. Разыгрывается кликом по ряду этого типа на любом поле.`
+            ? `${weatherList}. В «Трескучем морозе», «Кромешном тумане» и «Следе Громовержца» сила всех карт этого ряда у обеих сторон становится 1. «Туман Айсрака» Тьмы даёт картам Тьмы силу 2, а картам Света — 1; «Кара Мейден» Тьмы — картам Тьмы 1, а картам Света — 0. Это действует и на карты, вышедшие в ряд позже, пока погоду не снимут «Ясной погодой» или ряд не укроет знамя. Разыгрывается кликом по ряду этого типа на любом поле.`
             : item.key === "clear"
               ? "снимает всю погоду со всех рядов; разыгрывается сразу по клику на карту."
               : item.text +

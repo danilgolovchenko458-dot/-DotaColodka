@@ -824,6 +824,13 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(handFace).toContain("SPECIAL_INFO");
     expect(handFace).toContain("<WeatherScene def={def} />");
     expect(handFace).toContain("<CardFrame />");
+    expect(handFace).toContain("const art = weatherArt(def.id);");
+    expect(handFace).toContain("hc-art-img hc-art-img--weather");
+    expect(handFace).toContain("{art ? null : <CardFrame />}");
+    expect(handFace).toContain("hc-art-fade");
+    expect(handFace.indexOf("hc-art-img--weather")).toBeLessThan(
+      handFace.indexOf("<WeatherScene def={def} />"),
+    );
 
     const handCard = block(section, ".game-page--battle .hand-card {");
     expect(handCard).toContain("width: 100%;");
@@ -988,6 +995,32 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(section, ".game-page--battle .hand-card .hc-text:empty {"),
     ).toContain("display: none;");
+
+    // Погодные карты с готовым артом: картинка от края до края без общей рамы и цветной обводки.
+    const artCard = block(
+      section,
+      '.game-page--battle .hand-card[data-art="true"] {',
+    );
+    expect(artCard).toContain("border: 0;");
+    expect(artCard).toContain("--edge: clamp(0.5rem, 1.05vh, 0.68rem);");
+    expect(
+      block(section, '.game-page--battle .hand-card[data-art="true"]::after {'),
+    ).toContain("content: none;");
+    expect(
+      block(
+        section,
+        '.game-page--battle .hand-card[data-art="true"] .hc-art {',
+      ),
+    ).toContain("background: #0d0b08;");
+    expect(
+      block(section, ".game-page--battle .hand-card .hc-art-img--weather {"),
+    ).toContain("object-position: 50% 50%;");
+    const artBody = block(
+      section,
+      '.game-page--battle .hand-card[data-art="true"] .hc-body {',
+    );
+    expect(artBody).toContain("border-top-color: rgba(226, 178, 77, 0.42);");
+    expect(artBody).toContain("background: linear-gradient(");
   });
 
   it("рука — веер на все карты: перекрытие, наклон, дуга, hover-выпрямление и подсветка", () => {
@@ -1313,6 +1346,20 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(zoom.indexOf("<WeatherScene def={def} />")).toBeGreaterThan(czArt);
     expect(zoom.indexOf("<WeatherScene def={def} />")).toBeLessThan(
       zoom.indexOf("cz-special-bg"),
+    );
+    expect(zoom).toContain("const art = weatherArt(def.id);");
+    expect(zoom).toContain("cz-img cz-img--weather");
+    expect(zoom.indexOf("cz-img cz-img--weather")).toBeGreaterThan(czArt);
+    expect(zoom.indexOf("cz-img cz-img--weather")).toBeLessThan(
+      zoom.indexOf("<WeatherScene def={def} />"),
+    );
+    const zoomCss = read("src/app/globals.css");
+    expect(block(zoomCss, ".cz-art.cz-art--photo {")).toContain("#080706;");
+    expect(block(zoomCss, ".cz-img--weather {")).toContain(
+      "object-fit: contain;",
+    );
+    expect(block(zoomCss, ".cz-art--photo .cz-art-fade {")).toContain(
+      "rgba(5, 5, 5, 0.6) 100%",
     );
   });
 
@@ -1902,7 +1949,11 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(weather).toContain('className="weather-strip"');
     expect(weather).toContain('role="group"');
     expect(weather).toContain("aria-label={`Погода: ${summary}`}");
-    expect(weather).toContain("WEATHER_INFO[row].name");
+    expect(weather).toContain("weatherBy");
+    expect(weather).toContain("weatherBy[row]");
+    expect(weather).toContain("weatherName(row, source)");
+    expect(weather).toContain("weatherRule(row, source)");
+    expect(weather).not.toContain("WEATHER_INFO[row].name");
     expect(weather).toContain('"Ясно"');
     expect(weather).toContain("ROWS.map");
     expect(weather).toContain("weather-slot");
@@ -1911,16 +1962,21 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(weather).toContain('className="weather-dot"');
     expect(weather).toContain('className="weather-row-icon"');
     expect(weather).toContain('className="weather-name"');
-    expect(weather).toContain('{on ? WEATHER_INFO[row].name : "Ясно"}');
+    expect(weather).toContain('{on ? name : "Ясно"}');
     // В названии больше нет дубля значка: тип различает цветная точка.
     expect(weather).not.toContain("WEATHER_INFO[row].icon}");
     expect(weather.indexOf('className="weather-dot"')).toBeLessThan(
       weather.indexOf('className="weather-row-icon"'),
     );
 
+    const halfFn = fnBlock(board, "TableHalf");
+    expect(halfFn).toContain("game.weatherBy[row] ?? null");
+    expect(halfFn).toContain("weatherName(row, weatherSource)");
+    expect(halfFn).toContain("weatherRule(row, weatherSource)");
+
     const playerHalfStart = board.indexOf("side={playerSide}");
     const weatherStart = board.indexOf(
-      "<WeatherStrip weather={game.weather} />",
+      "<WeatherStrip weather={game.weather} weatherBy={game.weatherBy} />",
     );
     const tableEnd = board.indexOf("</section>", playerHalfStart);
     expect(playerHalfStart).toBeGreaterThanOrEqual(0);
