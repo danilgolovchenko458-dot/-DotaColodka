@@ -7730,10 +7730,8 @@ body {
     0 4px 0 #100b07,
     0 28px 70px rgba(0, 0, 0, 0.78),
     0 0 90px rgba(201, 164, 95, 0.1);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: rotateX(3deg);
   transform-style: preserve-3d;
-  transition: transform 0.2s ease-out;
-  will-change: transform;
 }
 
 /* Закладки-вкладки над разворотом. */

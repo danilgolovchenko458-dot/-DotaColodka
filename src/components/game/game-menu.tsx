@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
 
@@ -113,49 +113,10 @@ export function GameMenu({
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
   const [musicEnabled, setMusicEnabled] = useMusicPreference();
-  const spreadRef = useRef<HTMLDivElement>(null);
   const flipperRef = useRef<HTMLDivElement>(null);
   const flippingRef = useRef(false);
   const flipCleanupRef = useRef<(() => void) | null>(null);
 
-  // Лёгкий 3D-наклон книги за курсором: ±4° по горизонтали, ±3° по вертикали.
-  useEffect(() => {
-    const spread = spreadRef.current;
-    if (!spread) return;
-    const reduced =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-reduced-motion: reduce)")
-        : null;
-
-    const setTilt = (rx: number, ry: number) => {
-      spread.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-      spread.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-    };
-
-    const onMove = (event: PointerEvent) => {
-      if (reduced?.matches || event.pointerType === "touch") return;
-      const rect = spread.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx =
-        (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-      const ny =
-        (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-      const cx = Math.max(-1, Math.min(1, nx));
-      const cy = Math.max(-1, Math.min(1, ny));
-      setTilt(-cy * 3, cx * 4);
-    };
-
-    const onLeave = () => setTilt(0, 0);
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerleave", onLeave);
-    window.addEventListener("blur", onLeave);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("blur", onLeave);
-    };
-  }, []);
 
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
@@ -387,7 +348,7 @@ export function GameMenu({
         <div className="book-scene">
           <div className="book-props" aria-hidden="true" />
 
-          <div className="book-spread" id="bookSpread" ref={spreadRef}>
+          <div className="book-spread" id="bookSpread">
             <nav
               className="book-tabs"
               role="tablist"
