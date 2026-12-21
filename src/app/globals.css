@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
 html,
@@ -13932,4 +13932,267 @@ body {
 }
 .page-flipper {
   display: none !important;
+}
+/* Карты на поле: не перекрывают друг друга и не выходят за ряд */
+.battle-table .row-units {
+  gap: 0.35rem;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.battle-table .unit-card {
+  flex: 0 0 auto;
+  width: 3.6rem;
+  height: 4.7rem;
+  margin: 0;
+}
+
+/* На узких экранах — чуть меньше */
+@media (max-width: 1400px) {
+  .battle-table .unit-card {
+    width: 3.2rem;
+    height: 4.2rem;
+  }
+}
+.battle-table .row-units::-webkit-scrollbar {
+  height: 0;
+}
+/* Карты в руке: текст крупнее и контрастнее */
+.hand-card .hc-text {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: #f0e6d2;
+}
+
+.hand-card .hc-name {
+  font-size: 1.05rem;
+}
+
+.hand-card .hc-latin {
+  display: none; /* если ещё где-то остался */
+}
+/* Карты на поле: имя не обрезается */
+.battle-table .unit-card {
+  overflow: hidden;
+}
+
+.battle-table .unit-card .unit-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.35rem 0.12rem 0.14rem;
+  background: linear-gradient(180deg, transparent, rgba(6, 5, 4, 0.9));
+}
+
+.battle-table .unit-card .unit-name {
+  display: block;
+  min-height: 0;
+  font-size: 0.5rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Карты на столе — компактнее */
+.battle-table .unit-card {
+  width: 3.1rem;
+  height: 4rem;
+}
+
+/* Карты в меню (колода/бестиарий) — компактнее */
+.card-grid--heroes .pick-card--hero,
+.card-grid--bestiary .beast-card {
+  height: 9rem;
+}
+/* Карты в меню — вертикальные, как в Gwent */
+.card-grid--heroes .pick-card--hero,
+.card-grid--bestiary .beast-card {
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 3 / 4.2 !important;
+  width: 100% !important;
+}
+
+.card-grid--heroes,
+.card-grid--bestiary {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  overflow-y: auto;
+  max-height: calc(100% - 4.5rem);
+  align-content: start;
+}
+/* Карты на поле: помещаются в ряд и не обрезаются */
+.battle-table .row-units {
+  overflow: visible !important;
+  min-height: 4.2rem !important;
+  align-items: flex-end;
+  padding-bottom: 0.2rem;
+}
+
+.battle-table .row-plank {
+  overflow: visible !important;
+  min-height: 4.6rem !important;
+}
+
+.battle-table .unit-card {
+  width: 2.9rem !important;
+  height: 3.6rem !important;
+  overflow: visible !important;
+}
+
+.battle-table .unit-card .unit-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.28rem 0.08rem 0.1rem;
+  background: linear-gradient(180deg, transparent, rgba(6, 5, 4, 0.95));
+}
+
+.battle-table .unit-card .unit-name {
+  display: block;
+  min-height: 0;
+  font-size: 0.48rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fdf3d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* Карты на поле — как в Gwent: почти во всю высоту ряда, имя на плашке */
+.battle-table .row-units {
+  align-items: stretch;
+  overflow: visible !important;
+  min-height: 0;
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
+}
+
+.battle-table .unit-card {
+  width: auto !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 3.8 / 5.4;
+  overflow: hidden !important;
+  border-radius: 0.12rem;
+}
+
+.battle-table .unit-card .unit-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.35rem 0.1rem 0.12rem;
+  background: linear-gradient(180deg, transparent, rgba(6, 5, 4, 0.96));
+}
+
+.battle-table .unit-card .unit-name {
+  display: -webkit-box;
+  min-height: 0;
+  font-size: 0.48rem;
+  line-height: 1.1;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: #fdf3d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* Карты на поле: всегда крупные, по высоте ряда, не вылезают */
+.battle-table .table-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.battle-table .board-row {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 4.6rem;
+}
+
+.battle-table .row-plank {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+  overflow: visible !important;
+}
+
+.battle-table .row-units {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow: visible !important;
+  padding: 0.2rem 0.3rem;
+}
+
+.battle-table .unit-card {
+  width: auto !important;
+  height: calc(100% - 0.4rem) !important;
+  max-height: 100% !important;
+  aspect-ratio: 3.8 / 5.4;
+  flex: 0 0 auto;
+  overflow: hidden !important;
+  border-radius: 0.12rem;
+}
+
+.battle-table .unit-card .unit-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.32rem 0.1rem 0.1rem;
+  background: linear-gradient(180deg, transparent, rgba(6, 5, 4, 0.96));
+}
+
+.battle-table .unit-card .unit-name {
+  display: -webkit-box;
+  min-height: 0;
+  font-size: 0.48rem;
+  line-height: 1.1;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: #fdf3d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* Имя на карте поля: две строки целиком, без обрезки */
+.battle-table .unit-card .unit-body {
+  padding: 0.36rem 0.1rem 0.14rem;
+}
+
+.battle-table .unit-card .unit-name {
+  display: -webkit-box;
+  min-height: 1.2rem;
+  max-height: 1.3rem;
+  font-size: 0.44rem;
+  line-height: 1.08;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: #fdf3d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* Имя на карте поля — левее */
+.battle-table .unit-card .unit-name {
+  text-align: left !important;
+  padding-left: 0.28rem !important;
+  padding-right: 0.08rem !important;
+  margin: 0 !important;
 }

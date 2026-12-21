@@ -1020,7 +1020,7 @@ function BoardUnit({
         ) : null}
       </span>
       <span className="unit-body">
-        <span className="unit-name">{def.name}</span>
+        <span className="unit-name">{def.shortName ?? def.name}</span>
       </span>
       <CardFrame />
     </div>
