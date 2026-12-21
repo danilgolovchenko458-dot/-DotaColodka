@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
 
@@ -133,7 +133,7 @@ export function CardZoom({
             {card.frozen ? " · под погодой" : ""}
           </p>
           <h2 className="cz-name">{def.name}</h2>
-          <p className="cz-latin">{def.latin}</p>
+        
 
           <dl className="cz-stats">
             {special ? (

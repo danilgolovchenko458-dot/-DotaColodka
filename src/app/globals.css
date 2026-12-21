@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
 html,
@@ -4819,50 +4819,7 @@ body {
     0 0.62rem 0.95rem rgba(0, 0, 0, 0.48);
 }
 
-/* Рука веером: у каждой карты своя перспектива и наклон, на наведении она выравнивается. */
-.hand-slot {
-  perspective: 900px;
-  perspective-origin: 50% 82%;
-}
 
-.hand-card {
-  transform-origin: 50% 86%;
-  transform: rotateX(8deg);
-  transition:
-    box-shadow 0.18s ease,
-    border-color 0.18s ease,
-    filter 0.18s ease,
-    transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
-  box-shadow:
-    0 0.16rem 0 #120d08,
-    0 0.32rem 0 #090604,
-    0 0.9rem 1.5rem rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 240, 184, 0.08);
-}
-
-.hand-slot:hover .hand-card,
-.hand-slot:focus-within .hand-card {
-  transform: rotateX(0deg) translateZ(14px);
-}
-
-.hand-slot[data-selected="true"] .hand-card {
-  transform: rotateX(0deg) translateZ(18px);
-}
-
-.hand-slot[data-selected="true"] .hand-card {
-  box-shadow:
-    0 0 0 2px rgba(252, 211, 77, 0.55),
-    0 0.16rem 0 #1c1409,
-    0 0.32rem 0 #0d0905,
-    0 1rem 1.8rem rgba(0, 0, 0, 0.58),
-    0 0 42px rgba(252, 211, 77, 0.3);
-}
-
-/* Невысокие окна: наклон мягче, чтобы стол помещался без прокрутки. */
-@media (max-height: 760px) and (min-width: 761px) {
-  .battle-wrap {
-    perspective: 1800px;
-  }
 
   .battle-table {
     --table-tilt: 7deg;
@@ -4877,8 +4834,6 @@ body {
   .hand-fan {
     padding-bottom: 1.1rem;
   }
-}
-
 /* Узкие экраны: 3D-наклон отключается, чтобы стол и рука читались на телефоне. */
 @media (max-width: 760px) {
   .battle-wrap {
@@ -13887,5 +13842,94 @@ body {
 }
 .hand-card .hc-kind,
 .hand-card .hc-row {
+  display: none !important;
+}
+/* Скрыть английские подписи (latin) у всех карт */
+.hc-latin,
+.unit-latin,
+.beast-latin,
+.pick-latin,
+.cz-latin {
+  display: none !important;
+}
+
+.hc-latin { display: none !important; }
+
+/* Облегчаем карты в руке: без drop-shadow, тяжёлых теней и backdrop-filter */
+.hand-card::after,
+.hand-slot[data-selected="true"] .hand-card::after {
+  filter: none !important;
+}
+
+.hand-card {
+  transition: transform 0.18s ease !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: none !important;
+}
+
+.hand-card * {
+  backdrop-filter: none !important;
+}
+
+.hand-slot {
+  will-change: transform;
+}
+
+
+/* Дополнительно облегчаем руку и фон */
+.hand-card .hc-art-img {
+  transition: none !important;
+}
+
+.hand-card:hover .hc-art-img,
+.hand-slot:hover .hc-art-img {
+  transform: none !important;
+}
+
+.hand-slot:hover .hand-card,
+.hand-slot:focus-within .hand-card {
+  transform: translateY(-1rem) rotate(0deg) scale(1.03) !important;
+  transition: transform 0.14s ease !important;
+}
+
+.hand-slot[data-selected="true"] .hand-card {
+  transform: translateY(-1.2rem) rotate(0deg) scale(1.04) !important;
+}
+
+.hand-slot[data-selected="true"]:hover .hand-card,
+.hand-slot[data-selected="true"]:focus-within .hand-card {
+  transform: translateY(-1.3rem) rotate(0deg) scale(1.04) !important;
+}
+/* ВРЕМЕННО: проверить, что тормозит отрисовку */
+.hand-card,
+.hand-card *,
+.unit-card,
+.unit-card *,
+.modal,
+.card-zoom,
+.page-flipper,
+.book-page {
+  box-shadow: none !important;
+  filter: none !important;
+  transition: none !important;
+  animation: none !important;
+  backdrop-filter: none !important;
+}
+.page-flipper,
+.page-flipper * {
+  box-shadow: none !important;
+  filter: none !important;
+  transition-duration: 0.15s !important;
+}
+.page-flipper,
+.page-flipper * {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.page-flipper {
+  transition-duration: 0.35s !important;
+}
+.page-flipper {
   display: none !important;
 }
