@@ -20,6 +20,9 @@
 
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — конструктор колоды: крупные вертикальные карты в сетке, поиск и фильтры одной строкой сверху, счётчики и нижняя полоса действия; отсюда правая страница-сетка 4–5 колонок, карта `5 / 7`, минимум текста на карте и скролл только внутри сетки.
 - [Hearthstone: коллекция карт](https://hearthstone.blizzard.com/) — коллекция с поиском, фильтрами по силе/классу/типу и счётчиком собранной колоды; отсюда фильтры-чипы «Все / 1–3 / 4–6 / 7+» и счётчики «Герои 16/16 · Особые 5/5».
+- [Fable (video game)](<https://en.wikipedia.org/wiki/Fable_(video_game)>) — меню-книга с перелистыванием страниц при переходе между разделами; отсюда лист `.page-flipper` поверх правой страницы, поворот вокруг корешка и смена содержимого в середине переворота.
+- [MDN: rotateY()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateY) — 3D-поворот листа вокруг левого края (`transform-origin: left center`, `preserve-3d`, две грани с `backface-visibility: hidden`).
+- [MDN: Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) — синтез шуршания переворота через `AudioContext`: буфер шума с затуханием, полосовой фильтр и `GainNode` без файла ассета.
 - [Spread (typography)](<https://en.wikipedia.org/wiki/Spread_(typography)>) — второй прогон: разворот книги как физический предмет с левой и правой страницами, корешком посередине и закладками-вкладками по верхнему краю; отсюда `.book-spread`, `.book-spine`, `.book-tabs` и нижняя планка книги.
 - [WAI-ARIA APG: Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) — вкладки-закладки с `role="tablist"`, `role="tab"`, `aria-selected` и управлением с клавиатуры.
 - [MDN: Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) — `pointermove` на `window` и `pointerleave` для лёгкого наклона книги; касания и `prefers-reduced-motion` наклон не включают.

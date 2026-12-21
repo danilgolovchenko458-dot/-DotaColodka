@@ -368,6 +368,113 @@ describe("Меню-книга", () => {
     expect(pkg.dependencies).not.toHaveProperty("gsap");
   });
 
+  it("переворот страницы: лист над правой страницей, смена вида в середине, звук и защита от быстрых кликов", () => {
+    const sound = read("src/game/page-flip-sound.ts");
+    expect(menu).toContain(
+      'import { playPageFlipSound } from "../../game/page-flip-sound";',
+    );
+    expect(menu).toContain("playPageFlipSound();");
+    expect(sound).toContain("export function playPageFlipSound(): void");
+    expect(sound).toContain("window.AudioContext");
+    expect(sound).toContain("webkitAudioContext");
+    expect(sound).toContain("ctx.createBuffer(1, sampleCount, ctx.sampleRate)");
+    expect(sound).toContain('filter.type = "bandpass"');
+    expect(sound).toContain("filter.frequency.setValueAtTime(2200");
+    expect(sound).toContain("exponentialRampToValueAtTime(");
+    expect(sound).toContain("900,");
+    expect(sound).toContain("catch {");
+    expect(sound).not.toContain("new Audio(");
+
+    expect(menu).toContain("const PAGE_FLIP_MID_MS = 270;");
+    expect(menu).toContain("const PAGE_FLIP_FALLBACK_MS = 850;");
+    expect(menu).toContain('className="page-flipper"');
+    expect(menu).toContain('id="pageFlipper"');
+    expect(menu).toContain('className="flipper-face flipper-front"');
+    expect(menu).toContain('className="flipper-face flipper-back"');
+    expect(menu).toContain("ref={flipperRef}");
+    expect(menu).toContain(
+      "const [pendingTab, setPendingTab] = useState<MenuTab | null>(null);",
+    );
+    expect(menu).toContain("const activeTab = pendingTab ?? tab;");
+    expect(menu).toContain("const active = activeTab === item.id;");
+    expect(menu).toContain("aria-busy={pendingTab !== null}");
+    expect(menu).toContain('data-view="rules"');
+    expect(menu).toContain('data-view="settings"');
+
+    const selectStart = menu.indexOf("const selectTab = (next: MenuTab) => {");
+    expect(selectStart).toBeGreaterThanOrEqual(0);
+    const selectTab = menu.slice(
+      selectStart,
+      menu.indexOf("const toggleCard", selectStart),
+    );
+    expect(selectTab).toContain(
+      "if (next === tab || flippingRef.current) return;",
+    );
+    expect(selectTab).toContain(
+      'window.matchMedia("(prefers-reduced-motion: reduce)")',
+    );
+    expect(selectTab).toContain('window.matchMedia("(max-width: 760px)")');
+    expect(selectTab).toContain("setTab(next);");
+    expect(selectTab).toContain("setPendingTab(next);");
+    expect(selectTab).toContain('flipper.classList.add("is-active");');
+    expect(selectTab).toContain("void flipper.offsetWidth;");
+    expect(selectTab).toContain('flipper.classList.add("is-flipping");');
+    expect(selectTab).toContain("PAGE_FLIP_MID_MS");
+    expect(selectTab).toContain("PAGE_FLIP_FALLBACK_MS");
+    expect(selectTab).toContain(
+      'flipper.addEventListener("transitionend", onEnd);',
+    );
+    expect(selectTab).toContain('event.propertyName !== "transform"');
+    expect(selectTab).toContain(
+      'flipper.classList.remove("is-flipping", "is-active");',
+    );
+    expect(menu).toContain("flipCleanupRef.current?.();");
+
+    const flipper = cssBlock(menuCss, ".page-flipper {");
+    expect(flipper).toContain("position: absolute;");
+    expect(flipper).toContain("left: calc(16px + var(--left-page));");
+    expect(flipper).toContain("right: 16px;");
+    expect(flipper).toContain("top: 2.7rem;");
+    expect(flipper).toContain("bottom: 3.8rem;");
+    expect(flipper).toContain("transform-origin: left center;");
+    expect(flipper).toContain("transform-style: preserve-3d;");
+    expect(flipper).toContain("opacity: 0;");
+    expect(flipper).toContain("visibility: hidden;");
+    expect(flipper).toContain("pointer-events: none;");
+
+    const active = cssBlock(menuCss, ".page-flipper.is-active {");
+    expect(active).toContain("opacity: 1;");
+    expect(active).toContain("visibility: visible;");
+    expect(active).toContain("0.54s cubic-bezier(0.42, 0, 0.58, 1)");
+
+    const flipping = cssBlock(menuCss, ".page-flipper.is-flipping {");
+    expect(flipping).toContain("transform: rotateY(-176deg) rotateZ(2deg);");
+
+    const face = cssBlock(menuCss, ".flipper-face {");
+    expect(face).toContain("position: absolute;");
+    expect(face).toContain("backface-visibility: hidden;");
+
+    const back = cssBlock(menuCss, ".flipper-back {");
+    expect(back).toContain("transform: rotateY(180deg);");
+
+    const left = cssBlock(menuCss, ".page-left {");
+    expect(left).toContain("z-index: 3;");
+    const right = cssBlock(menuCss, ".page-right {");
+    expect(right).toContain("z-index: 1;");
+
+    const mobile = cssBlock(menuCss, "@media (max-width: 760px) {");
+    const hiddenOnMobile = cssBlock(mobile, ".book-spine,");
+    expect(hiddenOnMobile).toContain(".page-flipper");
+    expect(hiddenOnMobile).toContain("display: none;");
+
+    const reduced = cssBlock(
+      menuCss,
+      "@media (prefers-reduced-motion: reduce) {",
+    );
+    const reducedFlipper = cssBlock(reduced, ".page-flipper,");
+    expect(reducedFlipper).toContain("transition: none;");
+  });
+
   it("мобильная раскладка ≤760px складывает книгу в колонку и оставляет сетке внутренний скролл", () => {
     const mobile = cssBlock(menuCss, "@media (max-width: 760px) {");
     const spread = cssBlock(mobile, ".book-spread {");

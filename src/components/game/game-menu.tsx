@@ -25,6 +25,7 @@ import {
 } from "../../game/cards";
 import type { CardDef, Row, Side } from "../../game/cards";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
+import { playPageFlipSound } from "../../game/page-flip-sound";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
@@ -52,6 +53,9 @@ const MENU_TABS: readonly { id: MenuTab; label: string }[] = [
   { id: "rules", label: "Правила" },
   { id: "settings", label: "Настройки" },
 ];
+
+const PAGE_FLIP_MID_MS = 270;
+const PAGE_FLIP_FALLBACK_MS = 850;
 
 const POWER_BANDS: readonly {
   id: PowerBand;
@@ -99,6 +103,7 @@ export function GameMenu({
     startingDeck(side, initialDeck),
   );
   const [tab, setTab] = useState<MenuTab>("deck");
+  const [pendingTab, setPendingTab] = useState<MenuTab | null>(null);
   const [search, setSearch] = useState("");
   const [powerFilter, setPowerFilter] = useState<PowerBand>("all");
   const [rowFilter, setRowFilter] = useState<RowFilter>("all");
@@ -108,6 +113,9 @@ export function GameMenu({
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
   const [musicEnabled, setMusicEnabled] = useMusicPreference();
   const spreadRef = useRef<HTMLDivElement>(null);
+  const flipperRef = useRef<HTMLDivElement>(null);
+  const flippingRef = useRef(false);
+  const flipCleanupRef = useRef<(() => void) | null>(null);
 
   // Лёгкий 3D-наклон книги за курсором: ±4° по горизонтали, ±3° по вертикали.
   useEffect(() => {
@@ -182,6 +190,15 @@ export function GameMenu({
   // Ушли из меню — реплика замолкает.
   useEffect(() => () => stopHeroVoice(), []);
 
+  // Ушли из меню во время переворота — снимаем таймеры и слушатель.
+  useEffect(
+    () => () => {
+      flipCleanupRef.current?.();
+      flipCleanupRef.current = null;
+    },
+    [],
+  );
+
   // Реплики героев из колоды подгружаются заранее.
   useEffect(() => {
     for (const id of deck) warmHeroVoice(id);
@@ -238,10 +255,78 @@ export function GameMenu({
   };
 
   const selectTab = (next: MenuTab) => {
-    if (next === tab) return;
-    setTab(next);
+    if (next === tab || flippingRef.current) return;
     setHoverCard(null);
     setFocusCard(null);
+    setZoom(null);
+
+    const flipper = flipperRef.current;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const narrowScreen =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 760px)").matches;
+    if (!flipper || reducedMotion || narrowScreen) {
+      setTab(next);
+      return;
+    }
+
+    // Подсветка вкладки переходит сразу, а содержимое — в середине переворота.
+    flippingRef.current = true;
+    setPendingTab(next);
+    playPageFlipSound();
+
+    let swapped = false;
+    let finished = false;
+    let midTimer: number | null = null;
+    let fallbackTimer: number | null = null;
+    let onEnd: ((event: TransitionEvent) => void) | null = null;
+
+    const swap = () => {
+      if (swapped) return;
+      swapped = true;
+      setTab(next);
+    };
+
+    const cleanup = () => {
+      if (midTimer !== null) window.clearTimeout(midTimer);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      midTimer = null;
+      fallbackTimer = null;
+      if (onEnd) flipper.removeEventListener("transitionend", onEnd);
+      flipper.classList.remove("is-flipping", "is-active");
+      flippingRef.current = false;
+      flipCleanupRef.current = null;
+    };
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      swap();
+      cleanup();
+      setPendingTab(null);
+    };
+
+    onEnd = (event: TransitionEvent) => {
+      if (event.target !== flipper || event.propertyName !== "transform") {
+        return;
+      }
+      finish();
+    };
+
+    flipCleanupRef.current = cleanup;
+    midTimer = window.setTimeout(() => {
+      midTimer = null;
+      swap();
+    }, PAGE_FLIP_MID_MS);
+    fallbackTimer = window.setTimeout(finish, PAGE_FLIP_FALLBACK_MS);
+    flipper.addEventListener("transitionend", onEnd);
+
+    // Сначала показываем лист, затем запускаем transition после reflow.
+    flipper.classList.add("is-active");
+    void flipper.offsetWidth;
+    flipper.classList.add("is-flipping");
   };
 
   const toggleCard = (card: CardDef) => {
@@ -274,6 +359,7 @@ export function GameMenu({
   const openZoom = (card: CardDef) => setZoom(menuZoomCard(card));
 
   const buff = SIDE_BUFF_INFO[side];
+  const activeTab = pendingTab ?? tab;
   const heroCountLabel = `${selectedHeroes}/${DECK_HERO_COUNT}`;
   const specialCountLabel = `${selectedSpecials}/${DECK_SPECIAL_COUNT}`;
   const searchPlaceholder =
@@ -307,7 +393,7 @@ export function GameMenu({
               aria-label="Разделы книги"
             >
               {MENU_TABS.map((item) => {
-                const active = tab === item.id;
+                const active = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
@@ -395,9 +481,11 @@ export function GameMenu({
               id="bookPage"
               role="tabpanel"
               aria-labelledby={`book-tab-${tab}`}
+              aria-busy={pendingTab !== null}
+              data-view={tab}
             >
               {tab === "deck" || tab === "bestiary" ? (
-                <div className="page-inner">
+                <div className="page-inner" data-view={tab}>
                   <header className="deck-toolbar">
                     <div className="toolbar-top">
                       <div className="search-wrap">
@@ -759,7 +847,10 @@ export function GameMenu({
               ) : null}
 
               {tab === "rules" ? (
-                <div className="page-inner page-inner--scroll">
+                <div
+                  className="page-inner page-inner--scroll"
+                  data-view="rules"
+                >
                   <div className="page-panel rules-panel">
                     <div className="panel-head">
                       <p className="panel-kicker">Памятка</p>
@@ -771,7 +862,10 @@ export function GameMenu({
               ) : null}
 
               {tab === "settings" ? (
-                <div className="page-inner page-inner--scroll">
+                <div
+                  className="page-inner page-inner--scroll"
+                  data-view="settings"
+                >
                   <div className="page-panel settings-panel">
                     <div className="panel-head">
                       <p className="panel-kicker">Настройки</p>
@@ -824,6 +918,16 @@ export function GameMenu({
                 </div>
               ) : null}
             </main>
+
+            <div
+              className="page-flipper"
+              id="pageFlipper"
+              aria-hidden="true"
+              ref={flipperRef}
+            >
+              <div className="flipper-face flipper-front" />
+              <div className="flipper-face flipper-back" />
+            </div>
 
             <footer className="book-footer">
               <span
