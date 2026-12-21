@@ -16,6 +16,19 @@
 - [Gwent: The Witcher Card Game (Wikipedia)](https://en.wikipedia.org/wiki/Gwent:_The_Witcher_Card_Game) — колода собирается из выбранной фракции с уникальной способностью лидера; есть минимальный размер колоды и доля отрядов.
 - [Hearthstone (Wikipedia)](https://en.wikipedia.org/wiki/Hearthstone) — выбор героя-класса с уникальной силой героя, колода из 30 карт из коллекции и драфт колоды в «Арене» из предложенных на выбор карт.
 
+## Меню-книга и сетка коллекции
+
+- [Gwent: The Witcher Card Game](https://www.playgwent.com/) — конструктор колоды: крупные вертикальные карты в сетке, поиск и фильтры одной строкой сверху, счётчики и нижняя полоса действия; отсюда правая страница-сетка 4–5 колонок, карта `5 / 7`, минимум текста на карте и скролл только внутри сетки.
+- [Hearthstone: коллекция карт](https://hearthstone.blizzard.com/) — коллекция с поиском, фильтрами по силе/классу/типу и счётчиком собранной колоды; отсюда фильтры-чипы «Все / 1–3 / 4–6 / 7+» и счётчики «Герои 16/16 · Особые 5/5».
+- [Fable (video game)](<https://en.wikipedia.org/wiki/Fable_(video_game)>) — меню-книга с перелистыванием страниц при переходе между разделами; отсюда лист `.page-flipper` поверх правой страницы, поворот вокруг корешка и смена содержимого в середине переворота.
+- [MDN: rotateY()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateY) — 3D-поворот листа вокруг левого края (`transform-origin: left center`, `preserve-3d`, две грани с `backface-visibility: hidden`).
+- [MDN: HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) — шуршание переворота из готового WAV через `new Audio()`: `preload = "auto"`, сброс `currentTime` перед повтором и `play()` с перехватом отказа, без Web Audio.
+- [Spread (typography)](<https://en.wikipedia.org/wiki/Spread_(typography)>) — второй прогон: разворот книги как физический предмет с левой и правой страницами, корешком посередине и закладками-вкладками по верхнему краю; отсюда `.book-spread`, `.book-spine`, `.book-tabs` и нижняя планка книги.
+- [WAI-ARIA APG: Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) — вкладки-закладки с `role="tablist"`, `role="tab"`, `aria-selected` и управлением с клавиатуры.
+- [MDN: Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) — `pointermove` на `window` и `pointerleave` для лёгкого наклона книги; касания и `prefers-reduced-motion` наклон не включают.
+- [MDN: rotateX()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateX) — `rotateX(var(--rx)) rotateY(var(--ry))` на развороте вокруг перспективы сцены: наклон до `±4deg` по горизонтали и `±3deg` по вертикали.
+- [MDN: getBoundingClientRect()](https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect) — нормировка курсора к центру книги для угла наклона.
+
 ## Фэнтезийное оформление
 
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — золочёные резные рамы карт, погодные эффекты поверх рядов, гербовые панели.
@@ -36,7 +49,7 @@
 - [Marvel Snap](https://www.marvelsnap.com/) — компактные полноэкранные поля и крупные читаемые карты на столе без наклона камеры.
 - [Tabletop Simulator](https://www.tabletopsimulator.com/) — вид строго сверху на стол в настольных играх: плоскость столешницы без перспективных искажений, чтобы карты читались.
 - [MDN: flex](https://developer.mozilla.org/en-US/docs/Web/CSS/flex) — равное растягивание половин и рядов на всю высоту экрана вместо фиксированных высот.
-- [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карта на поле берёт высоту от ряда, а ширину — из пропорции 4.15 / 5.35.
+- [MDN: aspect-ratio](https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio) — карты руки и поля держат единый вертикальный формат `5 / 7`: ширина следует из высоты карты, а не наоборот.
 - [MDN: длины относительно вьюпорта](https://developer.mozilla.org/en-US/docs/Web/CSS/length#relative_length_units_based_on_viewport) — `100dvh` и `clamp()` с `vh`/`vw`, чтобы шапка, ряды и рука подстраивались под высоту окна.
 - [MDN: repeating-linear-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-linear-gradient) — слоистые полосы досок и волокон дерева на столешнице и рядах без растровых текстур.
 - [MDN: box-shadow](https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow) — несколько `inset`-теней собирают плоскую деревянно-бронзовую раму по краю экрана, фаски и внутренние рамки рядов.
@@ -65,13 +78,25 @@
 - [Diorama (Wikipedia)](https://en.wikipedia.org/wiki/Diorama) — второй прогон: наклонная плоскость и ложная перспектива в компактной сцене; отсюда наклон стола и тёплое световое пятно.
 - [Proscenium (Wikipedia)](https://en.wikipedia.org/wiki/Proscenium) — второй прогон: рама сцены, отделяющая действие от зрителя; отсюда тёмная рама стола и виньетка.
 
+## Объёмный туман на WebGL
+
+- [MDN: WebGL API](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API) — WebGL1-контекст, шейдеры, буфер, `viewport()` и полноэкранная отрисовка тумана на canvas ряда.
+- [MDN: Adding 2D content to a WebGL context](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Tutorial/Adding_2D_content_to_a_WebGL_context) — вершинный и фрагментный шейдеры, `a_pos`, varying `v_uv` и `drawArrays` для четырёхугольника во весь ряд.
+- [The Book of Shaders: Noise](https://thebookofshaders.com/11/) — value noise, hash и fBm в несколько октав: три слоя тумана с разными масштабами и направлениями дрейфа.
+- [The Book of Shaders: Shaping functions](https://thebookofshaders.com/05/) — `smoothstep` и `mix`: плотность, маска краёв ряда, кромочный свет и палитра от глубокой синевы к светлой дымке.
+- [MDN: ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) — пересчёт внутреннего разрешения `0.6×` при изменении размеров ряда.
+- [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза шейдера на скрытой вкладке.
+- [web.dev: prefers-reduced-motion](https://web.dev/articles/prefers-reduced-motion) — уважение к уменьшенному движению статичным кадром `u_time`.
+
+Рефы выше задают объёмный туман на ряду дальнего боя (`FogCanvas`) и снимают прежние запреты WebGL для тумана из записей ⚖️ gwent-unreal-rain-canvas, ⚖️ gwent-row-weather-fields, ⚖️ gwent-hand-fan-and-weather-3d и ⚖️ top-view-table; на дождь, снег и остальные слои они не переносятся.
+
 ## Живой фон и атмосфера
 
 - [Wallpaper Engine](https://www.wallpaperengine.io/) — живые обои рабочего стола: зацикленное видео на весь экран за интерфейсом, приглушённое виньеткой и тонировкой, чтобы передний план читался.
 - [MDN: `<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video) — `muted`, `loop`, `playsinline`, `autoplay` и `poster` для фонового видео без звука и с мгновенным первым кадром.
 - [FFmpeg: xfade](https://ffmpeg.org/ffmpeg-filters.html#xfade) — перекрытие первых секунд ролика с его концом, из которого получается бесшовная петля без прыжка на стыке.
 - [Gwent: The Witcher Card Game — конструктор колоды (референс владельца)](https://www.playgwent.com/) — тёмная антикварная бронза и глубокий сине-зелёный, кожаная фактура старого фона, приглушённый свет и золотая оплётка панелей; фон поддерживает фракцию и не спорит с картами.
-- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — тёмно-коричневый деревянный стол на весь экран: шесть горизонтальных рядов с эмбоссированными иконками и круглыми медальонами силы, тёмные панели сторон с портретом, именем, счётчиками, крупным круглым счётом и статусом «Пас», крупная карта лидера под панелью, зелёная колода и красный сброс с числами справа, крестик закрытия, компактные карты поля с силой в кружке и нижняя полоса погоды.
+- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — тёмно-коричневый деревянный стол на весь экран: шесть горизонтальных рядов с эмбоссированными иконками и круглыми медальонами силы, тёмные панели сторон с портретом, именем, счётчиками, крупным круглым счётом и статусом «Пас», крупная карта лидера под панелью, зелёная колода и красный сброс с числами справа, крестик закрытия, вертикальные карты поля во всю высоту ряда с силой в маленьком гранёном ромбе в углу, который не закрывает арт, и нижняя полоса погоды.
 - [Codrops: Creative CSS & Canvas experiments](https://tympanus.net/codrops/) — каталог приёмов с canvas-частицами, туманом и интерактивом на `requestAnimationFrame`.
 - [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-контекст, `requestAnimationFrame`, `devicePixelRatio` и очистка слушателей.
 - [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза анимации, когда вкладка скрыта.
@@ -82,6 +107,7 @@
 
 ## Просмотр карты, голоса и горячие клавиши
 
+- [Gwent: The Witcher Card Game — карта Хеймдалля (референс владельца)](https://www.playgwent.com/) — вертикальная карта `5 / 7`: сила в круглом медальоне слева сверху, вертикальная лента способности вдоль левого края, крупный арт на всю карту и пергаментная плашка с именем и правилом внизу; отсюда единая анатомия карт руки и поля, широкие ряды с крупными картами и подъём карты при наведении.
 - [Hearthstone](https://hearthstone.blizzard.com/) — карта в руке раскрывается целиком при наведении и осмотре; отсюда рука веером и крупный просмотр карты.
 - [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — модальный просмотр карты: `role="dialog"`, `aria-modal`, фокус внутрь, закрытие по Esc и клику по фону.
 - [MDN: KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) — горячая клавиша Q по `event.key`, без модификаторов и не в полях ввода.
@@ -112,8 +138,32 @@
 - [MDN: Advanced techniques: Creating and sequencing audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques) — планирование нот с опережением по `currentTime` и зацикленная последовательность без дрейфа таймера.
 - [MDN: ConvolverNode](https://developer.mozilla.org/en-US/docs/Web/API/ConvolverNode) — свёрточный ревербератор с процедурным импульсом для объёма боевого зала.
 - [Ducking (Wikipedia)](https://en.wikipedia.org/wiki/Ducking) — приглушение музыки под голос: в кино и на радио диалог всегда звучит поверх музыкальной подложки; отсюда музыка уходит на 35% на время реплики героя.
+- [MDN: aria-pressed](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed) — переключатель музыки остаётся кнопкой с состоянием и доступным именем, даже когда показывает только компактную иконку-ноту `♪` с диагональной чертой в выключенном виде; прежнее удаление музыки отменено записью ⚖️ battle-polish-music-return.
 - [Taiko (Wikipedia)](https://en.wikipedia.org/wiki/Taiko) — боевые барабаны тайко как основа ритма: низкие удары, томы и малый барабан ведут бой, а не отвлекают от чтения карт.
 - [Film score (Wikipedia)](https://en.wikipedia.org/wiki/Film_score) — второй прогон: музыка кино ведёт сцену лейтмотивом и подчиняется репликам; отсюда короткая зацикленная тема в ре миноре, которая начинается с «В бой!» и молчит в меню.
+
+## Веер карт и 3D-погода
+
+- [Gwent: The Witcher Card Game — рука веером (референс владельца)](https://www.playgwent.com/) — карты в руке слегка перекрывают друг друга и стоят большим наклоном веера; карта под мышкой поднимается и подсвечивается, остальные остаются на месте.
+- [Gwent: погодные карты (Biting Frost)](https://gwent.fandom.com/wiki/Biting_Frost) — погодные карты живут атмосферным эффектом в самом арте: мороз, туман и дождь читаются как погода, а не только как значок и подпись.
+- [MDN: transform-function rotate()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotate) — наклон карт веера вокруг нижнего края и выравнивание карты в ноль при наведении.
+- [MDN: transform-function translate()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translate) — подъём карты при наведении и дуга веера для крайних карт.
+- [MDN: background-position](https://developer.mozilla.org/en-US/docs/Web/CSS/background-position) — бесконечный бесшовный ход снежинок, струй дождя, полос тумана и искр: слой с повторяющимися градиентами сдвигается по циклу без новых элементов.
+- [MDN: repeating-conic-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-conic-gradient) — вращающиеся лучи солнца у «Ясной погоды».
+- [MDN: @keyframes](https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes) — циклические анимации частиц, дрейфа облаков, пульса свечения и вспышки молнии; при `prefers-reduced-motion: reduce` все они выключаются.
+- [MDN: transform-style](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-style) и [MDN: translateZ()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translateZ) — слои неба, облаков, частиц и свечения на разной глубине внутри 3D-сцены погоды.
+- [MDN: perspective-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective-origin) — точка схода, которую можно медленно двигать в `@keyframes`: ближние слои погоды смещаются сильнее дальних, и глубина читается в движении.
+- [Gwent: погодные эффекты поверх рядов](https://gwent.fandom.com/wiki/Biting_Frost) — в бою погода — это не только значок и синяя накидка, а туман, дождь или мороз, проходящие по всей линии ряда поверх карт; отсюда поля погоды `.row-weather` на рядах и слой ледяной кромки `.row-frost-layer` у замороженного ряда ближнего боя.
+- [MDN: mix-blend-mode](https://developer.mozilla.org/en-US/docs/Web/CSS/mix-blend-mode) — наложение `screen` растворяет чёрный фон панорамы инея и складывает ледяную кромку с деревом ряда.
+- [MDN: background-size](https://developer.mozilla.org/en-US/docs/Web/CSS/background-size) — `auto 100%` с `repeat-x` повторяет широкую панораму кристаллов по ряду, сохраняя их пропорции, а `100% 100%` растягивает кромку инея на всю доску.
+- [Unreal Engine: Niagara Visual Effects System](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-visual-effects-system-in-unreal-engine) — объёмный дождь из частиц: несколько планов капель с глубиной резкости, брызги у поверхности, мгла и вспышка молнии; отсюда сцена `RainCanvas` вместо плоских полос, а по записи ⚖️ battle-polish-music-return струи косые (4–7°): дальние тонкие, короткие и медленные, ближние крупные, длинные и быстрые, брызги только в нижней трети.
+- [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-canvas с циклом кадров, `devicePixelRatio` и `requestAnimationFrame`: на нём рисуется ливень на ряду осады.
+
+## Карты поля как в Gwent
+
+- [Gwent: The Witcher Card Game — доска боя (референс владельца)](https://www.playgwent.com/) — карты в рядах стоят вертикально на всю высоту ряда и собраны по центру плотно, почти без зазора; сила — в маленьком гранёном самоцвете-ромбе в левом верхнем углу карты, который закрывает только угол и не мешает читать арт; имя — компактной подписью внизу, а полный текст остаётся в просмотре.
+- [Gwent Homecoming — доска боя, кадр TechRaptor](https://techraptor.net/sites/default/files/imports/2018/10/gwent-homecoming-preview-3.png) — карты заполняют высоту ряда от рамки до рамки, арт во весь лист, сила — цветной ромб в углу, между картами узкий зазор.
+- [Gwent Homecoming — доска боя, кадр Team Leviathan Gaming](https://teamleviathangaming.com/wp-content/uploads/2020/04/homecoming-board.jpg) — та же раскладка сбоку: вертикальные карты во всю высоту ряда, плотная группа по центру, угол силы не перекрывает портрет.
 
 ## Содержание
 
@@ -124,4 +174,4 @@
 - [Веер карт в руке (бридж, покер)](<https://en.wikipedia.org/wiki/Hand_(cards)>) — карты перекрывают друг друга и раскрываются при наведении; рука растёт от центра к краям.
 - [Счёт по сетам в теннисе](https://en.wikipedia.org/wiki/Tennis_scoring_system) — у матча отдельный счёт по раундам-сетам и отдельный счёт текущего раунда.
 
-Что общего у сильных: каждый донор решает одну задачу и не тащит лишнего. Gwent даёт решение «играть или пасовать», погоду, особые карты ряда, сборку колоды из выбранной фракции и флавор в карточке, Hearthstone — руку, которая физически лежит перед игроком, выбор героя-класса, колоду из предложенных карт, крупный осмотр карты с отдельной строкой флавора, резную раму и боевую музыку, которая уступает голосам, Dota 2 — узнаваемых героев, две стороны, строгие металлические панели, реплики героев и их истории, веер карт — форму руки, счёт по сетам — отдельную шкалу раундов, плотные текстуры и рамки — ощущение старинной фэнтезийной колоды, игровые шрифты с кириллицей — характер заголовков при читаемом тексте, WAI-ARIA — поведение модального просмотра по Q, а живой фон, как циклорама, задаёт настроение сцены и следует за выбранной стороной; Gwent, диорама и сцена-коробка дают физический стол с рамой, торцами и врезными рядами, который держит взгляд на картах, а не на фоне; цифровые карточные столы (Runeterra, Marvel Snap) и настольный вид сверху (Tabletop Simulator) дают полноэкранную раскладку без перспективы, где ряды и карты читаются сразу, а рука лежит поверх нижнего края; Web Audio, киношный лейтмотив, тайко и радийный ducking дают боевую музыку без файлов и сети, которая не спорит с репликами.
+Что общего у сильных: каждый донор решает одну задачу и не тащит лишнего. Gwent даёт решение «играть или пасовать», погоду, особые карты ряда, сборку колоды из выбранной фракции, флавор в карточке, а карты поля — вертикальными во всю высоту ряда, плотно и по центру, с силой в маленьком гранёном самоцвете-ромбе в углу, который не закрывает арт, Hearthstone — руку, которая физически лежит перед игроком, выбор героя-класса, колоду из предложенных карт, крупный осмотр карты с отдельной строкой флавора, резную раму и боевую музыку, которая уступает голосам, Dota 2 — узнаваемых героев, две стороны, строгие металлические панели, реплики героев и их истории, веер карт — форму руки, счёт по сетам — отдельную шкалу раундов, плотные текстуры и рамки — ощущение старинной фэнтезийной колоды, игровые шрифты с кириллицей — характер заголовков при читаемом тексте, WAI-ARIA — поведение модального просмотра по Q, а живой фон, как циклорама, задаёт настроение сцены и следует за выбранной стороной; Gwent, диорама и сцена-коробка дают физический стол с рамой, торцами и врезными рядами, который держит взгляд на картах, а не на фоне; цифровые карточные столы (Runeterra, Marvel Snap) и настольный вид сверху (Tabletop Simulator) дают полноэкранную раскладку без перспективы, где ряды и карты читаются сразу, а рука лежит поверх нижнего края; Web Audio, киношный лейтмотив, тайко и радийный ducking дают боевую музыку без файлов и сети, которая не спорит с репликами; WebGL, Book of Shaders и ResizeObserver дают объёмный fBm-туман на ряду дальнего боя, который остаётся лёгким и уважает reduced motion.

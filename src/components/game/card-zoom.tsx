@@ -6,18 +6,18 @@ import { useEffect, useRef } from "react";
 import {
   ABILITY_INFO,
   ROW_INFO,
-  RUNE_INFO,
   SIDE_INFO,
   SPECIAL_INFO,
-  WEATHER_INFO,
   cardArt,
   cardById,
   cardIcon,
   cardRule,
   cardScope,
+  weatherArt,
 } from "../../game/cards";
 import type { Side } from "../../game/cards";
 import { CardFrame } from "./card-frame";
+import { WeatherScene } from "./weather-scene";
 
 export type ZoomOrigin = "hand" | "board" | "collection";
 
@@ -66,10 +66,7 @@ export function CardZoom({
     : card.origin === "collection"
       ? `Коллекция · ${info.name}`
       : `В руке · ${info.name}`;
-  const weatherName =
-    def.kind === "weather" && def.row ? WEATHER_INFO[def.row].name : null;
-  const runeName =
-    def.kind === "rune" && def.row ? RUNE_INFO[def.row].name : null;
+  const art = weatherArt(def.id);
   const ruleTitle =
     def.kind === "hero"
       ? ability.name || "Без способности"
@@ -79,12 +76,6 @@ export function CardZoom({
       ? ability.text ||
         "Способности нет: карта просто добавляет силу в свой ряд."
       : rule;
-  const extra =
-    def.kind === "weather" && weatherName && weatherName !== def.name
-      ? `Погода ряда: «${weatherName}».`
-      : def.kind === "rune" && runeName && runeName !== def.name
-        ? `Руна ряда: «${runeName}».`
-        : null;
 
   return (
     <div
@@ -114,9 +105,19 @@ export function CardZoom({
           ✕
         </button>
 
-        <div className={`cz-art cz-art--${def.kind}`}>
-          {special ? (
+        <div
+          className={`cz-art cz-art--${def.kind} ${art ? "cz-art--photo" : ""}`}
+        >
+          {art ? (
+            <img
+              className="cz-img cz-img--weather"
+              src={art}
+              alt=""
+              draggable={false}
+            />
+          ) : special ? (
             <>
+              <WeatherScene def={def} />
               <span
                 className={`cz-special-bg cz-special-bg--${def.kind}`}
                 aria-hidden="true"
@@ -208,7 +209,6 @@ export function CardZoom({
           <div className="cz-rule">
             <h3>{ruleTitle}</h3>
             <p>{ruleText}</p>
-            {extra ? <p className="cz-extra">{extra}</p> : null}
           </div>
 
           <div className="cz-lore">

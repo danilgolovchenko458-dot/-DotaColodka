@@ -4,11 +4,10 @@
 
 import Link from "next/link";
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { applyAiAction, chooseAiAction } from "../../game/ai";
@@ -16,18 +15,18 @@ import {
   ABILITY_INFO,
   ROWS,
   ROW_INFO,
-  RUNE_INFO,
   SIDE_BUFF_INFO,
   SIDE_INFO,
-  SIDES,
   SPECIAL_INFO,
-  SPECIAL_KINDS,
   WEATHER_INFO,
   cardArt,
   cardById,
   cardIcon,
   cardRule,
   cardScope,
+  weatherArt,
+  weatherName,
+  weatherRule,
 } from "../../game/cards";
 import type { CardDef, Row, Side } from "../../game/cards";
 import {
@@ -53,10 +52,10 @@ import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 import { MusicToggle, useMusicPreference } from "./music-toggle";
+import { RulesList } from "./rules-list";
+import { RowWeather, WeatherScene } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
-/** Сколько карт рука показывает в веере одновременно; остальные доступны прокруткой окна. */
-const HAND_WINDOW = 7;
 
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
@@ -83,8 +82,6 @@ function playTarget(unit: Unit, playerSide: Side): Target | null {
       };
     case "weather":
       return def.row ? { owner: "any", rows: [def.row] } : null;
-    case "rune":
-      return def.row ? { owner: playerSide, rows: [def.row] } : null;
     case "banner":
       return { owner: playerSide, rows: ROWS };
     case "clear":
@@ -110,8 +107,6 @@ function hintFor(unit: Unit, playerSide: Side): string {
         : `«${def.name}» → кликните по ряду «${rowName}» на своём поле`;
     case "weather":
       return `«${def.name}» → кликните по ряду «${rowName}» на любом поле`;
-    case "rune":
-      return `«${def.name}» → кликните по своему ряду «${rowName}»`;
     case "banner":
       return `«${def.name}» → кликните по любому своему ряду`;
     case "clear":
@@ -380,12 +375,6 @@ export function GameBoard() {
   };
 
   const lastLog = game.log[game.log.length - 1];
-  const handPreviewCard =
-    hoverCard?.origin === "hand"
-      ? hoverCard
-      : focusCard?.origin === "hand"
-        ? focusCard
-        : null;
   const hint = selectedUnit ? hintFor(selectedUnit, playerSide) : "";
   const target = selectedUnit ? playTarget(selectedUnit, playerSide) : null;
   const winnerInfo =
@@ -441,6 +430,7 @@ export function GameBoard() {
             side={enemySide}
             game={game}
             top
+            targeting={Boolean(target)}
             targetRows={targetsOnSide(target, enemySide)}
             onRowClick={handleRowClick}
             onHoverCard={setHoverCard}
@@ -469,7 +459,7 @@ export function GameBoard() {
                 disabled={game.phase !== "playing" || !zoomCandidate}
                 title="Посмотреть карту крупно (Q)"
               >
-                Крупно · Q
+                🔍 Осмотр (Q)
               </button>
               <button
                 type="button"
@@ -486,13 +476,14 @@ export function GameBoard() {
             side={playerSide}
             game={game}
             isPlayer
+            targeting={Boolean(target)}
             targetRows={targetsOnSide(target, playerSide)}
             onRowClick={handleRowClick}
             onHoverCard={setHoverCard}
             onFocusCard={setFocusCard}
           />
 
-          <WeatherStrip weather={game.weather} />
+          <WeatherStrip weather={game.weather} weatherBy={game.weatherBy} />
         </section>
       </div>
 
@@ -504,11 +495,6 @@ export function GameBoard() {
         onHoverCard={setHoverCard}
         onFocusCard={setFocusCard}
       />
-
-      {/* Крупная копия карты из руки при наведении или фокусе — поверх стола, но под шапкой и модалками. */}
-      {!zoom && !rulesOpen && game.phase === "playing" ? (
-        <HandPreview card={handPreviewCard} />
-      ) : null}
 
       {game.phase === "roundEnd" ? (
         <Overlay>
@@ -587,6 +573,7 @@ function Crystals({ wins }: { wins: number }) {
 function TableHalf({
   side,
   game,
+  targeting = false,
   targetRows,
   onRowClick,
   onHoverCard,
@@ -596,6 +583,7 @@ function TableHalf({
 }: {
   side: Side;
   game: GameState;
+  targeting?: boolean;
   targetRows: Row[];
   onRowClick: (owner: Side, row: Row) => void;
   onHoverCard: (card: ZoomCard | null) => void;
@@ -633,27 +621,30 @@ function TableHalf({
           const units = player.board[row];
           const isTarget = targetRows.includes(row);
           const weatherHere = game.weather[row];
+          const weatherSource = weatherHere
+            ? (game.weatherBy[row] ?? null)
+            : null;
           const protectedRow = player.banners[row];
-          const rune = player.runes[row];
           const frozen = isRowWeathered(game, side, row);
           const rowTotal = rowPower(game, side, row);
           const rowClass = [
             "board-row",
             `board-row--${row}`,
             isTarget ? "board-row--target" : "",
+            targeting && !isTarget ? "board-row--invalid" : "",
             frozen ? "board-row--weather" : "",
             protectedRow ? "board-row--banner" : "",
-            rune && !frozen ? "board-row--rune" : "",
           ]
             .filter(Boolean)
             .join(" ");
-          const hasEffects = weatherHere || rune || protectedRow;
+          const hasEffects = weatherHere || protectedRow;
           return (
             <div
               key={row}
               className={rowClass}
               data-row={row}
               data-owner={side}
+              data-count={units.length}
               data-icon={ROW_INFO[row].icon}
             >
               <div className="row-plank">
@@ -677,21 +668,13 @@ function TableHalf({
                           className={`row-badge row-badge--weather ${protectedRow ? "row-badge--blocked" : ""}`}
                           title={
                             protectedRow
-                              ? "Погода: не действует — ряд под знаменем"
-                              : `Погода: ${WEATHER_INFO[row].name} — сила карт ряда равна 1`
+                              ? `Погода: «${weatherName(row, weatherSource)}» не действует — ряд под знаменем`
+                              : `Погода: ${weatherName(row, weatherSource)} — ${weatherRule(row, weatherSource)}`
                           }
                         >
                           <span aria-hidden="true">
                             {WEATHER_INFO[row].icon}
                           </span>
-                        </span>
-                      ) : null}
-                      {rune ? (
-                        <span
-                          className="row-badge row-badge--rune"
-                          title={`Руна: ${RUNE_INFO[row].name} — +2 к силе ваших карт в ряду`}
-                        >
-                          <span aria-hidden="true">{RUNE_INFO[row].icon}</span>
                         </span>
                       ) : null}
                       {protectedRow ? (
@@ -733,6 +716,7 @@ function TableHalf({
                     </button>
                   ) : null}
                 </div>
+                {frozen ? <RowWeather row={row} /> : null}
               </div>
             </div>
           );
@@ -789,9 +773,7 @@ function PlayerCard({
   isPlayer: boolean;
 }) {
   const info = SIDE_INFO[side];
-  const buff = SIDE_BUFF_INFO[side];
   const active = game.phase === "playing" && game.turn === side;
-  const dawnSpent = side === "radiant" && !player.dawnReady;
   const passed = player.passed && game.phase === "playing";
   const status = passed ? "Пас" : active ? "Ход" : "Ждёт";
   const statusClass = passed
@@ -832,12 +814,6 @@ function PlayerCard({
           </span>
         </div>
         <div className="table-player-tags">
-          <span
-            className={`side-buff ${dawnSpent ? "side-buff--spent" : ""}`}
-            title={`${buff.name}: ${dawnSpent ? "уже сработало в этом раунде" : buff.text}`}
-          >
-            <span aria-hidden="true">{buff.icon}</span> {buff.name}
-          </span>
           <span className={`table-status ${statusClass}`}>{status}</span>
         </div>
         <div className="table-player-meta">
@@ -927,13 +903,19 @@ function Pile({
 }
 
 /** Нижняя полоса погоды: три слота рядов с активной погодой или «Ясно». */
-function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
-  const summary = ROWS.map(
-    (row) =>
-      `${ROW_INFO[row].name.toLowerCase()} — ${
-        weather[row] ? WEATHER_INFO[row].name : "ясно"
-      }`,
-  ).join(", ");
+function WeatherStrip({
+  weather,
+  weatherBy,
+}: {
+  weather: Record<Row, boolean>;
+  weatherBy: Record<Row, Side | null>;
+}) {
+  const summary = ROWS.map((row) => {
+    const source = weather[row] ? (weatherBy[row] ?? null) : null;
+    return `${ROW_INFO[row].name.toLowerCase()} — ${
+      weather[row] ? weatherName(row, source) : "ясно"
+    }`;
+  }).join(", ");
   return (
     <div
       className="weather-strip"
@@ -942,24 +924,24 @@ function WeatherStrip({ weather }: { weather: Record<Row, boolean> }) {
     >
       {ROWS.map((row) => {
         const on = weather[row];
+        const source = on ? (weatherBy[row] ?? null) : null;
+        const name = weatherName(row, source);
         return (
           <span
             key={row}
             className={`weather-slot ${on ? "weather-slot--on" : ""}`}
+            data-weather={on ? row : "clear"}
             title={
               on
-                ? `${ROW_INFO[row].name}: ${WEATHER_INFO[row].name}`
+                ? `${ROW_INFO[row].name}: ${name} — ${weatherRule(row, source)}`
                 : `${ROW_INFO[row].name}: ясно`
             }
             aria-hidden="true"
           >
+            <span className="weather-dot" />
             <span className="weather-row-icon">{ROW_INFO[row].icon}</span>
             <span className="weather-row-name">{ROW_INFO[row].name}</span>
-            <span className="weather-name">
-              {on
-                ? `${WEATHER_INFO[row].icon} ${WEATHER_INFO[row].name}`
-                : "Ясно"}
-            </span>
+            <span className="weather-name">{on ? name : "Ясно"}</span>
           </span>
         );
       })}
@@ -1005,7 +987,7 @@ function BoardUnit({
   const blur = () => onFocusCard(null);
   return (
     <div
-      className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""}`}
+      className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""} ${ability.name ? "unit-card--ability" : ""}`}
       title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""} · Q — крупно`}
       tabIndex={0}
       aria-label={`${def.name} (${def.latin}) — сила ${power}${frozen ? ", под погодой" : ""}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}. Нажмите Q, чтобы рассмотреть карту.`}
@@ -1024,18 +1006,18 @@ function BoardUnit({
         <span className="unit-art-fade" aria-hidden="true" />
         <span className="unit-top">
           <span className={powerClass}>{power}</span>
-          {ability.name ? (
-            <span
-              className="unit-ability"
-              title={`${ability.name}: ${ability.text}`}
-            >
-              <span className="unit-ability-icon" aria-hidden="true">
-                {ability.icon}
-              </span>
-              <span className="unit-ability-name">{ability.name}</span>
-            </span>
-          ) : null}
         </span>
+        {ability.name ? (
+          <span
+            className="unit-ability"
+            title={`${ability.name}: ${ability.text}`}
+          >
+            <span className="unit-ability-icon" aria-hidden="true">
+              {ability.icon}
+            </span>
+            <span className="unit-ability-name">{ability.name}</span>
+          </span>
+        ) : null}
       </span>
       <span className="unit-body">
         <span className="unit-name">{def.name}</span>
@@ -1045,18 +1027,27 @@ function BoardUnit({
   );
 }
 
-/** Лицевая часть карты руки: та же разметка у веера и у крупной hover-копии. */
+/** Лицевая часть вертикальной карты руки: сила в медальоне, лента способности, крупный арт и нижняя плашка. */
 function HandCardFace({ def, power }: { def: CardDef; power: number }) {
   const ability = ABILITY_INFO[def.ability];
   const rule = cardRule(def);
   const special = def.kind !== "hero";
   const specialKind = def.kind === "hero" ? null : def.kind;
   const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
+  const art = weatherArt(def.id);
   return (
     <>
       <span className={`hc-art hc-art--${def.kind}`}>
-        {special ? (
+        {art ? (
+          <img
+            className="hc-art-img hc-art-img--weather"
+            src={art}
+            alt=""
+            draggable={false}
+          />
+        ) : special ? (
           <>
+            <WeatherScene def={def} />
             <span className="hc-special-bg" aria-hidden="true" />
             <span className="hc-sigil" aria-hidden="true">
               {cardIcon(def)}
@@ -1070,51 +1061,33 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
             draggable={false}
           />
         )}
-        <span className="hc-art-fade" aria-hidden="true" />
-        <span className="hc-top">
-          {special && kindInfo ? (
-            <span className="hc-kind">
-              <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
-            </span>
-          ) : (
-            <>
-              <span className="hc-power">{power}</span>
-              {ability.name ? (
-                <span className="hc-ability">
-                  <span aria-hidden="true">{ability.icon}</span> {ability.name}
-                </span>
-              ) : null}
-            </>
-          )}
-        </span>
-        <span className="hc-row">{cardScope(def)}</span>
+        {art ? null : <span className="hc-art-fade" aria-hidden="true" />}
       </span>
+      {special && kindInfo ? (
+        <span className="hc-kind">
+          <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
+        </span>
+      ) : (
+        <span className="hc-power" title="Сила карты">
+          {power}
+        </span>
+      )}
+      {!special && ability.name ? (
+        <span className="hc-ability" title={`${ability.name}: ${ability.text}`}>
+          <span className="hc-ability-icon" aria-hidden="true">
+            {ability.icon}
+          </span>
+          <span className="hc-ability-name">{ability.name}</span>
+        </span>
+      ) : null}
+      <span className="hc-row">{cardScope(def)}</span>
       <span className="hc-body">
         <span className="hc-name">{def.name}</span>
         <span className="hc-latin">{def.latin}</span>
         <span className="hc-text">{rule}</span>
       </span>
-      <CardFrame />
+      {art ? null : <CardFrame />}
     </>
-  );
-}
-
-/** Увеличенная некликабельная копия карты из руки по центру экрана. */
-function HandPreview({ card }: { card: ZoomCard | null }) {
-  if (!card) return null;
-  const def = cardById(card.defId);
-  return (
-    <div className="hand-preview" aria-hidden="true">
-      <div className="hand-preview-card">
-        <div
-          className="hand-card hand-card--preview"
-          data-kind={def.kind}
-          data-row={def.row ?? undefined}
-        >
-          <HandCardFace def={def} power={card.power ?? def.power} />
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -1134,59 +1107,21 @@ function HandFan({
   onFocusCard: (card: ZoomCard | null) => void;
 }) {
   const count = hand.length;
-  const [windowStart, setWindowStart] = useState(0);
-  const lastWheel = useRef(0);
-  const maxStart = Math.max(0, count - HAND_WINDOW);
-  const start = Math.min(windowStart, maxStart);
-  const visible = hand.slice(start, start + HAND_WINDOW);
-  const shiftWindow = useCallback(
-    (delta: number) => {
-      setWindowStart((current) => {
-        const bounded = Math.min(current, maxStart);
-        return Math.max(0, Math.min(maxStart, bounded + delta));
-      });
-    },
-    [maxStart],
-  );
-
-  const revealCard = (index: number) => {
-    setWindowStart((current) => {
-      const bounded = Math.min(current, maxStart);
-      if (index < bounded) return index;
-      if (index >= bounded + HAND_WINDOW) {
-        return Math.max(0, Math.min(maxStart, index - HAND_WINDOW + 1));
-      }
-      return bounded;
-    });
-  };
+  const mid = (count - 1) / 2;
+  const maxOffset = Math.max(1, mid);
 
   return (
     <div className="hand-area relative z-20">
-      <div
-        className="hand-fan"
-        role="group"
-        aria-label="Ваша рука"
-        onWheel={(event) => {
-          if (count <= HAND_WINDOW) return;
-          const delta =
-            Math.abs(event.deltaX) > Math.abs(event.deltaY)
-              ? event.deltaX
-              : event.deltaY;
-          if (Math.abs(delta) < 4) return;
-          const now = Date.now();
-          if (now - lastWheel.current < 90) return;
-          lastWheel.current = now;
-          shiftWindow(delta > 0 ? 1 : -1);
-        }}
-      >
-        {visible.map((unit, visibleIndex) => {
-          const index = start + visibleIndex;
+      <div className="hand-fan" role="group" aria-label="Ваша рука">
+        {hand.map((unit, index) => {
           const def = cardById(unit.defId);
           const ability = ABILITY_INFO[def.ability];
           const rule = cardRule(def);
           const specialKind = def.kind === "hero" ? null : def.kind;
           const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
           const isSelected = selected === unit.uid;
+          const offset = index - mid;
+          const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
           const ariaLabel = kindInfo
             ? `${def.name}, ${kindInfo.name}: ${rule}`
             : `${def.name}, сила ${unit.power}, ${def.row ? ROW_INFO[def.row].name : ""}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
@@ -1195,24 +1130,29 @@ function HandFan({
               key={unit.uid}
               className="hand-slot"
               data-selected={isSelected ? "true" : undefined}
+              style={
+                {
+                  "--i": String(index),
+                  "--offset": String(offset),
+                  "--arc": arc.toFixed(3),
+                } as CSSProperties
+              }
             >
               <button
                 type="button"
                 className="hand-card"
                 data-kind={def.kind}
                 data-row={def.row ?? undefined}
+                data-art={weatherArt(def.id) ? "true" : undefined}
+                data-ability={ability.name ? "true" : "false"}
                 data-can-act={canAct ? "true" : "false"}
                 aria-pressed={isSelected}
                 aria-label={`${ariaLabel}. Нажмите Q, чтобы рассмотреть карту крупно.`}
                 title={`${ariaLabel} · Q — крупно`}
-                onClick={() => {
-                  revealCard(index);
-                  onSelect(unit.uid);
-                }}
+                onClick={() => onSelect(unit.uid)}
                 onMouseEnter={() => onHoverCard(handZoom(unit))}
                 onMouseLeave={() => onHoverCard(null)}
                 onFocus={(event) => {
-                  revealCard(index);
                   if (event.currentTarget.matches(":focus-visible")) {
                     onFocusCard(handZoom(unit));
                   }
@@ -1225,33 +1165,6 @@ function HandFan({
           );
         })}
       </div>
-      {count > HAND_WINDOW ? (
-        <div className="hand-window">
-          <button
-            type="button"
-            className="hand-window-btn"
-            onClick={() => shiftWindow(-1)}
-            disabled={start <= 0}
-            aria-label="Предыдущие карты в руке"
-            title="Предыдущие карты"
-          >
-            ‹
-          </button>
-          <span className="hand-window-count" aria-live="polite">
-            {start + 1}–{start + visible.length} из {count}
-          </span>
-          <button
-            type="button"
-            className="hand-window-btn"
-            onClick={() => shiftWindow(1)}
-            disabled={start >= maxStart}
-            aria-label="Следующие карты в руке"
-            title="Следующие карты"
-          >
-            ›
-          </button>
-        </div>
-      ) : null}
       {count === 0 ? <div className="hand-empty">Карт в руке нет</div> : null}
     </div>
   );
@@ -1277,87 +1190,11 @@ function Overlay({
 }
 
 function RulesOverlay({ onClose }: { onClose: () => void }) {
-  const abilities = (
-    ["morale", "volley", "heal", "spy", "commander"] as const
-  ).map((key) => ({ key, ...ABILITY_INFO[key] }));
-  const specials = SPECIAL_KINDS.map((key) => ({
-    key,
-    ...SPECIAL_INFO[key],
-  }));
-  const weatherList = ROWS.map(
-    (row) =>
-      `${WEATHER_INFO[row].icon} «${WEATHER_INFO[row].name}» (${ROW_INFO[row].name.toLowerCase()})`,
-  ).join(", ");
-  const runeList = ROWS.map(
-    (row) => `${RUNE_INFO[row].icon} «${RUNE_INFO[row].name}»`,
-  ).join(", ");
   return (
     <Overlay wide>
       <p className="overlay-kicker">Памятка</p>
       <h2 className="overlay-title">Правила партии</h2>
-      <ul className="rules-list">
-        <li>
-          В меню вы выбираете сторону — <strong>Свет</strong> или{" "}
-          <strong>Тьму</strong> — и колоду из предложенных карт. Бот играет за
-          другую сторону её набором по умолчанию.
-        </li>
-        {SIDES.map((side) => {
-          const buff = SIDE_BUFF_INFO[side];
-          return (
-            <li key={side}>
-              <strong>
-                {buff.icon} {SIDE_INFO[side].name} — «{buff.name}»
-              </strong>{" "}
-              — {buff.text}
-            </li>
-          );
-        })}
-        <li>
-          Коллекция каждой стороны — 30 карт: 22 героя (8 ближнего боя, 8
-          дальнего, 6 осадных) и 8 особых карт — 3 погоды, «Ясная погода», 3
-          руны и знамя. В матч идёт выбранная в меню колода из 22 карт: ровно 16
-          героев и 6 особых.
-        </li>
-        <li>
-          Первым в первом раунде ходит <strong>Свет</strong>, даже если вы
-          выбрали Тьму. Дальше первым ходит победитель прошлого раунда, при
-          ничьей — другая сторона. Ходите по очереди: сыграйте карту или скажите
-          «Пас». Герой и руна встают только в свой ряд. Спасовавший больше не
-          играет в этом раунде; когда спасовали оба, раунд выигрывает тот, у
-          кого больше сумма сил на поле с учётом погоды, рун и знамён.
-        </li>
-        <li>
-          Матч идёт до двух побед. Победа в раунде даёт кристалл, при ничьей
-          кристалл не получает никто. Перед вторым раундом каждый берёт 2 карты,
-          перед третьим — 1. Поле, погода, руны, знамёна и благословение зари
-          очищаются перед новым раундом.
-        </li>
-        {specials.map((item) => (
-          <li key={item.key}>
-            <strong>
-              {item.icon} {item.name}
-            </strong>{" "}
-            —{" "}
-            {item.key === "weather"
-              ? `${weatherList}. Сила всех карт этого ряда у обеих сторон становится 1, пока погоду не снимут или ряд не укроет знамя. Разыгрывается кликом по ряду этого типа на любом поле.`
-              : item.key === "clear"
-                ? "снимает всю погоду со всех рядов; разыгрывается сразу по клику на карту."
-                : item.key === "rune"
-                  ? `${runeList} — каждая ваша карта в этом ряду получает +2 к силе до конца раунда, включая вышедших позже. Под погодой руна не помогает, пока ряд не укрыт знаменем.`
-                  : item.text +
-                    ". Кладётся кликом в любой свой ряд; если погода уже бушевала, карты ряда сразу возвращают полную силу."}
-          </li>
-        ))}
-        <li>Особые карты уходят в сброс, Лекарь их не поднимает.</li>
-        {abilities.map((item) => (
-          <li key={item.key}>
-            <strong>
-              {item.icon} {item.name}
-            </strong>{" "}
-            — {item.text}.
-          </li>
-        ))}
-      </ul>
+      <RulesList />
       <button type="button" className="btn-primary mt-5" onClick={onClose}>
         Понятно
       </button>

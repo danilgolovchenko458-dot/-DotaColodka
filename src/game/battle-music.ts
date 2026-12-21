@@ -36,9 +36,10 @@ export function musicPreferenceFrom(raw: string | null): boolean {
   return raw !== "off";
 }
 
-/** Подпись кнопки-переключателя в шапке. */
+/** Подпись кнопки-переключателя в шапке: только иконка-нота в обоих состояниях. */
 export function musicToggleText(enabled: boolean): string {
-  return enabled ? "♪ Музыка: вкл" : "♪ Музыка: выкл";
+  void enabled;
+  return "♪";
 }
 
 /** Включена ли музыка по сохранённому выбору (по умолчанию — да). */

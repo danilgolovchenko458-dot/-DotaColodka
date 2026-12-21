@@ -77,7 +77,9 @@ export function MusicToggle({
       }
       onClick={onToggle}
     >
-      {musicToggleText(enabled)}
+      <span className="music-note" aria-hidden="true">
+        {musicToggleText(enabled)}
+      </span>
     </button>
   );
 }
