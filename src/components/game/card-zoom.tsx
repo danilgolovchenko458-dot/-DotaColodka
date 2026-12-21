@@ -8,15 +8,13 @@ import {
   ROW_INFO,
   SIDE_INFO,
   SPECIAL_INFO,
-  cardArt,
   cardById,
   cardIcon,
   cardRule,
   cardScope,
-  weatherArt,
+  zoomArt,
 } from "../../game/cards";
 import type { Side } from "../../game/cards";
-import { CardFrame } from "./card-frame";
 import { WeatherScene } from "./weather-scene";
 
 export type ZoomOrigin = "hand" | "board" | "collection";
@@ -33,7 +31,7 @@ export type ZoomCard = {
   origin: ZoomOrigin;
 };
 
-/** Крупный просмотр карты по Q: портрет, сила, ряд, способность, полное правило и лор. */
+/** Крупный просмотр карты по Q: чистый арт слева, механика и лор справа. */
 export function CardZoom({
   card,
   onClose,
@@ -66,7 +64,7 @@ export function CardZoom({
     : card.origin === "collection"
       ? `Коллекция · ${info.name}`
       : `В руке · ${info.name}`;
-  const art = weatherArt(def.id);
+  const art = zoomArt(def.id);
   const ruleTitle =
     def.kind === "hero"
       ? ability.name || "Без способности"
@@ -109,12 +107,7 @@ export function CardZoom({
           className={`cz-art cz-art--${def.kind} ${art ? "cz-art--photo" : ""}`}
         >
           {art ? (
-            <img
-              className="cz-img cz-img--weather"
-              src={art}
-              alt=""
-              draggable={false}
-            />
+            <img className="cz-img" src={art} alt="" draggable={false} />
           ) : special ? (
             <>
               <WeatherScene def={def} />
@@ -127,30 +120,11 @@ export function CardZoom({
               </span>
             </>
           ) : (
-            <img
-              className="cz-img"
-              src={cardArt(def.id)}
-              alt=""
-              draggable={false}
-            />
+            <span className="cz-sigil" aria-hidden="true">
+              {cardIcon(def)}
+            </span>
           )}
           <span className="cz-art-fade" aria-hidden="true" />
-          {special ? (
-            <span className="cz-power cz-power--kind">
-              <span aria-hidden="true">{kindInfo?.icon}</span>
-              {kindInfo?.name}
-            </span>
-          ) : (
-            <span className="cz-power" title="Сила карты">
-              {power}
-            </span>
-          )}
-          {!special && ability.name ? (
-            <span className="cz-ability">
-              <span aria-hidden="true">{ability.icon}</span> {ability.name}
-            </span>
-          ) : null}
-          <span className="cz-scope">{scope}</span>
         </div>
 
         <div className="cz-body">
@@ -218,8 +192,6 @@ export function CardZoom({
 
           <p className="cz-hint">Q или Esc — закрыть</p>
         </div>
-
-        <CardFrame />
       </div>
     </div>
   );

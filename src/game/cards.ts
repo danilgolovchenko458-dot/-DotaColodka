@@ -1,6 +1,11 @@
-export type Row = "melee" | "ranged" | "siege";
+﻿export type Row = "melee" | "ranged" | "siege";
 export type Ability =
-  "none" | "morale" | "volley" | "heal" | "spy" | "commander";
+  | "none"
+  | "morale"
+  | "volley"
+  | "heal"
+  | "spy"
+  | "commander";
 export type Side = "radiant" | "dire";
 export type SpecialKind = "weather" | "clear" | "banner";
 export type CardKind = "hero" | SpecialKind;
@@ -20,6 +25,8 @@ export type CardDef = {
   row: Row | null;
   power: number;
   ability: Ability;
+  /** Чистый арт без рамки и бейджей — только для крупного просмотра. */
+  fullArt?: string;
 };
 
 export const ROWS: Row[] = ["melee", "ranged", "siege"];
@@ -637,6 +644,7 @@ export const CARDS: CardDef[] = [
     row: "ranged",
     power: 0,
     ability: "none",
+    fullArt: "/weather/radiant-fog-full.jpeg",
   },
   {
     id: "radiant-rain",
@@ -648,6 +656,7 @@ export const CARDS: CardDef[] = [
     row: "siege",
     power: 0,
     ability: "none",
+    fullArt: "/weather/radiant-rain-full.jpeg",
   },
   {
     id: "radiant-clear",
@@ -694,8 +703,9 @@ export const CARDS: CardDef[] = [
     row: "ranged",
     power: 0,
     ability: "none",
+    fullArt: "/weather/dire-fog-full.jpeg",
   },
-  {
+   {
     id: "dire-rain",
     name: "Кара Мейден",
     latin: "Maiden's Bane",
@@ -705,6 +715,7 @@ export const CARDS: CardDef[] = [
     row: "siege",
     power: 0,
     ability: "none",
+    fullArt: "/weather/dire-rain-full.jpeg",
   },
   {
     id: "dire-clear",
@@ -754,6 +765,14 @@ const WEATHER_ART_IDS = new Set([
 /** Полноформатный арт погоды из public/weather; null у остальных карт. */
 export function weatherArt(id: string): string | null {
   return WEATHER_ART_IDS.has(id) ? `/weather/${id}.jpg` : null;
+}
+
+/** Арт для крупного просмотра: чистый (без рамки), если есть, иначе обычный. */
+export function zoomArt(id: string): string | null {
+  const card = BY_ID.get(id);
+  if (!card) return null;
+  if (card.fullArt) return card.fullArt;
+  return weatherArt(id) ?? cardArt(id);
 }
 
 /** id погодной карты стороны для ряда: мороз, туман или ливень. */
