@@ -4818,19 +4818,66 @@ body {
     0 0.62rem 0.95rem rgba(0, 0, 0, 0.48);
 }
 
-.battle-table {
-  --table-tilt: 7deg;
-  --z-panel: 8px;
-  --z-pile: 8px;
-  --z-strip: 12px;
-  --z-plank: 4px;
-  --z-card: 4px;
-  --card-stand: -7deg;
+/* Рука веером: у каждой карты своя перспектива и наклон, на наведении она выравнивается. */
+.hand-slot {
+  perspective: 900px;
+  perspective-origin: 50% 82%;
 }
 
-.hand-fan {
-  padding-bottom: 1.1rem;
+.hand-card {
+  transform-origin: 50% 86%;
+  transform: rotateX(8deg);
+  transition:
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    filter 0.18s ease,
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+  box-shadow:
+    0 0.16rem 0 #120d08,
+    0 0.32rem 0 #090604,
+    0 0.9rem 1.5rem rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 184, 0.08);
 }
+
+.hand-slot:hover .hand-card,
+.hand-slot:focus-within .hand-card {
+  transform: rotateX(0deg) translateZ(14px);
+}
+
+.hand-slot[data-selected="true"] .hand-card {
+  transform: rotateX(0deg) translateZ(18px);
+}
+
+.hand-slot[data-selected="true"] .hand-card {
+  box-shadow:
+    0 0 0 2px rgba(252, 211, 77, 0.55),
+    0 0.16rem 0 #1c1409,
+    0 0.32rem 0 #0d0905,
+    0 1rem 1.8rem rgba(0, 0, 0, 0.58),
+    0 0 42px rgba(252, 211, 77, 0.3);
+}
+
+/* Невысокие окна: наклон мягче, чтобы стол помещался без прокрутки. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .battle-wrap {
+    perspective: 1800px;
+  }
+
+  .battle-table {
+    --table-tilt: 7deg;
+    --z-panel: 8px;
+    --z-pile: 8px;
+    --z-strip: 12px;
+    --z-plank: 4px;
+    --z-card: 4px;
+    --card-stand: -7deg;
+  }
+
+  .hand-fan {
+    padding-bottom: 1.1rem;
+  }
+}
+
 /* Узкие экраны: 3D-наклон отключается, чтобы стол и рука читались на телефоне. */
 @media (max-width: 760px) {
   .battle-wrap {
@@ -7129,7 +7176,7 @@ body {
 
 /* ---------- Оплётка карт: резная рама, гранёные самоцветы и ленты имён ---------- */
 
-/* 9-slice рама из public/frames/hs-card-frame.svg лежит поверх карты и не ловит клики. */
+/* 9-slice рама из public/frames/hs-card-frame.png (384×384, растр SVG 96×96) лежит поверх карты и не ловит клики. */
 .card-frame {
   --card-frame-w: 14px;
   position: absolute;
@@ -7138,7 +7185,7 @@ body {
   display: block;
   pointer-events: none;
   border: var(--card-frame-w) solid transparent;
-  border-image: url("/frames/hs-card-frame.svg") 32 fill / var(--card-frame-w)
+  border-image: url("/frames/hs-card-frame.png") 128 fill / var(--card-frame-w)
     stretch;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
 }
@@ -7452,40 +7499,18 @@ body {
     inset 0 0 24px rgba(0, 0, 0, 0.55);
 }
 
-/* Состояния: выбранная карта светится, недоступная тускнеет, замороженная синеет. */
-.hand-slot[data-selected="true"] .card-frame {
-  filter: brightness(1.12) drop-shadow(0 0 4px rgba(252, 211, 77, 0.9));
-}
-
-.hand-card[data-can-act="true"]:hover .card-frame {
-  filter: brightness(1.14) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
-}
-
+/* Состояния: выбранная карта светится, недоступная тускнеет, замороженная синеет.
+   Свечение и подсветка — статичные слои, которые проявляются прозрачностью, без пересчёта filter у рамы. */
 .hand-card[data-can-act="false"] .card-frame {
   opacity: 0.68;
-  filter: saturate(0.65) brightness(0.85);
-}
-
-.pick-card:hover:not(:disabled) .card-frame {
-  filter: brightness(1.12) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
-}
-
-.pick-card[data-selected="true"] .card-frame {
-  filter: brightness(1.15) drop-shadow(0 0 3px rgba(246, 207, 122, 0.85));
 }
 
 .pick-card[data-locked="true"] .card-frame {
   opacity: 0.5;
-  filter: saturate(0.4);
 }
 
 .unit-card--frozen .card-frame {
-  filter: hue-rotate(165deg) saturate(0.75) brightness(1.05)
-    drop-shadow(0 0 3px rgba(125, 211, 252, 0.5));
-}
-
-.unit-card:focus-visible .card-frame {
-  filter: brightness(1.18) drop-shadow(0 0 4px rgba(240, 207, 122, 0.8));
+  opacity: 0.85;
 }
 
 /* Рама подстраивается под компактные размеры карт; слой стоит после старых медиа-запросов. */
@@ -8426,7 +8451,6 @@ body {
   display: block;
   width: 100%;
   padding: 0;
-  overflow: hidden;
   border: 1px solid #4c3f29;
   border-radius: 0.32rem;
   background: #0d0b08;
@@ -8440,8 +8464,44 @@ body {
   transition:
     transform 0.16s ease,
     border-color 0.16s ease,
-    box-shadow 0.16s ease,
     opacity 0.16s ease;
+  will-change: transform;
+}
+
+/* Свечение при наведении и выборе — отдельный слой: box-shadow не пересчитывается каждый кадр, а проявляется прозрачностью. */
+.pick-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  box-shadow:
+    0 2px 0 #070605,
+    0 8px 16px rgba(0, 0, 0, 0.32),
+    0 0 18px rgba(201, 164, 95, 0.22);
+}
+
+/* Картинка и затемнение обрезаются внутри карты, чтобы внешнее свечение не срезалось. */
+.pick-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pick-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 246, 224, 0.08);
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 
 .pick-card--hero {
@@ -8462,12 +8522,19 @@ body {
 }
 
 .pick-card:hover:not(:disabled) {
-  border-color: #d2b278;
-  box-shadow:
-    0 2px 0 #070605,
-    0 14px 24px rgba(0, 0, 0, 0.6),
-    0 0 18px rgba(201, 164, 95, 0.22);
   transform: translateY(-3px);
+}
+
+.pick-card:hover:not(:disabled):not([data-selected="true"]) {
+  border-color: #d2b278;
+}
+
+.pick-card:hover:not(:disabled):not([data-selected="true"])::after {
+  opacity: 1;
+}
+
+.pick-card--hero:hover:not(:disabled) .pick-media::after {
+  opacity: 1;
 }
 
 .pick-card:focus-visible {
@@ -8482,21 +8549,19 @@ body {
 .pick-face {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 26%;
   opacity: 1;
-  filter: none;
   pointer-events: none;
   user-select: none;
-  transition:
-    transform 0.25s ease,
-    filter 0.2s ease;
+  transition: transform 0.25s ease;
 }
 
 .pick-card--hero:hover:not(:disabled) .pick-face {
-  filter: brightness(1.08) saturate(1.05);
   transform: scale(1.045);
 }
 
@@ -8618,6 +8683,10 @@ body {
 
 .pick-card[data-selected="true"] {
   border-color: #f0d090;
+}
+
+.pick-card[data-selected="true"]::after {
+  opacity: 1;
   box-shadow:
     0 0 0 1px rgba(240, 208, 144, 0.55),
     0 10px 22px rgba(0, 0, 0, 0.55),
@@ -8628,8 +8697,8 @@ body {
   display: inline-flex;
 }
 
-.pick-card[data-selected="true"] .pick-face {
-  filter: brightness(1.03) saturate(1.04);
+.pick-card[data-selected="true"] .pick-media::after {
+  opacity: 0.35;
 }
 
 .pick-card[data-selected="false"][data-locked="true"] {
@@ -8640,9 +8709,6 @@ body {
 
 .pick-card[data-selected="false"][data-locked="true"]:hover {
   border-color: #4c3f29;
-  box-shadow:
-    0 1px 0 #070605,
-    0 8px 16px rgba(0, 0, 0, 0.45);
   transform: none;
 }
 
@@ -8699,7 +8765,6 @@ body {
   width: auto;
   min-height: 2.75rem;
   padding: 0.32rem 2.2rem 0.32rem 0.7rem;
-  overflow: hidden;
   border-left: 3px solid var(--pick-accent);
   border-radius: 0.2rem;
   background: linear-gradient(180deg, #1c1812 0%, #0e0c09 100%);
@@ -8816,7 +8881,6 @@ body {
   width: 100%;
   aspect-ratio: 5 / 7;
   padding: 0;
-  overflow: hidden;
   border: 1px solid #4c3f29;
   border-radius: 0.28rem;
   background: #0d0b08;
@@ -8829,16 +8893,55 @@ body {
   cursor: pointer;
   transition:
     transform 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
+    border-color 0.16s ease;
+  will-change: transform;
+}
+
+.beast-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  box-shadow:
+    0 2px 0 #070605,
+    0 8px 16px rgba(0, 0, 0, 0.32),
+    0 0 18px rgba(201, 164, 95, 0.22);
+}
+
+.beast-card:hover::after {
+  opacity: 1;
+}
+
+.beast-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.beast-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 246, 224, 0.08);
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 
 .beast-card:hover {
   border-color: #d2b278;
-  box-shadow:
-    0 14px 24px rgba(0, 0, 0, 0.6),
-    0 0 18px rgba(201, 164, 95, 0.22);
   transform: translateY(-3px);
+}
+
+.beast-card:hover .beast-media::after {
+  opacity: 1;
 }
 
 .beast-card:focus-visible {
@@ -8858,13 +8961,10 @@ body {
   object-position: center 26%;
   pointer-events: none;
   user-select: none;
-  transition:
-    transform 0.25s ease,
-    filter 0.2s ease;
+  transition: transform 0.25s ease;
 }
 
 .beast-card:hover .beast-art {
-  filter: brightness(1.08);
   transform: scale(1.04);
 }
 
@@ -10481,7 +10581,6 @@ body {
   .board-row:has(.row-weather--siege)
   .unit-card:focus-visible {
   z-index: 30;
-  filter: brightness(1.08) saturate(1.04);
 }
 
 .game-page--battle
@@ -11025,11 +11124,26 @@ body {
   transform: none;
   transform-origin: 50% 50%;
   transform-style: flat;
-  transition:
-    transform 0.16s ease,
-    filter 0.16s ease,
-    box-shadow 0.16s ease;
+  transition: transform 0.16s ease;
+  will-change: transform;
   animation: unit-in-top 0.22s ease-out;
+}
+
+.game-page--battle .battle-table .unit-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  background: rgba(255, 246, 224, 0.09);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+
+.game-page--battle .battle-table .unit-card:hover::before,
+.game-page--battle .battle-table .unit-card:focus-visible::before {
+  opacity: 1;
 }
 
 .game-page--battle .battle-table .unit-card--melee {
@@ -11054,7 +11168,6 @@ body {
     inset 0 0 16px rgba(246, 207, 122, 0.24),
     0 0 24px rgba(246, 207, 122, 0.48),
     0 16px 34px rgba(0, 0, 0, 0.62);
-  filter: brightness(1.08) saturate(1.04);
 }
 
 .game-page--battle .battle-table .unit-card:focus-visible {
@@ -11819,7 +11932,44 @@ body {
       )
     );
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+  will-change: transform;
   pointer-events: auto;
+}
+
+.game-page--battle .hand-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  border-radius: 0.3rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  box-shadow:
+    0 0 0 1px rgba(255, 238, 176, 0.9),
+    0 0 18px rgba(246, 207, 122, 0.55),
+    0 0 42px rgba(246, 207, 122, 0.3),
+    0 16px 30px rgba(0, 0, 0, 0.6);
+}
+
+.game-page--battle .hand-slot[data-selected="true"]::after {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px rgba(230, 201, 142, 0.85),
+    0 0 22px rgba(230, 201, 142, 0.4),
+    0 12px 24px rgba(0, 0, 0, 0.55);
+}
+
+.game-page--battle .hand-slot:hover::after,
+.game-page--battle .hand-slot:focus-within::after,
+.game-page--battle .hand-slot[data-selected="true"]:hover::after,
+.game-page--battle .hand-slot[data-selected="true"]:focus-within::after {
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px rgba(255, 238, 176, 0.9),
+    0 0 18px rgba(246, 207, 122, 0.55),
+    0 0 42px rgba(246, 207, 122, 0.3),
+    0 16px 30px rgba(0, 0, 0, 0.6);
 }
 
 .game-page--battle .hand-slot + .hand-slot {
@@ -11863,11 +12013,26 @@ body {
     0 0 0 1px rgba(0, 0, 0, 0.6),
     0 0 14px var(--card-glow),
     0 10px 22px rgba(0, 0, 0, 0.55);
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    border-color 0.18s ease,
-    filter 0.18s ease;
+  transition: none;
+}
+
+/* Подсветка карты под курсором и в выборе — статичный слой, проявляется прозрачностью. */
+.game-page--battle .hand-slot .hand-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  background: rgba(255, 246, 224, 0.09);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.game-page--battle .hand-slot:hover .hand-card::before,
+.game-page--battle .hand-slot:focus-within .hand-card::before,
+.game-page--battle .hand-slot[data-selected="true"] .hand-card::before {
+  opacity: 1;
 }
 
 .game-page--battle .hand-card::after {
@@ -11883,10 +12048,6 @@ body {
 
 .game-page--battle .hand-slot[data-selected="true"] .hand-card {
   border-color: #e6c98e;
-  box-shadow:
-    0 0 0 2px rgba(230, 201, 142, 0.85),
-    0 0 22px rgba(230, 201, 142, 0.4),
-    0 12px 24px rgba(0, 0, 0, 0.55);
 }
 
 .game-page--battle .hand-slot[data-selected="true"] .hand-card::after {
@@ -11896,21 +12057,6 @@ body {
 .game-page--battle .hand-slot:hover .hand-card,
 .game-page--battle .hand-slot:focus-within .hand-card {
   border-color: #f4d78f;
-  box-shadow:
-    0 0 0 1px rgba(255, 238, 176, 0.9),
-    0 0 18px rgba(246, 207, 122, 0.55),
-    0 0 42px rgba(246, 207, 122, 0.3),
-    0 16px 30px rgba(0, 0, 0, 0.6);
-  filter: brightness(1.1) saturate(1.06);
-}
-
-.game-page--battle .hand-slot[data-selected="true"] .hand-card .card-frame {
-  filter: brightness(1.2) drop-shadow(0 0 0.35rem rgba(246, 207, 122, 0.85));
-}
-
-.game-page--battle .hand-slot:hover .hand-card .card-frame,
-.game-page--battle .hand-slot:focus-within .hand-card .card-frame {
-  filter: brightness(1.22) drop-shadow(0 0 0.4rem rgba(252, 211, 77, 0.85));
 }
 
 .game-page--battle .hand-card .card-frame {
@@ -12990,7 +13136,6 @@ body {
   .game-page--battle .battle-table .unit-card:focus-visible {
     z-index: 30;
     transform: translateY(-10px) scale(1.2);
-    filter: brightness(1.08) saturate(1.04);
   }
 
   /* Одинокая карта и пара карт в ряду чуть крупнее — как в спецификации крупных рядов. */
@@ -13813,120 +13958,4 @@ body {
 }
 .game-page.game-page--battle {
   --table-pad-x: clamp(0.4rem, 0.8vw, 0.75rem);
-}
-/* Плашка ряда в руке не должна перекрывать медальон силы */
-.hand-card .hc-row {
-  left: auto;
-  right: 0.65rem;
-  bottom: 0.55rem;
-  max-width: calc(100% - 4.4rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Медальон силы — чуть выше/левее, чтобы точно не пересекался */
-.hand-card .hc-top {
-  z-index: 5;
-}
-
-.hand-card .hc-power {
-  position: relative;
-  z-index: 6;
-}
-/* Плашка ряда в руке не нужна: ряд виден по цвету и подписи внизу */
-.hand-card .hc-row {
-  display: none;
-}
-.hand-card .hc-kind,
-.hand-card .hc-row {
-  display: none !important;
-}
-/* Скрыть английские подписи (latin) у всех карт */
-.hc-latin,
-.beast-latin,
-.pick-latin,
-.cz-latin {
-  display: none !important;
-}
-
-.hc-latin {
-  display: none !important;
-}
-
-/* Облегчаем карты в руке: без drop-shadow, тяжёлых теней и backdrop-filter */
-.hand-card::after,
-.hand-slot[data-selected="true"] .hand-card::after {
-  filter: none !important;
-}
-
-.hand-card {
-  transition: transform 0.18s ease !important;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55) !important;
-  backdrop-filter: none !important;
-}
-
-.hand-card * {
-  backdrop-filter: none !important;
-}
-
-.hand-slot {
-  will-change: transform;
-}
-
-/* Дополнительно облегчаем руку и фон */
-.hand-card .hc-art-img {
-  transition: none !important;
-}
-
-.hand-card:hover .hc-art-img,
-.hand-slot:hover .hc-art-img {
-  transform: none !important;
-}
-
-.hand-slot:hover .hand-card,
-.hand-slot:focus-within .hand-card {
-  transform: translateY(-1rem) rotate(0deg) scale(1.03) !important;
-  transition: transform 0.14s ease !important;
-}
-
-.hand-slot[data-selected="true"] .hand-card {
-  transform: translateY(-1.2rem) rotate(0deg) scale(1.04) !important;
-}
-
-.hand-slot[data-selected="true"]:hover .hand-card,
-.hand-slot[data-selected="true"]:focus-within .hand-card {
-  transform: translateY(-1.3rem) rotate(0deg) scale(1.04) !important;
-}
-/* ВРЕМЕННО: проверить, что тормозит отрисовку */
-.hand-card,
-.hand-card *,
-.unit-card,
-.unit-card *,
-.modal,
-.card-zoom,
-.page-flipper,
-.book-page {
-  box-shadow: none !important;
-  filter: none !important;
-  transition: none !important;
-  animation: none !important;
-  backdrop-filter: none !important;
-}
-.page-flipper,
-.page-flipper * {
-  box-shadow: none !important;
-  filter: none !important;
-  transition-duration: 0.15s !important;
-}
-.page-flipper,
-.page-flipper * {
-  box-shadow: none !important;
-  filter: none !important;
-}
-
-.page-flipper {
-  transition-duration: 0.35s !important;
-}
-.page-flipper {
-  display: none !important;
 }

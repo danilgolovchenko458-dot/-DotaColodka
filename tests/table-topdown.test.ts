@@ -588,7 +588,27 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(card).toContain("0 0 14px rgba(246, 207, 122, 0.2);");
     expect(card).toContain("transform: none;");
     expect(card).toContain("transform-style: flat;");
+    expect(card).toContain("transition: transform 0.16s ease;");
+    expect(card).toContain("will-change: transform;");
+    expect(card).not.toContain(
+      "transition:\n    transform 0.16s ease,\n    filter",
+    );
+    expect(card).not.toContain("filter");
     expect(card).toContain("animation: unit-in-top 0.22s ease-out;");
+
+    const cardGlow = block(
+      section,
+      ".game-page--battle .battle-table .unit-card::before {",
+    );
+    expect(cardGlow).toContain("opacity: 0;");
+    expect(cardGlow).toContain("transition: opacity 0.16s ease;");
+    expect(cardGlow).toContain("pointer-events: none;");
+    expect(
+      block(
+        section,
+        ".game-page--battle .battle-table .unit-card:hover::before,\n.game-page--battle .battle-table .unit-card:focus-visible::before {",
+      ),
+    ).toContain("opacity: 1;");
 
     expect(
       block(section, ".game-page--battle .battle-table .unit-card--melee {"),
@@ -608,7 +628,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(cardHover).toContain("transform: translateY(-10px) scale(1.2);");
     expect(cardHover).toContain("border-color: #f4d78f;");
     expect(cardHover).toContain("0 0 24px rgba(246, 207, 122, 0.48),");
-    expect(cardHover).toContain("filter: brightness(1.08) saturate(1.04);");
+    expect(cardHover).not.toContain("filter:");
+    expect(card).not.toContain("box-shadow 0.16s");
 
     const desktopCard = block(
       desktop,
@@ -625,9 +646,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(desktopCardHover).toContain(
       "transform: translateY(-10px) scale(1.2);",
     );
-    expect(desktopCardHover).toContain(
-      "filter: brightness(1.08) saturate(1.04);",
-    );
+    expect(desktopCardHover).not.toContain("filter:");
     const oneCard = block(desktop, '.board-row[data-count="1"]');
     expect(oneCard).toContain("transform: scale(1.07);");
     const twoCards = block(desktop, '.board-row[data-count="2"]');
@@ -1124,7 +1143,9 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(handCard).toContain("aspect-ratio: 5 / 7;");
     expect(handCard).toContain("overflow: hidden;");
     expect(handCard).toContain("cursor: pointer;");
+    expect(handCard).toContain("transition: none;");
     expect(handCard).not.toContain("height: auto;");
+    expect(slot).toContain("will-change: transform;");
     expect(
       block(
         section,
@@ -1136,14 +1157,24 @@ describe("Деревянный стол в духе Gwent", () => {
       ".game-page--battle .hand-slot:hover .hand-card,\n.game-page--battle .hand-slot:focus-within .hand-card {",
     );
     expect(hoverCard).toContain("border-color: #f4d78f;");
-    expect(hoverCard).toContain("filter: brightness(1.1) saturate(1.06);");
-    expect(hoverCard).toContain("box-shadow:");
+    expect(hoverCard).not.toContain("filter:");
+    expect(hoverCard).not.toContain("box-shadow:");
+    const handGlow = block(section, ".game-page--battle .hand-slot::after {");
+    expect(handGlow).toContain("opacity: 0;");
+    expect(handGlow).toContain("transition: opacity 0.18s ease;");
+    expect(handGlow).toContain("0 0 42px rgba(246, 207, 122, 0.3),");
     expect(
       block(
         section,
-        ".game-page--battle .hand-slot:hover .hand-card .card-frame,\n.game-page--battle .hand-slot:focus-within .hand-card .card-frame {",
+        '.game-page--battle .hand-slot:hover::after,\n.game-page--battle .hand-slot:focus-within::after,\n.game-page--battle .hand-slot[data-selected="true"]:hover::after,\n.game-page--battle .hand-slot[data-selected="true"]:focus-within::after {',
       ),
-    ).toContain("filter: brightness(1.22) drop-shadow(");
+    ).toContain("opacity: 1;");
+    const handFaceGlow = block(
+      section,
+      ".game-page--battle .hand-slot .hand-card::before {",
+    );
+    expect(handFaceGlow).toContain("transition: opacity 0.18s ease;");
+    expect(handFaceGlow).toContain("pointer-events: none;");
 
     // Крупной hover-копии по центру больше нет: остаются карта в руке и Q-просмотр.
     expect(section).not.toContain("hand-preview");
@@ -1602,7 +1633,7 @@ describe("Деревянный стол в духе Gwent", () => {
       ".game-page--battle\n  .table-half\n  .board-row:has(.row-weather--siege)\n  .unit-card:hover,",
     );
     expect(rainHoverCard).toContain("z-index: 30;");
-    expect(rainHoverCard).toContain("filter: brightness(1.08) saturate(1.04);");
+    expect(rainHoverCard).not.toContain("filter:");
     expect(
       block(
         section,
@@ -1728,9 +1759,7 @@ describe("Деревянный стол в духе Gwent", () => {
       ".game-page--battle\n  .table-half\n  .board-row:has(.row-frost-layer)\n  .unit-card:hover,",
     );
     expect(frostHoverCard).toContain("z-index: 30;");
-    expect(frostHoverCard).toContain(
-      "filter: brightness(1.08) saturate(1.04);",
-    );
+    expect(frostHoverCard).not.toContain("filter:");
     expect(
       block(
         section,

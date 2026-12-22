@@ -327,6 +327,75 @@ describe("Меню-книга", () => {
     expect(hotkeys).toContain("setZoom(null);");
   });
 
+  it("наведение в коллекции и бестиарии анимирует только transform и opacity: свечение — статичный слой", () => {
+    const pick = cssBlock(menuCss, ".pick-card {");
+    expect(pick).toContain("will-change: transform;");
+    expect(pick).toContain("transition:");
+    expect(pick).not.toContain("box-shadow 0.16s");
+    expect(pick).not.toContain("filter");
+
+    const pickGlow = cssBlock(menuCss, ".pick-card::after {");
+    expect(pickGlow).toContain("opacity: 0;");
+    expect(pickGlow).toContain("transition: opacity 0.16s ease;");
+    expect(pickGlow).toContain("box-shadow:");
+    expect(
+      cssBlock(
+        menuCss,
+        '.pick-card:hover:not(:disabled):not([data-selected="true"])::after {',
+      ),
+    ).toContain("opacity: 1;");
+    expect(
+      cssBlock(menuCss, '.pick-card[data-selected="true"]::after {'),
+    ).toContain("opacity: 1;");
+
+    const pickMedia = cssBlock(menuCss, ".pick-media {");
+    expect(pickMedia).toContain("overflow: hidden;");
+    expect(pickMedia).toContain("border-radius: inherit;");
+    expect(cssBlock(menuCss, ".pick-media::after {")).toContain(
+      "transition: opacity 0.2s ease;",
+    );
+
+    const face = cssBlock(menuCss, ".pick-face {");
+    expect(face).toContain("transition: transform 0.25s ease;");
+    expect(face).not.toContain("filter");
+    const hoverFace = cssBlock(
+      menuCss,
+      ".pick-card--hero:hover:not(:disabled) .pick-face {",
+    );
+    expect(hoverFace).toContain("transform: scale(1.045);");
+    expect(hoverFace).not.toContain("filter:");
+
+    const beast = cssBlock(menuCss, ".beast-card {");
+    expect(beast).toContain("will-change: transform;");
+    expect(beast).not.toContain("box-shadow 0.16s");
+    expect(beast).not.toContain("filter");
+    const beastGlow = cssBlock(menuCss, ".beast-card::after {");
+    expect(beastGlow).toContain("opacity: 0;");
+    expect(beastGlow).toContain("transition: opacity 0.16s ease;");
+    expect(beastGlow).toContain("box-shadow:");
+    expect(cssBlock(menuCss, ".beast-card:hover::after {")).toContain(
+      "opacity: 1;",
+    );
+    const beastMedia = cssBlock(menuCss, ".beast-media {");
+    expect(beastMedia).toContain("overflow: hidden;");
+    expect(cssBlock(menuCss, ".beast-art {")).toContain(
+      "transition: transform 0.25s ease;",
+    );
+    expect(cssBlock(menuCss, ".beast-card:hover .beast-art {")).not.toContain(
+      "filter:",
+    );
+
+    expect(menu).toContain('className="pick-media"');
+    expect(menu).toContain('className="beast-media"');
+    expect(css).not.toContain("ВРЕМЕННО");
+    expect(css).not.toMatch(
+      /\.(?:hc-latin|beast-latin|pick-latin|cz-latin)[^{}]*\{[^}]*display:\s*none/,
+    );
+    expect(css).not.toMatch(
+      /\.page-flipper\s*\{[^}]*display:\s*none\s*!important/,
+    );
+  });
+
   it("правила и настройки: общий RulesList, музыка, горячие клавиши и заметка о reduced motion", () => {
     expect(existsSync(join(root, "src/components/game/rules-list.tsx"))).toBe(
       true,

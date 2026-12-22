@@ -639,13 +639,18 @@ export function GameMenu({
                               }}
                               {...cardHover(card)}
                             >
-                              <img
-                                className="pick-face"
-                                src={cardArt(card.id)}
-                                alt=""
-                                draggable={false}
-                              />
-                              <span className="pick-shade" aria-hidden="true" />
+                              <span className="pick-media" aria-hidden="true">
+                                <img
+                                  className="pick-face"
+                                  src={cardArt(card.id)}
+                                  alt=""
+                                  draggable={false}
+                                />
+                                <span
+                                  className="pick-shade"
+                                  aria-hidden="true"
+                                />
+                              </span>
                               <span className="pick-power">{card.power}</span>
                               {rowInfo ? (
                                 <span
@@ -711,16 +716,21 @@ export function GameMenu({
                               >
                                 {art ? (
                                   <>
-                                    <img
-                                      className="pick-art-img"
-                                      src={art}
-                                      alt=""
-                                      draggable={false}
-                                    />
                                     <span
-                                      className="pick-art-shade"
+                                      className="pick-media"
                                       aria-hidden="true"
-                                    />
+                                    >
+                                      <img
+                                        className="pick-art-img"
+                                        src={art}
+                                        alt=""
+                                        draggable={false}
+                                      />
+                                      <span
+                                        className="pick-art-shade"
+                                        aria-hidden="true"
+                                      />
+                                    </span>
                                   </>
                                 ) : (
                                   <span
@@ -787,31 +797,36 @@ export function GameMenu({
                             }}
                             {...cardHover(card)}
                           >
-                            {hero ? (
-                              <img
-                                className="beast-art"
-                                src={cardArt(card.id)}
-                                alt=""
-                                draggable={false}
-                              />
-                            ) : art ? (
-                              <img
-                                className="beast-art beast-art--photo"
-                                src={art}
-                                alt=""
-                                draggable={false}
-                              />
-                            ) : (
-                              <span
-                                className={`beast-art beast-art--${card.kind}`}
-                                aria-hidden="true"
-                              >
-                                <span className="beast-sigil">
-                                  {cardIcon(card)}
+                            <span className="beast-media" aria-hidden="true">
+                              {hero ? (
+                                <img
+                                  className="beast-art"
+                                  src={cardArt(card.id)}
+                                  alt=""
+                                  draggable={false}
+                                />
+                              ) : art ? (
+                                <img
+                                  className="beast-art beast-art--photo"
+                                  src={art}
+                                  alt=""
+                                  draggable={false}
+                                />
+                              ) : (
+                                <span
+                                  className={`beast-art beast-art--${card.kind}`}
+                                  aria-hidden="true"
+                                >
+                                  <span className="beast-sigil">
+                                    {cardIcon(card)}
+                                  </span>
                                 </span>
-                              </span>
-                            )}
-                            <span className="beast-shade" aria-hidden="true" />
+                              )}
+                              <span
+                                className="beast-shade"
+                                aria-hidden="true"
+                              />
+                            </span>
                             {hero ? (
                               <span className="beast-power">{card.power}</span>
                             ) : (

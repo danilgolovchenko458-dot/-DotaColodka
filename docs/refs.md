@@ -25,9 +25,7 @@
 - [MDN: HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) — шуршание переворота из готового WAV через `new Audio()`: `preload = "auto"`, сброс `currentTime` перед повтором и `play()` с перехватом отказа, без Web Audio.
 - [Spread (typography)](<https://en.wikipedia.org/wiki/Spread_(typography)>) — второй прогон: разворот книги как физический предмет с левой и правой страницами, корешком посередине и закладками-вкладками по верхнему краю; отсюда `.book-spread`, `.book-spine`, `.book-tabs` и нижняя планка книги.
 - [WAI-ARIA APG: Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) — вкладки-закладки с `role="tablist"`, `role="tab"`, `aria-selected` и управлением с клавиатуры.
-- [MDN: Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) — `pointermove` на `window` и `pointerleave` для лёгкого наклона книги; касания и `prefers-reduced-motion` наклон не включают.
-- [MDN: rotateX()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateX) — `rotateX(var(--rx)) rotateY(var(--ry))` на развороте вокруг перспективы сцены: наклон до `±4deg` по горизонтали и `±3deg` по вертикали.
-- [MDN: getBoundingClientRect()](https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect) — нормировка курсора к центру книги для угла наклона.
+- [MDN: rotateX()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateX) — статичный наклон разворота книги `rotateX(3deg)` вокруг перспективы сцены; слежения за мышью нет, наклон не меняется.
 
 ## Фэнтезийное оформление
 
@@ -126,8 +124,15 @@
 
 - [Hearthstone](https://hearthstone.blizzard.com/) — узнаваемая рама карты: портрет в металлической фаске, гранёный камень силы в углу, лента имени поверх края портрета, утопленная панель правила и резные углы; оплётка держит карту как физический предмет и не мешает читать имя и правило.
 - [Hearthstone Wiki: Card](https://hearthstone.fandom.com/wiki/Card) — анатомия карты: рамка, портрет, лента имени, камень силы, текст правила, редкость и набор; отсюда раскладка слоёв: рама по краю, самоцвет силы поверх рамы, лента имени поверх стыка портрета и текста.
-- [MDN: border-image](https://developer.mozilla.org/en-US/docs/Web/CSS/border-image) — 9-slice рама одним SVG: углы фиксированные, стороны тянутся, центр прозрачен; слой `.card-frame` рисуется поверх контента, не участвует в кликах и не меняет раскладку.
+- [MDN: border-image](https://developer.mozilla.org/en-US/docs/Web/CSS/border-image) — 9-slice рама одним изображением: углы фиксированные, стороны тянутся, центр прозрачен; слой `.card-frame` рисуется поверх контента, не участвует в кликах и не меняет раскладку. По записи ⚖️ 60fps-compositor-only используется заранее растрированный PNG 384×384 (`public/frames/hs-card-frame.png`) со срезом 128 и `fill` вместо пересчёта SVG на кадре, исходный SVG 96×96 остаётся источником.
 - [Dota 2](https://www.dota2.com/) — строгие гранёные металлические панели и самоцветы: фаски и углы рамы без мягких свечений, в одном характере со столом.
+
+## Производительность 60 fps
+
+- [web.dev: Stick to compositor-only properties and manage layer count](https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count) — анимировать только `transform` и `opacity`, не трогать на каждом кадре `box-shadow`, `filter`, `border-image` и раскладку; отдельный композиторный слой только для того, что действительно движется.
+- [MDN: will-change](https://developer.mozilla.org/en-US/docs/Web/CSS/will-change) — подсказка браузеру для реально анимируемого слоя карты и листа, а не постоянный атрибут всех карт (иначе растут память и число слоёв).
+- [MDN: Using CSS containment](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Using_CSS_containment) — ограничить перерисовку и раскладку картой/сеткой/листом, чтобы наведение и переворот не задевали соседей и книгу.
+- [MDN: Animation performance and frame rate](https://developer.mozilla.org/en-US/docs/Web/Performance/Animation_performance_and_frame_rate) — бюджет кадра 60 fps (16,7 мс), замеры через `requestAnimationFrame` и пороги p95/длинных кадров из [perf.md](../docs/perf.md).
 
 ## Боевая музыка и звук
 

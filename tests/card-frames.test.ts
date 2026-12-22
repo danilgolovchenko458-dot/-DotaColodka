@@ -41,10 +41,17 @@ describe("оплётка карт", () => {
     expect(zoom).not.toContain("<CardFrame />");
   });
 
-  it("стили рисуют раму через border-image и масштабируют её под каждую форму карты", () => {
+  it("стили рисуют раму готовым PNG через border-image и масштабируют её под каждую форму карты", () => {
     const css = read("src/app/globals.css");
-    expect(css).toContain('url("/frames/hs-card-frame.svg")');
-    expect(css).toContain("32 fill / var(--card-frame-w)");
+    const png = readFileSync(
+      join(root, "public", "frames", "hs-card-frame.png"),
+    );
+    expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+    expect(png.readUInt32BE(16)).toBe(384);
+    expect(png.readUInt32BE(20)).toBe(384);
+    expect(css).toContain('url("/frames/hs-card-frame.png")');
+    expect(css).toContain("128 fill / var(--card-frame-w)");
+    expect(css).not.toContain('url("/frames/hs-card-frame.svg")');
     for (const selector of [
       ".hand-card .card-frame",
       ".unit-card .card-frame",
