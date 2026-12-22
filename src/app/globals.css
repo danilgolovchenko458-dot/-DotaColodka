@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
 html,
@@ -14196,3 +14196,4 @@ body {
   padding-right: 0.08rem !important;
   margin: 0 !important;
 }
+
