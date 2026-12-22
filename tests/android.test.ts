@@ -1,0 +1,630 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const read = (relativePath: string) =>
+  readFileSync(join(root, relativePath), "utf8");
+
+const css = read("src/app/globals.css");
+const layout = read("src/app/layout.tsx");
+const capConfig = read("capacitor.config.ts");
+const nextConfig = read("next.config.ts");
+const menu = read("src/components/game/game-menu.tsx");
+const board = read("src/components/game/game-board.tsx");
+const zoom = read("src/components/game/card-zoom.tsx");
+const pkg = JSON.parse(read("package.json")) as {
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+};
+
+const ANDROID_MARKER =
+  "/* ---------- Android: safe area, ввод пальцем и компактный ландшафт ---------- */";
+const androidStart = css.indexOf(ANDROID_MARKER);
+const androidCss = androidStart >= 0 ? css.slice(androidStart) : "";
+const androidNorm = norm(androidCss);
+const compactMarker =
+  "@media (orientation: landscape) and (max-height: 520px) {";
+const coarseMarker = "@media (hover: none), (pointer: coarse) {";
+const narrowMarker =
+  "@media (orientation: landscape) and (max-height: 520px) and (max-width: 560px) {";
+
+/** Блок CSS от селектора до парной закрывающей скобки. */
+function cssBlock(source: string, marker: string): string {
+  const start = source.indexOf(marker);
+  expect(start, `нет блока ${marker}`).toBeGreaterThanOrEqual(0);
+  const open = source.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === "{") depth += 1;
+    if (source[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(`незакрытый блок ${marker}`);
+}
+
+function norm(source: string): string {
+  return source.replace(/\s+/g, " ").trim();
+}
+
+/** Нормализованный блок по селектору внутри уже нормализованного CSS. */
+function normBlock(source: string, selector: string): string {
+  const start = source.indexOf(selector);
+  expect(start, `нет блока ${selector}`).toBeGreaterThanOrEqual(0);
+  const open = source.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === "{") depth += 1;
+    if (source[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(`незакрытый блок ${selector}`);
+}
+
+describe("Android-порт", () => {
+  it("Tailwind собирается через Turbopack при прежнем статическом экспорте", () => {
+    expect(css).toContain('@import "tailwindcss";');
+    expect(nextConfig).toContain('output: "export"');
+    expect(nextConfig).toContain("trailingSlash: true");
+    expect(nextConfig).toContain('assetPrefix: "/"');
+    expect(nextConfig).toContain("unoptimized: true");
+    expect(nextConfig).toContain('"*.css": {');
+    expect(nextConfig).toContain('loaders: ["@tailwindcss/turbopack"]');
+    expect(nextConfig).toContain('as: "*.css"');
+    expect(pkg.devDependencies["@tailwindcss/turbopack"]).toBeTruthy();
+    expect(pkg.dependencies["@capacitor/app"]).toMatch(/^\^?9\./);
+  });
+
+  it("viewport-fit=cover и SystemBars с нативными insets отдают вырез в safe area", () => {
+    expect(layout).toContain('import type { Metadata, Viewport } from "next";');
+    const viewport = cssBlock(layout, "export const viewport: Viewport = {");
+    expect(viewport).toContain('width: "device-width"');
+    expect(viewport).toContain("initialScale: 1");
+    expect(viewport).toContain('viewportFit: "cover"');
+    expect(viewport).toContain('themeColor: "#000000"');
+
+    expect(capConfig).toContain('appId: "com.game1.mobile"');
+    expect(capConfig).toContain('webDir: "out"');
+    expect(capConfig).toContain("SystemBars: {");
+    expect(capConfig).toContain('insetsHandling: "native"');
+    expect(capConfig).toContain('initialViewportFitValueHint: "cover"');
+    expect(capConfig).toContain("StatusBar: {");
+    expect(capConfig).toContain("overlaysWebView: true");
+  });
+
+  it("переменные --safe-* читают env(safe-area-inset-*) и добавляются к отступам, не подменяя их", () => {
+    expect(androidStart).toBeGreaterThan(0);
+    const rootBlock = norm(cssBlock(androidCss, ":root {"));
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(rootBlock).toMatch(
+        new RegExp(
+          `--safe-${side}:\\s*var\\(\\s*--safe-area-inset-${side},\\s*env\\(safe-area-inset-${side},\\s*0px\\)\\s*\\);`,
+        ),
+      );
+    }
+
+    const header = norm(cssBlock(androidCss, ".menu-page > header {"));
+    expect(header).toContain("var(--safe-top)");
+    expect(header).toContain("var(--safe-right)");
+    expect(header).toContain("var(--safe-left)");
+    expect(norm(cssBlock(androidCss, ".book-stage {"))).toContain(
+      "var(--safe-bottom)",
+    );
+    const overlay = norm(cssBlock(androidCss, ".overlay {"));
+    expect(overlay).toContain("var(--safe-top)");
+    expect(overlay).toContain("var(--safe-bottom)");
+    const zoomOverlay = norm(cssBlock(androidCss, ".card-zoom-overlay {"));
+    expect(zoomOverlay).toContain("var(--safe-left)");
+    expect(zoomOverlay).toContain("var(--safe-bottom)");
+    expect(norm(cssBlock(androidCss, ".modal {"))).toContain(
+      "var(--safe-top) - var(--safe-bottom)",
+    );
+
+    const compact = norm(cssBlock(androidCss, compactMarker));
+    expect(compact).toContain(
+      "--battle-header-h: calc(3.05rem + var(--safe-top, 0px));",
+    );
+    expect(compact).toContain(
+      "--hand-reserve: calc(var(--hand-card-h) + 1.1rem + var(--safe-bottom, 0px));",
+    );
+    const handArea = normBlock(compact, ".game-page--battle .hand-area {");
+    expect(handArea).toContain("var(--safe-left)");
+    expect(handArea).toContain("var(--safe-right)");
+    expect(handArea).toContain("var(--safe-bottom)");
+    const table = normBlock(compact, ".game-page--battle .battle-table {");
+    expect(table).toContain("var(--safe-right)");
+    expect(table).toContain("var(--safe-left)");
+  });
+
+  it("касания: manipulation, без выделения и drag, поиск остаётся полем ввода", () => {
+    const touch = normBlock(androidNorm, ".game-page, .game-page button,");
+    expect(touch).toContain("touch-action: manipulation;");
+    expect(touch).toContain("-webkit-tap-highlight-color: transparent;");
+    expect(touch).toContain(".overlay button");
+
+    const selectNone = normBlock(
+      androidNorm,
+      ".game-page button, .game-page .pick-card,",
+    );
+    expect(selectNone).toContain("-webkit-user-select: none;");
+    expect(selectNone).toContain("user-select: none;");
+    expect(selectNone).toContain("-webkit-touch-callout: none;");
+    expect(selectNone).toContain(".game-page .hand-card");
+    expect(selectNone).toContain(".overlay button");
+
+    const drag = normBlock(androidNorm, ".game-page button img,");
+    expect(drag).toContain("-webkit-user-drag: none;");
+    expect(drag).toContain("user-drag: none;");
+    expect(drag).toContain(".hand-card img");
+
+    const search = normBlock(androidNorm, ".game-page .search-input {");
+    expect(search).toContain("-webkit-user-select: text;");
+    expect(search).toContain("user-select: text;");
+  });
+
+  it("сенсорные цели не меньше 44×44 CSS px, hover не залипает, отдача только transform/opacity", () => {
+    const coarse = norm(cssBlock(androidCss, coarseMarker));
+    const targets = normBlock(coarse, ".game-page .btn-primary,");
+    expect(targets).toContain("min-height: 2.75rem;");
+    for (const selector of [
+      ".game-page .btn-primary",
+      ".game-page .btn-ghost",
+      ".game-page .btn-close",
+      ".game-page .btn-zoom",
+      ".game-page .btn-pass",
+      ".game-page .btn-reset",
+      ".game-page .btn-fight",
+      ".game-page .book-tab",
+      ".game-page .chip",
+      ".game-page .settings-toggle",
+      ".game-page .search-input",
+      ".game-page .modal-close",
+      ".game-page .card-zoom-close",
+      ".game-page .faction-card",
+      ".game-page .row-pick",
+    ]) {
+      expect(targets).toContain(selector);
+    }
+
+    const widths = normBlock(
+      coarse,
+      ".game-page .btn-close, .game-page .card-zoom-close, .game-page .modal-close, .game-page .btn-ghost.btn-music,",
+    );
+    expect(widths).toContain("min-width: 2.75rem;");
+    for (const selector of [
+      ".game-page .modal-close",
+      ".game-page .card-zoom-close",
+      ".game-page .book-tab",
+      ".game-page .chip",
+      ".game-page .row-pick",
+    ]) {
+      expect(widths).toContain(selector);
+    }
+
+    const overlayTargets = normBlock(coarse, ".overlay .btn-primary,");
+    expect(overlayTargets).toContain(".overlay .modal-close");
+    expect(overlayTargets).toContain("min-height: 2.75rem;");
+    expect(coarse).toContain(".overlay .modal-close { min-width: 2.75rem; }");
+
+    const reset = normBlock(coarse, ".game-page .btn-primary:hover,");
+    expect(reset).toContain("transform: none;");
+    expect(normBlock(coarse, ".game-page .btn-primary:hover {")).toContain(
+      "filter: none;",
+    );
+    expect(coarse).toContain(
+      '.game-page .hand-slot:hover:not([data-selected="true"])',
+    );
+    expect(coarse).toContain("opacity: 0;");
+    expect(coarse).toContain("opacity: 1;");
+
+    const active = normBlock(coarse, ".game-page .btn-primary:active,");
+    expect(active).toContain("transform: scale(0.97);");
+    expect(active).toContain("opacity: 0.82;");
+    expect(active).toContain(".game-page .hand-card:active");
+    expect(active).not.toContain("transition");
+    expect(active).not.toContain("filter");
+    expect(active).not.toContain("box-shadow");
+
+    // В сенсорном блоке нет новых transition/animation: путь композитора не ломается.
+    expect(coarse).not.toContain("transition:");
+    expect(coarse).not.toContain("animation:");
+  });
+
+  it("компактный ландшафт меню умещает шапку, книгу и планку в 100dvh с внутренним скроллом", () => {
+    const compact = norm(cssBlock(androidCss, compactMarker));
+    expect(compact).toContain(
+      ".menu-page { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; }",
+    );
+
+    const header = normBlock(compact, ".menu-page > header {");
+    expect(header).toContain("min-height: calc(2.75rem + var(--safe-top));");
+    expect(header).toContain("flex: 0 0 auto;");
+
+    const spread = normBlock(compact, ".menu-page .book-spread {");
+    expect(spread).toContain("--left-page: clamp(190px, 24vw, 240px);");
+    expect(spread).toContain(
+      "grid-template-rows: 2.85rem minmax(0, 1fr) 2.85rem;",
+    );
+    expect(spread).toContain('"tabs tabs" "left right" "footer footer"');
+    expect(spread).toContain("height: 100%;");
+    expect(spread).toContain("transform: rotateX(3deg) !important;");
+    expect(spread).toContain("overflow: hidden;");
+
+    expect(normBlock(compact, ".menu-page .page-flipper {")).toContain(
+      "display: none;",
+    );
+    expect(normBlock(compact, ".menu-page .book-tabs {")).toContain(
+      "overflow-x: auto;",
+    );
+    expect(normBlock(compact, ".menu-page .page-left .page-inner {")).toContain(
+      "overflow-y: auto;",
+    );
+    expect(
+      normBlock(compact, ".menu-page .page-right .page-inner--scroll {"),
+    ).toContain("overflow-y: auto;");
+    expect(normBlock(compact, ".menu-page .deck-toolbar {")).toContain(
+      "overflow-x: auto;",
+    );
+
+    const grid = normBlock(compact, ".menu-page .card-grid--heroes,");
+    expect(grid).toContain(".menu-page .card-grid--bestiary");
+    expect(grid).toContain("flex: 1 1 0 !important;");
+    expect(grid).toContain(
+      "grid-template-columns: repeat(5, minmax(0, 1fr)) !important;",
+    );
+    expect(grid).toContain("min-height: 0 !important;");
+    expect(grid).toContain("overflow-x: hidden !important;");
+    expect(grid).toContain("overflow-y: auto !important;");
+
+    expect(normBlock(compact, ".menu-page .special-row {")).toContain(
+      "overflow-x: auto;",
+    );
+    const fight = normBlock(compact, ".menu-page .btn-fight {");
+    expect(fight).toContain("height: 2.85rem;");
+    expect(fight).toContain("min-height: 2.85rem;");
+    const specialCard = normBlock(compact, ".menu-page .pick-card--special {");
+    expect(specialCard).toContain("height: 2.85rem !important;");
+    expect(specialCard).toContain("min-height: 2.85rem !important;");
+  });
+
+  it("компактный бой: прокручиваемый стол, липкая вставка сверху, закреплённая рука и плашки внутри карт", () => {
+    const compact = norm(cssBlock(androidCss, compactMarker));
+    const page = normBlock(compact, ".game-page.game-page--battle {");
+    expect(page).toContain("height: 100dvh;");
+    expect(page).toContain("overflow: hidden;");
+
+    const header = normBlock(compact, ".game-page--battle > header {");
+    expect(header).toContain("position: absolute;");
+    expect(header).toContain("z-index: 40;");
+    expect(header).toContain("pointer-events: none;");
+    expect(normBlock(compact, ".game-page--battle > header > * {")).toContain(
+      "pointer-events: auto;",
+    );
+
+    const table = normBlock(compact, ".game-page--battle .battle-table {");
+    expect(table).toContain("flex-direction: column;");
+    expect(table).toContain("overflow-x: hidden;");
+    expect(table).toContain("overflow-y: auto;");
+    expect(table).toContain("overscroll-behavior-y: contain;");
+    expect(compact).toContain(
+      ".game-page--battle .battle-table > .table-frame { display: none; }",
+    );
+
+    const center = normBlock(compact, ".game-page--battle .center-strip {");
+    expect(center).toContain("position: sticky;");
+    expect(center).toContain("top: 0;");
+    expect(center).toContain("order: -1;");
+    expect(center).toContain("z-index: 20;");
+
+    const centerButtons = normBlock(
+      compact,
+      ".game-page--battle .center-strip .btn-zoom,",
+    );
+    expect(centerButtons).toContain("min-height: 2.75rem;");
+    expect(centerButtons).toContain("height: 2.75rem;");
+    expect(compact).toContain(
+      ".game-page--battle .center-strip .btn-pass { min-width: 3rem; padding: 0 0.65rem; }",
+    );
+
+    const handArea = normBlock(compact, ".game-page--battle .hand-area {");
+    expect(handArea).toContain("position: fixed;");
+    expect(handArea).toContain("bottom: 0;");
+    expect(handArea).toContain("z-index: 35;");
+    const handFan = normBlock(compact, ".game-page--battle .hand-fan {");
+    expect(handFan).toContain("--fan-arc: 0;");
+    expect(handFan).toContain("overflow-x: auto;");
+    expect(handFan).toContain("overflow-y: hidden;");
+    expect(normBlock(compact, ".game-page--battle .hand-slot {")).toContain(
+      "transform: none !important;",
+    );
+    expect(compact).toContain(
+      '.game-page--battle .hand-slot[data-selected="true"], .game-page--battle .hand-slot[data-selected="true"]:hover, .game-page--battle .hand-slot[data-selected="true"]:focus-within { z-index: 50; transform: translateY(-0.45rem) !important; }',
+    );
+
+    expect(normBlock(compact, ".game-page--battle .hand-card {")).toContain(
+      "--ribbon-w: 0.64rem;",
+    );
+    const name = normBlock(compact, ".game-page--battle .hand-card .hc-name {");
+    expect(name).toContain("margin: 0;");
+    expect(name).toContain("padding: 0;");
+    expect(name).toContain("font-size: 0.44rem;");
+    expect(name).toContain("overflow-wrap: anywhere;");
+    const latin = normBlock(
+      compact,
+      ".game-page--battle .hand-card .hc-latin {",
+    );
+    expect(latin).toContain("font-size: 0.31rem;");
+    expect(latin).toContain("letter-spacing: 0.05em;");
+    const text = normBlock(
+      compact,
+      ".game-page--battle .hand-fan .hand-card .hc-text {",
+    );
+    expect(text).toContain("margin: 0.05rem 0 0;");
+    expect(text).toContain("font-size: 0.41rem;");
+    expect(text).toContain("-webkit-line-clamp: 2;");
+    expect(
+      normBlock(compact, ".game-page--battle .hand-card .hc-kind {"),
+    ).toContain("font-size: 0.34rem;");
+    const row = normBlock(compact, ".game-page--battle .hand-card .hc-row {");
+    expect(row).toContain(
+      "max-width: calc(100% - var(--power-size) - var(--edge) * 2 - 0.02rem);",
+    );
+    expect(row).toContain("font-size: 0.29rem;");
+    expect(row).toContain("word-break: keep-all;");
+    const weatherRow = normBlock(
+      compact,
+      '.game-page--battle .hand-card[data-kind="weather"] .hc-row,',
+    );
+    expect(weatherRow).toContain("top: calc(var(--edge) + 0.82rem);");
+    expect(weatherRow).toContain("max-width: calc(100% - var(--edge) * 2);");
+    const clearKind = normBlock(
+      compact,
+      '.game-page--battle .hand-card[data-kind="clear"] .hc-kind {',
+    );
+    expect(clearKind).toContain("white-space: nowrap;");
+    expect(clearKind).toContain("text-overflow: clip;");
+    expect(compact).toContain(
+      '.game-page--battle .hand-card[data-kind="clear"] .hc-kind > [aria-hidden="true"] { display: none; }',
+    );
+  });
+
+  it("компактный ландшафт: крупный просмотр и правила помещаются, прокручиваются и закрываются", () => {
+    const compact = norm(cssBlock(androidCss, compactMarker));
+    const zoomModal = normBlock(compact, ".card-zoom-overlay .card-zoom {");
+    expect(zoomModal).toContain(
+      "grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);",
+    );
+    expect(zoomModal).toContain("grid-template-rows: minmax(0, 1fr);");
+    expect(zoomModal).toContain(
+      "height: calc(100dvh - 0.8rem - var(--safe-top) - var(--safe-bottom));",
+    );
+    expect(zoomModal).toContain("min-height: 0 !important;");
+    expect(zoomModal).toContain("overflow: hidden !important;");
+
+    const zoomArt = normBlock(compact, ".card-zoom-overlay .cz-art {");
+    expect(zoomArt).toContain("height: 100%;");
+    expect(zoomArt).toContain("min-height: 0 !important;");
+    expect(zoomArt).toContain("border-right: 1px solid #5c4826;");
+    expect(zoomArt).toContain("border-bottom: 0;");
+    const zoomBody = normBlock(compact, ".card-zoom-overlay .cz-body {");
+    expect(zoomBody).toContain("height: 100%;");
+    expect(zoomBody).toContain("overflow-y: auto !important;");
+    const zoomClose = normBlock(
+      compact,
+      ".card-zoom-overlay .card-zoom-close {",
+    );
+    expect(zoomClose).toContain("width: 2.75rem;");
+    expect(zoomClose).toContain("height: 2.75rem;");
+
+    const modal = normBlock(compact, ".overlay .modal {");
+    expect(modal).toContain(
+      "max-height: calc(100dvh - 1rem - var(--safe-top) - var(--safe-bottom));",
+    );
+    expect(modal).toContain("overflow-y: auto;");
+    const rulesModal = normBlock(compact, ".overlay .modal.modal--rules {");
+    expect(rulesModal).toContain("display: flex;");
+    expect(rulesModal).toContain("flex-direction: column;");
+    expect(rulesModal).toContain("overflow: hidden;");
+    const rulesClose = normBlock(
+      compact,
+      ".overlay .modal--rules .modal-close {",
+    );
+    expect(rulesClose).toContain("width: 2.75rem;");
+    expect(rulesClose).toContain("height: 2.75rem;");
+
+    const rulesList = normBlock(
+      compact,
+      ".overlay .modal--rules .rules-list {",
+    );
+    expect(rulesList).toContain("display: grid !important;");
+    expect(rulesList).toContain(
+      "grid-template-columns: repeat(2, minmax(0, 1fr));",
+    );
+    expect(rulesList).toContain(
+      "max-height: calc(100dvh - 8.75rem - var(--safe-top) - var(--safe-bottom));",
+    );
+    expect(rulesList).toContain("overflow-x: hidden !important;");
+    expect(rulesList).toContain("overflow-y: auto !important;");
+    expect(rulesList).toContain("columns: auto;");
+    expect(rulesList).toContain("list-style: none;");
+    expect(
+      normBlock(compact, ".overlay .modal--rules .rules-list li {"),
+    ).toContain("break-inside: auto;");
+    expect(
+      normBlock(compact, ".overlay .modal--rules .rules-list li::before {"),
+    ).toContain('content: "•";');
+    expect(compact).toContain(
+      ".overlay .modal--rules > .btn-primary { margin: 0.35rem auto 0; min-height: 2.75rem; }",
+    );
+
+    const narrow = norm(cssBlock(androidCss, narrowMarker));
+    expect(narrow).toContain(
+      ".overlay .modal--rules .rules-list { grid-template-columns: minmax(0, 1fr); }",
+    );
+    expect(narrow).toContain(
+      ".menu-page .rules-panel .rules-list { columns: 1; }",
+    );
+  });
+
+  it("обычный стол не видит компактных правил: книга статична, лист переворота и стол на месте", () => {
+    expect(androidStart).toBeGreaterThan(0);
+    const baseCss = css.slice(0, androidStart);
+    const baseSpread = norm(cssBlock(baseCss, ".book-spread {"));
+    expect(baseSpread).toContain("transform: rotateX(3deg);");
+    const baseFlipper = norm(cssBlock(baseCss, ".page-flipper {"));
+    expect(baseFlipper).not.toContain("display: none;");
+
+    const compactStart = androidCss.indexOf(compactMarker);
+    expect(compactStart).toBeGreaterThan(0);
+    const beforeCompact = androidCss.slice(0, compactStart);
+    expect(beforeCompact).not.toContain("order: -1");
+    expect(beforeCompact).not.toContain("height: 100dvh;");
+    expect(beforeCompact).not.toContain(".menu-page .page-flipper");
+    expect(beforeCompact).not.toContain(".overlay .modal--rules .rules-list");
+    // Единственное место с липкой вставкой — компактный блок ≤520px.
+    expect(css.match(/order: -1;/g)).toHaveLength(1);
+  });
+
+  it("вкладки на телефоне переключаются сразу, на столе остаётся 3D-лист", () => {
+    const selectStart = menu.indexOf("const selectTab = (next: MenuTab) => {");
+    expect(selectStart).toBeGreaterThanOrEqual(0);
+    const selectTab = menu.slice(
+      selectStart,
+      menu.indexOf("const toggleCard", selectStart),
+    );
+    expect(selectTab).toContain(
+      'window.matchMedia("(prefers-reduced-motion: reduce)")',
+    );
+    expect(selectTab).toContain("const instantTabs =");
+    expect(selectTab).toContain(
+      '"(max-width: 760px), (hover: none), (pointer: coarse), (orientation: landscape) and (max-height: 520px)"',
+    );
+    expect(selectTab).toContain(
+      "if (!flipper || reducedMotion || instantTabs) {",
+    );
+    expect(selectTab).toContain("setTab(next);");
+    expect(selectTab).not.toContain("narrowScreen");
+    expect(selectTab).toContain("setPendingTab(next);");
+    expect(selectTab).toContain('flipper.classList.add("is-active");');
+    expect(selectTab).toContain("PAGE_FLIP_MID_MS");
+    expect(selectTab).toContain("playPageFlipSound();");
+  });
+
+  it("системная кнопка «Назад»: один слушатель, порядок просмотр → выбор → правила → меню → выход", () => {
+    expect(board).toContain('import { App } from "@capacitor/app";');
+    expect(board.match(/App\.addListener\("backButton"/g)).toHaveLength(1);
+    expect(board).toContain(
+      "const menuBackRef = useRef<(() => boolean) | null>(null);",
+    );
+    expect(board).toContain(
+      "const backActionRef = useRef<() => void>(() => {});",
+    );
+    expect(board).toContain("backRef={menuBackRef}");
+
+    const backStart = board.indexOf("backActionRef.current = () => {");
+    expect(backStart).toBeGreaterThanOrEqual(0);
+    const backEnd = board.indexOf("useEffect(() => {", backStart);
+    const backBlock = board.slice(backStart, backEnd);
+    let previous = -1;
+    for (const step of [
+      "if (menuBackRef.current?.()) return;",
+      "if (zoom) {",
+      "if (selected) {",
+      "if (rulesOpen) {",
+      "if (setup && game) {",
+      "backToMenu();",
+      "void App.exitApp();",
+    ]) {
+      const at = backBlock.indexOf(step);
+      expect(at, `шаг ${step}`).toBeGreaterThan(previous);
+      previous = at;
+    }
+
+    const listenerStart = board.indexOf('App.addListener("backButton"');
+    const listenerEnd = board.indexOf("}, []);", listenerStart);
+    const listener = board.slice(listenerStart, listenerEnd);
+    expect(listener).toContain("() => backActionRef.current()");
+    expect(listener).toContain("if (disposed) void handle.remove();");
+    expect(listener).toContain("else remove = () => handle.remove();");
+    expect(listener).toContain("if (remove) void remove();");
+
+    const backMenuStart = menu.indexOf("if (!backRef) return;");
+    const backMenu = menu.slice(
+      backMenuStart,
+      menu.indexOf("// Q открывает", backMenuStart),
+    );
+    expect(menu).toContain("backRef?: { current: (() => boolean) | null };");
+    expect(backMenu).toContain("if (!backRef) return;");
+    expect(backMenu).toContain("if (!zoom) return false;");
+    expect(backMenu).toContain("setZoom(null);");
+    expect(backMenu).toContain("return true;");
+    expect(backMenu).toContain("backRef.current = null;");
+    expect(backMenu).toContain("}, [backRef, zoom]);");
+  });
+
+  it("фон и крестик закрывают правила и крупный просмотр, крестик есть в разметке", () => {
+    const overlayStart = board.indexOf("function Overlay(");
+    const rulesStart = board.indexOf("function RulesOverlay", overlayStart);
+    expect(overlayStart).toBeGreaterThanOrEqual(0);
+    expect(rulesStart).toBeGreaterThan(overlayStart);
+    const overlay = board.slice(overlayStart, rulesStart);
+    const rulesOverlay = board.slice(
+      rulesStart,
+      board.indexOf("function ", rulesStart + 10),
+    );
+
+    expect(overlay).toContain("onClose?: () => void;");
+    expect(overlay).toContain("onClick={(event) => {");
+    expect(overlay).toContain(
+      "if (event.target === event.currentTarget) onClose?.();",
+    );
+    expect(overlay).toContain('className="modal-close"');
+    expect(overlay).toContain('aria-label="Закрыть окно"');
+    expect(overlay).toContain("onClick={onClose}");
+    expect(rulesOverlay).toContain("<Overlay wide onClose={onClose}>");
+    expect(rulesOverlay).toContain("<RulesList />");
+
+    expect(zoom).toContain("onClick={(event) => {");
+    expect(zoom).toContain(
+      "if (event.target === event.currentTarget) onClose();",
+    );
+    expect(zoom).not.toContain("onMouseDown");
+    expect(zoom).toContain('className="card-zoom-close"');
+
+    const closeCss = norm(cssBlock(androidCss, ".modal-close {"));
+    expect(closeCss).toContain("position: absolute;");
+    expect(closeCss).toContain("width: 2.15rem;");
+    expect(closeCss).toContain("height: 2.15rem;");
+    expect(
+      norm(cssBlock(androidCss, ".modal-close:focus-visible {")),
+    ).toContain("outline: 2px solid #f0cf7a;");
+  });
+
+  it("Android-проект Capacitor остаётся ландшафтным и полноэкранным", () => {
+    expect(
+      existsSync(join(root, "android/app/src/main/AndroidManifest.xml")),
+    ).toBe(true);
+    const manifest = read("android/app/src/main/AndroidManifest.xml");
+    expect(manifest).toContain('android:screenOrientation="sensorLandscape"');
+    const activity = read(
+      "android/app/src/main/java/com/game1/mobile/MainActivity.java",
+    );
+    expect(activity).toContain("EdgeToEdge.enable(this);");
+    expect(activity).toContain("BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE");
+    expect(activity).toContain(
+      "controller.hide(WindowInsetsCompat.Type.systemBars());",
+    );
+  });
+
+  it("временных заглушек и отладочных хуков в Android-слое нет", () => {
+    for (const source of [androidCss, layout, menu, board, zoom, capConfig]) {
+      expect(source).not.toContain("ВРЕМЕННО");
+      expect(source).not.toMatch(/\b(?:TODO|FIXME|HACK)\b/);
+      expect(source).not.toMatch(/__(?:test|android|verify)/);
+    }
+  });
+});

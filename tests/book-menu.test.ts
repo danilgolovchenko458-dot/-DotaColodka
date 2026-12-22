@@ -512,7 +512,13 @@ describe("Меню-книга", () => {
     expect(selectTab).toContain(
       'window.matchMedia("(prefers-reduced-motion: reduce)")',
     );
-    expect(selectTab).toContain('window.matchMedia("(max-width: 760px)")');
+    expect(selectTab).toContain("const instantTabs =");
+    expect(selectTab).toContain(
+      '"(max-width: 760px), (hover: none), (pointer: coarse), (orientation: landscape) and (max-height: 520px)"',
+    );
+    expect(selectTab).toContain(
+      "if (!flipper || reducedMotion || instantTabs) {",
+    );
     expect(selectTab).toContain("setTab(next);");
     expect(selectTab).toContain("setPendingTab(next);");
     expect(selectTab).toContain('flipper.classList.add("is-active");');

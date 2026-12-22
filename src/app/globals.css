@@ -14219,3 +14219,1615 @@ body {
   padding-right: 0.08rem !important;
   margin: 0 !important;
 }
+
+/* ---------- Android: safe area, ввод пальцем и компактный ландшафт ---------- */
+
+/* Вырезы и скругления: переменные читают нативные инсеты и подменяются в тестах. */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
+/* Безопасные отступы шапок, сцены, оверлеев и модальных окон: на столе инсеты нулевые. */
+.menu-page > header {
+  padding-top: calc(0.38rem + var(--safe-top));
+  padding-right: calc(1.1rem + var(--safe-right));
+  padding-left: calc(1.1rem + var(--safe-left));
+}
+
+.book-stage {
+  padding-right: calc(1rem + var(--safe-right));
+  padding-bottom: calc(0.5rem + var(--safe-bottom));
+  padding-left: calc(1rem + var(--safe-left));
+}
+
+.overlay {
+  padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right))
+    calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+}
+
+.card-zoom-overlay {
+  padding: calc(0.9rem + var(--safe-top)) calc(0.9rem + var(--safe-right))
+    calc(0.9rem + var(--safe-bottom)) calc(0.9rem + var(--safe-left));
+}
+
+.modal {
+  max-height: calc(100dvh - 2rem - var(--safe-top) - var(--safe-bottom));
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 1px solid #9a7a48;
+  border-radius: 0.12rem;
+  background: #14110d;
+  box-shadow:
+    inset 0 0 0 1px #070605,
+    0 2px 0 #060504;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: #f0dca8;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.modal-close:hover {
+  background: #3a2c18;
+  border-color: #e0bf75;
+  color: #fff3d6;
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid #f0cf7a;
+  outline-offset: 2px;
+}
+
+/* Пальцы: без задержки 300 мс, выделения, контекстного меню и подсветки тапа. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+.game-page,
+.game-page button,
+.game-page a,
+.game-page input,
+.game-page .pick-card,
+.game-page .beast-card,
+.game-page .faction-card,
+.overlay button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-page button,
+.game-page .pick-card,
+.game-page .beast-card,
+.game-page .faction-card,
+.game-page .book-tab,
+.game-page .chip,
+.game-page .hand-card,
+.game-page .row-pick,
+.overlay button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.game-page button img,
+.game-page .pick-card img,
+.game-page .beast-card img,
+.game-page .hand-card img,
+.game-page .unit-card img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+.game-page .search-input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (min-width: 761px) {
+  .game-page--battle > header {
+    padding-top: calc(0.3rem + var(--safe-top));
+    padding-right: calc(var(--table-pad-x) + var(--safe-right));
+    padding-left: calc(var(--table-pad-x) + var(--safe-left));
+  }
+}
+
+/* На сенсорных экранах цели не меньше 44×44 CSS px, hover не залипает, отдача — на :active. */
+@media (hover: none), (pointer: coarse) {
+  .game-page .btn-primary,
+  .game-page .btn-ghost,
+  .game-page .btn-close,
+  .game-page .btn-zoom,
+  .game-page .btn-pass,
+  .game-page .btn-reset,
+  .game-page .btn-fight,
+  .game-page .book-tab,
+  .game-page .chip,
+  .game-page .settings-toggle,
+  .game-page .search-input,
+  .game-page .modal-close,
+  .game-page .card-zoom-close,
+  .game-page .faction-card,
+  .game-page .row-pick {
+    min-height: 2.75rem;
+  }
+
+  .game-page .btn-close,
+  .game-page .card-zoom-close,
+  .game-page .modal-close,
+  .game-page .btn-ghost.btn-music,
+  .game-page .book-tab,
+  .game-page .chip,
+  .game-page .row-pick {
+    min-width: 2.75rem;
+  }
+
+  .game-page .pick-card--special {
+    min-height: 2.75rem;
+  }
+
+  /* Оверлеи в меню живут рядом с .game-page, поэтому цели и отдача заданы и им. */
+  .overlay .btn-primary,
+  .overlay .btn-ghost,
+  .overlay .modal-close {
+    min-height: 2.75rem;
+  }
+
+  .overlay .modal-close {
+    min-width: 2.75rem;
+  }
+
+  .overlay .btn-primary:hover,
+  .overlay .btn-ghost:hover {
+    transform: none;
+    filter: none;
+  }
+
+  .overlay .modal-close:hover {
+    background: #14110d;
+    border-color: #9a7a48;
+    color: #f0dca8;
+  }
+
+  .overlay .btn-primary:active,
+  .overlay .btn-ghost:active,
+  .overlay .modal-close:active {
+    transform: scale(0.97);
+    opacity: 0.82;
+  }
+
+  /* Hover-подъёмы и свечения не остаются после пальца. */
+  .game-page .btn-primary:hover,
+  .game-page .btn-ghost:hover,
+  .game-page .btn-pass:hover:not(:disabled),
+  .game-page .btn-zoom:hover:not(:disabled),
+  .game-page .btn-reset:hover,
+  .game-page .settings-toggle:hover,
+  .game-page .faction-card:hover,
+  .game-page .pick-card:hover:not(:disabled),
+  .game-page .pick-card--special:hover:not(:disabled),
+  .game-page .pick-card--art:hover:not(:disabled) .pick-art-img,
+  .game-page .beast-card:hover,
+  .game-page .beast-card:hover .beast-art,
+  .game-page .pick-card--hero:hover:not(:disabled) .pick-face,
+  .game-page .book-tab:hover,
+  .game-page .chip:hover,
+  .game-page .hand-card[data-can-act="true"]:hover {
+    transform: none;
+  }
+
+  .game-page .btn-primary:hover {
+    filter: none;
+  }
+
+  .game-page .pick-card:hover:not(:disabled):not([data-selected="true"])::after,
+  .game-page .pick-card--hero:hover:not(:disabled) .pick-media::after,
+  .game-page .beast-card:hover::after,
+  .game-page .beast-card:hover .beast-media::after,
+  .game-page .beast-card:hover .beast-art {
+    opacity: 0;
+  }
+
+  .game-page .pick-card:hover:not(:disabled):not([data-selected="true"]) {
+    border-color: #4c3f29;
+  }
+
+  .game-page .pick-card--special:hover:not(:disabled) {
+    border-left-color: var(--pick-accent);
+  }
+
+  .game-page .beast-card:hover {
+    border-color: #4c3f29;
+  }
+
+  .game-page .beast-card--art:hover {
+    border-color: transparent;
+  }
+
+  .game-page .hand-slot:hover:not([data-selected="true"]),
+  .game-page .hand-slot:focus-within:not([data-selected="true"]) {
+    z-index: calc(var(--i, 0) + 1);
+    transform: translateY(
+        calc(var(--arc, 0) * var(--hand-card-h, 9.275rem) * var(--fan-arc))
+      )
+      rotate(
+        clamp(
+          calc(var(--fan-max-angle) * -1),
+          calc(var(--offset, 0) * var(--fan-step-angle)),
+          var(--fan-max-angle)
+        )
+      );
+  }
+
+  .game-page .hand-slot:hover:not([data-selected="true"])::after,
+  .game-page .hand-slot:focus-within:not([data-selected="true"])::after {
+    opacity: 0;
+  }
+
+  .game-page .hand-slot:hover:not([data-selected="true"]) .hand-card::before,
+  .game-page
+    .hand-slot:focus-within:not([data-selected="true"])
+    .hand-card::before {
+    opacity: 0;
+  }
+
+  .game-page .hand-slot:hover:not([data-selected="true"]) .hand-card {
+    border-color: #6b5736;
+  }
+
+  .game-page .hand-slot[data-selected="true"] .hand-card::before {
+    opacity: 1;
+  }
+
+  /* Отдача нажатия: только transform и opacity. */
+  .game-page .btn-primary:active,
+  .game-page .btn-ghost:active,
+  .game-page .btn-close:active,
+  .game-page .btn-zoom:active:not(:disabled),
+  .game-page .btn-pass:active:not(:disabled),
+  .game-page .btn-reset:active,
+  .game-page .btn-fight:active:not(:disabled),
+  .game-page .book-tab:active,
+  .game-page .chip:active,
+  .game-page .settings-toggle:active,
+  .game-page .modal-close:active,
+  .game-page .card-zoom-close:active,
+  .game-page .faction-card:active,
+  .game-page .pick-card:active:not(:disabled),
+  .game-page .beast-card:active,
+  .game-page .row-pick:active,
+  .game-page .hand-card:active {
+    transform: scale(0.97);
+    opacity: 0.82;
+  }
+}
+
+/* Короткий ландшафт телефона (915×411, 800×360): всё помещается в 100dvh. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* --- Меню --- */
+  .menu-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .menu-page > header {
+    min-height: calc(2.75rem + var(--safe-top));
+    flex: 0 0 auto;
+    padding: calc(0.12rem + var(--safe-top)) calc(0.6rem + var(--safe-right))
+      0.12rem calc(0.6rem + var(--safe-left));
+  }
+
+  .menu-page .game-title {
+    min-height: 2.75rem;
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .menu-page .game-title-sub {
+    font-size: 0.68rem;
+  }
+
+  .menu-page > header .btn-ghost,
+  .menu-page > header .btn-ghost.btn-music {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.55rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+  }
+
+  .menu-page .book-stage {
+    flex: 1 1 0;
+    align-items: stretch;
+    min-height: 0;
+    padding: 0 calc(0.5rem + var(--safe-right))
+      calc(0.25rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
+  }
+
+  .menu-page .book-scene {
+    height: 100%;
+    min-height: 0;
+    perspective: 1800px;
+  }
+
+  .menu-page .book-props {
+    display: none;
+  }
+
+  .menu-page .book-spread {
+    --left-page: clamp(190px, 24vw, 240px);
+    grid-template-columns: var(--left-page) minmax(0, 1fr);
+    grid-template-rows: 2.85rem minmax(0, 1fr) 2.85rem;
+    grid-template-areas:
+      "tabs tabs"
+      "left right"
+      "footer footer";
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0 14px;
+    overflow: hidden;
+    transform: rotateX(3deg) !important;
+    transform-style: preserve-3d;
+  }
+
+  .menu-page .book-spine {
+    top: 2.85rem;
+    bottom: 2.85rem;
+    left: calc(14px + var(--left-page) - 11px);
+  }
+
+  .menu-page .page-flipper {
+    display: none;
+    top: 2.85rem;
+    right: 14px;
+    bottom: 2.85rem;
+    left: calc(14px + var(--left-page));
+  }
+
+  .menu-page .book-tabs {
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0 0.35rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menu-page .book-tab {
+    flex: 0 0 auto;
+    min-height: 2.85rem;
+    padding: 0.2rem 0.62rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.05em;
+  }
+
+  .menu-page .page-left {
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 0.15rem 0 0 0.38rem;
+  }
+
+  .menu-page .page-left .page-inner {
+    height: 100%;
+    min-height: 0;
+    gap: 0.24rem;
+    padding: 0.4rem 0.45rem 0.4rem 0.55rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .menu-page .menu-kicker {
+    font-size: 0.46rem;
+    letter-spacing: 0.16em;
+  }
+
+  .menu-page .page-title {
+    font-size: 1.02rem;
+    line-height: 1.05;
+  }
+
+  .menu-page .page-title::after {
+    height: 1px;
+    margin-top: 0.2rem;
+  }
+
+  .menu-page .faction-list {
+    gap: 0.24rem;
+    margin-top: 0;
+  }
+
+  .menu-page .faction-card {
+    min-height: 2.85rem;
+    gap: 0.12rem;
+    padding: 0.26rem 0.38rem 0.3rem;
+  }
+
+  .menu-page .faction-head {
+    gap: 0.3rem;
+  }
+
+  .menu-page .faction-icon {
+    width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.78rem;
+  }
+
+  .menu-page .faction-name {
+    font-size: 0.86rem;
+  }
+
+  .menu-page .faction-latin {
+    font-size: 0.42rem;
+    letter-spacing: 0.1em;
+  }
+
+  .menu-page .faction-tag {
+    padding: 0.1rem 0.28rem;
+    font-size: 0.4rem;
+  }
+
+  .menu-page .faction-card .leader-name {
+    font-size: 0.68rem;
+  }
+
+  .menu-page .faction-card .leader-desc {
+    font-size: 0.58rem;
+    line-height: 1.25;
+  }
+
+  .menu-page .page-note {
+    margin-top: 0.1rem;
+    padding: 0.24rem 0.34rem;
+    font-size: 0.54rem;
+    line-height: 1.28;
+  }
+
+  .menu-page .left-footer {
+    gap: 0.3rem;
+    margin-top: auto;
+    padding-top: 0.15rem;
+  }
+
+  .menu-page .btn-reset {
+    min-height: 2.85rem;
+    padding: 0 0.55rem;
+    font-size: 0.58rem;
+  }
+
+  .menu-page .left-deck-note {
+    font-size: 0.52rem;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .menu-page .page-right {
+    border-left: 0;
+    border-bottom: 0;
+    border-radius: 0 0.15rem 0.38rem 0;
+  }
+
+  .menu-page .page-right .page-inner {
+    height: 100%;
+    min-height: 0;
+    padding: 0.32rem 0.45rem 0.28rem 0.55rem;
+    overflow: hidden;
+  }
+
+  .menu-page .page-right .page-inner--scroll {
+    padding-bottom: 0.5rem;
+    overflow-y: auto;
+  }
+
+  .menu-page .deck-toolbar {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.2rem;
+    padding-bottom: 0.2rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #7c5c32 transparent;
+  }
+
+  .menu-page .toolbar-top {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem 0.35rem;
+  }
+
+  .menu-page .search-wrap {
+    flex: 0 0 auto;
+    width: 9rem;
+    min-width: 0;
+  }
+
+  .menu-page .search-input {
+    height: 2.85rem;
+    padding-left: 1.75rem;
+    font-size: 0.68rem;
+  }
+
+  .menu-page .search-icon {
+    left: 0.5rem;
+    font-size: 0.66rem;
+  }
+
+  .menu-page .deck-counters {
+    flex-wrap: nowrap;
+    gap: 0.18rem;
+    font-size: 0.54rem;
+  }
+
+  .menu-page .deck-counter {
+    gap: 0.16rem;
+    padding: 0.1rem 0.3rem;
+    font-size: 0.56rem;
+  }
+
+  .menu-page .deck-counter strong {
+    font-size: 0.6rem;
+  }
+
+  .menu-page .filter-row {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.2rem 0.4rem;
+  }
+
+  .menu-page .filter-group {
+    flex-wrap: nowrap;
+    gap: 0.16rem;
+  }
+
+  .menu-page .filter-label {
+    display: none;
+  }
+
+  .menu-page .settings-toggle {
+    min-height: 2.85rem;
+  }
+
+  .menu-page .chip {
+    min-width: 2.85rem;
+    height: 2.85rem;
+    padding: 0 0.38rem;
+    font-size: 0.62rem;
+  }
+
+  .menu-page .card-grid--heroes,
+  .menu-page .card-grid--bestiary {
+    flex: 1 1 0 !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 0.4rem;
+    max-height: none !important;
+    min-height: 0 !important;
+    padding: 0.12rem 0.35rem 0.3rem 0.1rem;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  .menu-page .card-grid--heroes .pick-card--hero,
+  .menu-page .card-grid--bestiary .beast-card {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 3 / 4.2 !important;
+  }
+
+  .menu-page .card-grid--heroes .pick-card--hero .pick-name,
+  .menu-page .card-grid--bestiary .beast-name {
+    font-size: 0.62rem;
+  }
+
+  .menu-page .card-grid--heroes .pick-card--hero .pick-power,
+  .menu-page .card-grid--bestiary .beast-power,
+  .menu-page .card-grid--bestiary .beast-kind {
+    min-width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.64rem;
+  }
+
+  .menu-page .special-strip {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 0;
+    margin-top: 0;
+    padding-top: 0.2rem;
+  }
+
+  .menu-page .strip-label {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.2rem;
+    font-size: 0.48rem;
+    letter-spacing: 0.08em;
+  }
+
+  .menu-page .strip-label span {
+    font-size: 0.58rem;
+  }
+
+  .menu-page .special-row {
+    flex: 1 1 0;
+    gap: 0.3rem;
+    min-width: 0;
+    padding: 0.08rem 0.1rem 0.2rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+  }
+
+  .menu-page .pick-card--special {
+    width: auto !important;
+    height: 2.85rem !important;
+    min-height: 2.85rem !important;
+    aspect-ratio: auto !important;
+    gap: 0.3rem;
+    padding: 0.2rem 1.75rem 0.2rem 0.4rem;
+  }
+
+  .menu-page .pick-card--special.pick-card--art {
+    padding-right: 1.75rem;
+  }
+
+  .menu-page .pick-sigil {
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.78rem;
+  }
+
+  .menu-page .pick-special-name {
+    font-size: 0.62rem;
+  }
+
+  .menu-page .pick-card.pick-card--special .pick-check {
+    right: 0.35rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .menu-page .book-footer {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    min-height: 0;
+    padding: 0 calc(0.45rem + var(--safe-right)) 0
+      calc(0.65rem + var(--safe-left));
+  }
+
+  .menu-page .deck-status {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.62rem;
+    line-height: 1.18;
+    text-align: left;
+  }
+
+  .menu-page .btn-fight {
+    width: auto;
+    min-width: 0;
+    height: 2.85rem;
+    min-height: 2.85rem;
+    padding: 0 1.1rem;
+    font-size: 0.76rem;
+    line-height: 1;
+  }
+
+  /* --- Бой --- */
+  .game-page.game-page--battle {
+    --hand-card-h: clamp(5.25rem, 21vh, 6rem);
+    --hand-reserve: calc(var(--hand-card-h) + 1.1rem + var(--safe-bottom, 0px));
+    --battle-header-h: calc(3.05rem + var(--safe-top, 0px));
+    --battle-top-pad: calc(var(--battle-header-h) + 0.25rem);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .game-page--battle > header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 40;
+    min-height: var(--battle-header-h);
+    gap: 0.4rem;
+    padding: calc(0.15rem + var(--safe-top)) calc(0.5rem + var(--safe-right))
+      0.15rem calc(0.5rem + var(--safe-left));
+    background: linear-gradient(
+      180deg,
+      rgba(5, 4, 3, 0.94) 0%,
+      rgba(5, 4, 3, 0.8) 72%,
+      rgba(5, 4, 3, 0.5) 100%
+    );
+    pointer-events: none;
+  }
+
+  .game-page--battle > header > * {
+    pointer-events: auto;
+  }
+
+  .game-page--battle > header .game-title {
+    min-height: 2.75rem;
+    font-size: 0.96rem;
+  }
+
+  .game-page--battle > header .game-title-sub {
+    font-size: 0.64rem;
+  }
+
+  .game-page--battle > header > div {
+    gap: 0.25rem;
+  }
+
+  .game-page--battle > header .btn-ghost,
+  .game-page--battle > header .btn-ghost.btn-music,
+  .game-page--battle > header .btn-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .game-page--battle > header .btn-close {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+
+  .game-page--battle .battle-wrap {
+    flex: 1 1 0;
+    width: 100%;
+    max-width: 100vw;
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .game-page--battle .battle-table {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 100%;
+    max-width: 100vw;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: var(--battle-top-pad) calc(0.5rem + var(--safe-right))
+      calc(var(--hand-reserve) + 0.35rem) calc(0.5rem + var(--safe-left));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #7c5c32 transparent;
+  }
+
+  .game-page--battle .battle-table > .table-frame {
+    display: none;
+  }
+
+  .game-page--battle .battle-table .table-half {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: clamp(6.9rem, 14vw, 8.8rem) minmax(0, 1fr) clamp(
+        2.9rem,
+        6vw,
+        3.5rem
+      );
+    grid-template-areas: "side rows piles";
+    align-items: stretch;
+    gap: 0.32rem;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0.1rem 0.05rem 0.2rem;
+  }
+
+  .game-page--battle .battle-table .table-side {
+    display: flex;
+    grid-area: side;
+    flex-direction: column;
+    gap: 0.22rem;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .game-page--battle .battle-table .table-side > .table-player {
+    flex: 0 0 auto;
+  }
+
+  .game-page--battle .battle-table .table-player {
+    gap: 0.22rem;
+    padding: 0.26rem 0.3rem;
+    border-radius: 0.22rem;
+  }
+
+  .game-page--battle .battle-table .table-emblem {
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.86rem;
+  }
+
+  .game-page--battle .battle-table .table-player-id {
+    gap: 0.28rem;
+  }
+
+  .game-page--battle .battle-table .table-player .side-name {
+    font-size: 0.76rem;
+  }
+
+  .game-page--battle .battle-table .table-player .side-latin {
+    display: none;
+  }
+
+  .game-page--battle .battle-table .table-player .side-tag,
+  .game-page--battle .battle-table .table-hand-chip,
+  .game-page--battle .battle-table .pass-tag {
+    padding: 0.02rem 0.2rem;
+    font-size: 0.4rem;
+  }
+
+  .game-page--battle .battle-table .table-player-tags {
+    gap: 0.12rem;
+  }
+
+  .game-page--battle .battle-table .table-score {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .game-page--battle .battle-table .table-score-num {
+    font-size: 0.76rem;
+  }
+
+  .game-page--battle .battle-table .table-score-label {
+    font-size: 0.3rem;
+  }
+
+  .game-page--battle .battle-table .leader-card {
+    display: block;
+    flex: 1 1 0;
+    min-height: 3.6rem;
+    border-radius: 0.22rem;
+  }
+
+  .game-page--battle .battle-table .leader-body {
+    gap: 0.04rem;
+    padding: 0.24rem 0.3rem 0.28rem;
+  }
+
+  .game-page--battle .battle-table .leader-kicker {
+    font-size: 0.38rem;
+  }
+
+  .game-page--battle .battle-table .leader-name {
+    font-size: 0.66rem;
+  }
+
+  .game-page--battle .battle-table .leader-text {
+    font-size: 0.47rem;
+    line-height: 1.12;
+  }
+
+  .game-page--battle .battle-table .table-half > .piles {
+    display: flex;
+    grid-area: piles;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .game-page--battle .battle-table .pile {
+    gap: 0.08rem;
+  }
+
+  .game-page--battle .battle-table .pile-stack {
+    width: 1.85rem;
+    height: 2.4rem;
+  }
+
+  .game-page--battle .battle-table .pile-sigil {
+    font-size: 0.78rem;
+  }
+
+  .game-page--battle .battle-table .pile-count {
+    right: -0.14rem;
+    bottom: -0.14rem;
+    min-width: 0.8rem;
+    height: 0.8rem;
+    font-size: 0.46rem;
+  }
+
+  .game-page--battle .battle-table .pile-label {
+    font-size: 0.38rem;
+  }
+
+  .game-page--battle .battle-table .table-rows {
+    display: flex;
+    grid-area: rows;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .game-page--battle .battle-table .board-row {
+    display: flex;
+    flex: 0 0 auto;
+    height: 4.85rem;
+    min-height: 4.85rem;
+    border-radius: 0.24rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-plank {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: auto clamp(3.1rem, 13%, 4.4rem) minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 4.85rem !important;
+    padding: 0 0.22rem;
+    overflow: visible !important;
+    border-radius: 0.24rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-score {
+    align-self: center;
+    width: 1.95rem;
+    height: 1.95rem;
+    margin-right: 0.12rem;
+    font-size: 0.74rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-emblem {
+    gap: 0.1rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.68rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-name {
+    font-size: 0.42rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-badge {
+    min-width: 0.8rem;
+    height: 0.8rem;
+    font-size: 0.42rem;
+  }
+
+  .game-page--battle .battle-table .row-units {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 0.18rem !important;
+    width: 100%;
+    height: 100%;
+    min-height: 0 !important;
+    padding: 0.15rem 0.2rem !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+  }
+
+  .game-page--battle .battle-table .row-units::-webkit-scrollbar {
+    height: 0;
+  }
+
+  .game-page--battle .battle-table .unit-card {
+    flex: 0 0 auto;
+    width: auto !important;
+    height: calc(100% - 0.3rem) !important;
+    max-height: calc(100% - 0.3rem) !important;
+    min-height: 0;
+    aspect-ratio: 3.8 / 5.4;
+    overflow: hidden !important;
+    transform: none !important;
+    animation: none;
+  }
+
+  .game-page--battle .battle-table .board-row[data-count="1"] .unit-card,
+  .game-page--battle .battle-table .board-row[data-count="2"] .unit-card,
+  .game-page--battle .battle-table .unit-card:hover,
+  .game-page--battle .battle-table .unit-card:focus-visible {
+    transform: none !important;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-body {
+    padding: 0.2rem 0.06rem 0.08rem;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-name {
+    min-height: 0;
+    max-height: none;
+    font-size: 0.4rem;
+    line-height: 1.06;
+    text-align: left !important;
+    padding-left: 0.16rem !important;
+    padding-right: 0.04rem !important;
+  }
+
+  .game-page--battle .battle-table .row-empty {
+    font-size: 0.54rem;
+  }
+
+  .game-page--battle .battle-table .row-pick {
+    min-height: 2.75rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.62rem;
+  }
+
+  /* Центральная вставка идёт первой и прилипает под шапкой: видна в любой точке прокрутки. */
+  .game-page--battle .center-strip {
+    position: sticky;
+    top: 0;
+    order: -1;
+    z-index: 20;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    min-height: 3.15rem;
+    margin: 0;
+    padding: 0.2rem 0.35rem;
+    border-radius: 0.24rem;
+    box-shadow:
+      inset 0 0 0 1px #0a0806,
+      inset 0 0 0 2px rgba(210, 176, 120, 0.16),
+      inset 0 1px 0 rgba(255, 236, 190, 0.16),
+      0 3px 10px rgba(0, 0, 0, 0.65);
+  }
+
+  .game-page--battle .center-strip > div:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 10.5rem;
+  }
+
+  .game-page--battle .center-strip .round-label {
+    font-size: 0.48rem;
+    line-height: 1.1;
+  }
+
+  .game-page--battle .center-strip .round-status {
+    font-size: 0.68rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-page--battle .center-strip .center-hint {
+    display: -webkit-box;
+    flex: 1 1 4rem;
+    order: 0;
+    min-width: 0;
+    font-size: 0.58rem;
+    line-height: 1.18;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .game-page--battle .center-strip .center-actions {
+    flex: 0 0 auto;
+    gap: 0.28rem;
+  }
+
+  .game-page--battle .center-strip .btn-zoom,
+  .game-page--battle .center-strip .btn-pass {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.55rem;
+    font-size: 0.62rem;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .game-page--battle .center-strip .btn-pass {
+    min-width: 3rem;
+    padding: 0 0.65rem;
+  }
+
+  .game-page--battle .weather-strip {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.2rem;
+    margin-top: 0;
+    padding: 0.12rem 0.2rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .game-page--battle .weather-strip .weather-slot {
+    flex: 0 0 auto;
+    gap: 0.14rem;
+    padding: 0.08rem 0.2rem;
+    font-size: 0.44rem;
+    white-space: nowrap;
+  }
+
+  .game-page--battle .weather-strip .weather-dot {
+    width: 0.36rem;
+    height: 0.36rem;
+  }
+
+  /* Рука закреплена снизу и прокручивается по горизонтали, если не влезает. */
+  .game-page--battle .hand-area {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    padding: 0 calc(0.35rem + var(--safe-right))
+      calc(0.25rem + var(--safe-bottom)) calc(0.35rem + var(--safe-left));
+    background: linear-gradient(
+      180deg,
+      rgba(5, 4, 3, 0) 0%,
+      rgba(5, 4, 3, 0.72) 34%,
+      rgba(5, 4, 3, 0.94) 100%
+    );
+    pointer-events: none;
+  }
+
+  .game-page--battle .hand-fan {
+    --fan-arc: 0;
+    align-items: flex-end;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0.55rem 1rem 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(190, 150, 95, 0.35) transparent;
+    overscroll-behavior-x: contain;
+  }
+
+  .game-page--battle .hand-slot {
+    flex: 0 0 auto;
+    width: var(--hand-card-w);
+    height: var(--hand-card-h);
+    margin: 0 0.18rem !important;
+    transform: none !important;
+  }
+
+  .game-page--battle .hand-slot:hover,
+  .game-page--battle .hand-slot:focus-within {
+    z-index: calc(var(--i, 0) + 1);
+    transform: none !important;
+  }
+
+  .game-page--battle .hand-slot[data-selected="true"],
+  .game-page--battle .hand-slot[data-selected="true"]:hover,
+  .game-page--battle .hand-slot[data-selected="true"]:focus-within {
+    z-index: 50;
+    transform: translateY(-0.45rem) !important;
+  }
+
+  .game-page--battle .hand-slot:hover:not([data-selected="true"])::after,
+  .game-page--battle .hand-slot:focus-within:not([data-selected="true"])::after,
+  .game-page--battle
+    .hand-slot:hover:not([data-selected="true"])
+    .hand-card::before,
+  .game-page--battle
+    .hand-slot:focus-within:not([data-selected="true"])
+    .hand-card::before {
+    opacity: 0;
+  }
+
+  .game-page--battle .hand-slot .hand-card {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: 5 / 7;
+  }
+
+  .game-page--battle .hand-card {
+    --ribbon-w: 0.64rem;
+  }
+
+  .game-page--battle .hand-fan .hand-card .hc-body {
+    padding: 0.08rem 0.1rem 0.1rem;
+  }
+
+  .game-page--battle .hand-fan .hand-card[data-ability="true"] .hc-body {
+    padding-left: calc(var(--ribbon-w) + 0.06rem);
+  }
+
+  .game-page--battle .hand-card .hc-ability-icon {
+    font-size: 0.6rem;
+  }
+
+  .game-page--battle .hand-card .hc-ability-name {
+    font-size: 0.4rem;
+  }
+
+  .game-page--battle .hand-card .hc-name {
+    margin: 0;
+    padding: 0;
+    font-size: 0.44rem;
+    line-height: 1.05;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+
+  .game-page--battle .hand-card[data-ability="true"] .hc-name {
+    font-size: 0.39rem;
+  }
+
+  .game-page--battle .hand-card .hc-latin {
+    margin-top: 0.03rem;
+    font-size: 0.31rem;
+    line-height: 1.08;
+    letter-spacing: 0.05em;
+  }
+
+  .game-page--battle .hand-fan .hand-card .hc-text {
+    margin: 0.05rem 0 0;
+    padding: 0.05rem 0.08rem;
+    font-size: 0.41rem;
+    line-height: 1.12;
+    -webkit-line-clamp: 2;
+  }
+
+  .game-page--battle .hand-card .hc-power {
+    font-size: 0.62rem;
+  }
+
+  .game-page--battle .hand-card .hc-kind {
+    gap: 0.08rem;
+    padding: 0.05rem 0.11rem;
+    font-size: 0.34rem;
+    line-height: 1.05;
+  }
+
+  .game-page--battle .hand-card .hc-row {
+    max-width: calc(100% - var(--power-size) - var(--edge) * 2 - 0.02rem);
+    padding: 0.03rem 0.06rem;
+    font-size: 0.29rem;
+    line-height: 1.05;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+
+  .game-page--battle .hand-card[data-kind="weather"] .hc-row,
+  .game-page--battle .hand-card[data-kind="clear"] .hc-row,
+  .game-page--battle .hand-card[data-kind="banner"] .hc-row {
+    top: calc(var(--edge) + 0.82rem);
+    max-width: calc(100% - var(--edge) * 2);
+  }
+
+  /* Длинная плашка «Ясная погода» помещается в одну строку без значка. */
+  .game-page--battle .hand-card[data-kind="clear"] .hc-kind {
+    gap: 0;
+    padding: 0.05rem 0.06rem;
+    font-size: 0.32rem;
+    line-height: 1.05;
+    letter-spacing: 0;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+
+  .game-page--battle
+    .hand-card[data-kind="clear"]
+    .hc-kind
+    > [aria-hidden="true"] {
+    display: none;
+  }
+
+  /* --- Крупный просмотр карты: две колонки на всю высоту, текст прокручивается. --- */
+  .card-zoom-overlay {
+    align-items: center;
+    padding: calc(0.4rem + var(--safe-top)) calc(0.4rem + var(--safe-right))
+      calc(0.4rem + var(--safe-bottom)) calc(0.4rem + var(--safe-left));
+  }
+
+  .card-zoom-overlay .card-zoom {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-rows: minmax(0, 1fr);
+    width: min(62rem, 100%);
+    height: calc(100dvh - 0.8rem - var(--safe-top) - var(--safe-bottom));
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+
+  .card-zoom-overlay .cz-art {
+    height: 100%;
+    min-height: 0 !important;
+    max-height: none !important;
+    border-right: 1px solid #5c4826;
+    border-bottom: 0;
+  }
+
+  .card-zoom-overlay .cz-body {
+    height: 100%;
+    min-height: 0;
+    padding: 0.7rem 0.95rem 0.6rem 0.85rem;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #7c5c32 transparent;
+  }
+
+  .card-zoom-overlay .card-zoom-close {
+    top: 0.45rem;
+    right: 0.45rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .card-zoom-overlay .cz-kicker {
+    padding-right: 3.1rem;
+    font-size: 0.54rem;
+    line-height: 1.2;
+  }
+
+  .card-zoom-overlay .cz-name {
+    margin-top: 0.1rem;
+    padding: 0.14rem 0.5rem 0.16rem;
+    font-size: 1.22rem;
+  }
+
+  .card-zoom-overlay .cz-stats {
+    margin-top: 0.45rem;
+  }
+
+  .card-zoom-overlay .cz-stats > div {
+    padding: 0.26rem 0.4rem;
+  }
+
+  .card-zoom-overlay .cz-stats dt {
+    font-size: 0.46rem;
+  }
+
+  .card-zoom-overlay .cz-stats dd {
+    margin-top: 0.08rem;
+    font-size: 0.74rem;
+  }
+
+  .card-zoom-overlay .cz-rule {
+    margin-top: 0.45rem;
+    padding: 0.42rem 0.55rem;
+  }
+
+  .card-zoom-overlay .cz-rule h3 {
+    font-size: 0.66rem;
+  }
+
+  .card-zoom-overlay .cz-rule p {
+    margin-top: 0.2rem;
+    font-size: 0.7rem;
+    line-height: 1.32;
+  }
+
+  .card-zoom-overlay .cz-lore {
+    margin-top: 0.42rem;
+    padding: 0.38rem 0.55rem 0.42rem;
+  }
+
+  .card-zoom-overlay .cz-lore h3 {
+    font-size: 0.5rem;
+  }
+
+  .card-zoom-overlay .cz-lore p {
+    margin-top: 0.16rem;
+    font-size: 0.68rem;
+    line-height: 1.34;
+  }
+
+  .card-zoom-overlay .cz-hint {
+    padding-top: 0.42rem;
+    font-size: 0.5rem;
+  }
+
+  /* --- Памятка правил и итоги: окно внутри safe area, список прокручивается, кнопки закреплены. --- */
+  .overlay {
+    padding: calc(0.5rem + var(--safe-top)) calc(0.5rem + var(--safe-right))
+      calc(0.5rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
+  }
+
+  .overlay .modal {
+    width: min(32rem, 100%);
+    max-height: calc(100dvh - 1rem - var(--safe-top) - var(--safe-bottom));
+    padding: 0.85rem 1.1rem 0.8rem;
+    overflow-y: auto;
+  }
+
+  .overlay .modal-crest {
+    margin-bottom: 0.08rem;
+    font-size: 0.85rem;
+  }
+
+  .overlay .overlay-kicker {
+    font-size: 0.56rem;
+  }
+
+  .overlay .overlay-title {
+    margin-top: 0.2rem;
+    font-size: 1.32rem;
+  }
+
+  .overlay .overlay-title::after {
+    height: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .overlay .overlay-score {
+    margin-top: 0.45rem;
+    font-size: 1.08rem;
+  }
+
+  .overlay .overlay-line {
+    margin-top: 0.28rem;
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+
+  .overlay .btn-primary,
+  .overlay .btn-ghost {
+    min-height: 2.75rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .overlay .btn-primary.mt-5 {
+    margin-top: 0.7rem;
+  }
+
+  .overlay .overlay-actions {
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+  }
+
+  .overlay .modal.modal--rules {
+    display: flex;
+    flex-direction: column;
+    width: min(54rem, 100%);
+    padding: 0.65rem 0.95rem 0.6rem;
+    overflow: hidden;
+  }
+
+  .overlay .modal--rules .modal-crest,
+  .overlay .modal--rules .overlay-kicker,
+  .overlay .modal--rules .overlay-title,
+  .overlay .modal--rules > .btn-primary {
+    flex: 0 0 auto;
+  }
+
+  .overlay .modal--rules .overlay-title {
+    font-size: 1.15rem;
+  }
+
+  .overlay .modal--rules .overlay-title::after {
+    margin-top: 0.18rem;
+  }
+
+  .overlay .modal--rules .modal-close {
+    top: 0.45rem;
+    right: 0.45rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .overlay .modal--rules .rules-list {
+    display: grid !important;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.34rem 1.25rem;
+    min-height: 0;
+    max-height: calc(100dvh - 8.75rem - var(--safe-top) - var(--safe-bottom));
+    margin: 0.35rem 0 0.3rem;
+    padding-left: 0;
+    font-size: 0.72rem;
+    line-height: 1.32;
+    list-style: none;
+    columns: auto;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #7c5c32 transparent;
+  }
+
+  .overlay .modal--rules .rules-list li {
+    position: relative;
+    margin-bottom: 0;
+    padding-left: 0.8rem;
+    break-inside: auto;
+  }
+
+  .overlay .modal--rules .rules-list li::before {
+    content: "•";
+    position: absolute;
+    top: 0;
+    left: 0.1rem;
+    color: #d4a13c;
+  }
+
+  .overlay .modal--rules > .btn-primary {
+    margin: 0.35rem auto 0;
+    min-height: 2.75rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 560px) {
+  .overlay .modal--rules .rules-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-page .rules-panel .rules-list {
+    columns: 1;
+  }
+}

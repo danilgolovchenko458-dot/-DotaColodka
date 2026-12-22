@@ -38,6 +38,7 @@ type GameMenuProps = {
   side: Side;
   initialDeck?: string[];
   hotkeysDisabled?: boolean;
+  backRef?: { current: (() => boolean) | null };
   onSideChange: (side: Side) => void;
   onStart: (side: Side, deck: string[]) => void;
   onOpenRules: () => void;
@@ -96,6 +97,7 @@ export function GameMenu({
   side,
   initialDeck,
   hotkeysDisabled = false,
+  backRef,
   onSideChange,
   onStart,
   onOpenRules,
@@ -116,6 +118,19 @@ export function GameMenu({
   const flipperRef = useRef<HTMLDivElement>(null);
   const flippingRef = useRef(false);
   const flipCleanupRef = useRef<(() => void) | null>(null);
+
+  // Системная «Назад» в меню сначала закрывает крупный просмотр из бестиария.
+  useEffect(() => {
+    if (!backRef) return;
+    backRef.current = () => {
+      if (!zoom) return false;
+      setZoom(null);
+      return true;
+    };
+    return () => {
+      backRef.current = null;
+    };
+  }, [backRef, zoom]);
 
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
@@ -225,10 +240,13 @@ export function GameMenu({
     const reducedMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const narrowScreen =
+    // На телефоне и в коротком ландшафте вкладки переключаются сразу, без 3D-листа.
+    const instantTabs =
       typeof window.matchMedia === "function" &&
-      window.matchMedia("(max-width: 760px)").matches;
-    if (!flipper || reducedMotion || narrowScreen) {
+      window.matchMedia(
+        "(max-width: 760px), (hover: none), (pointer: coarse), (orientation: landscape) and (max-height: 520px)",
+      ).matches;
+    if (!flipper || reducedMotion || instantTabs) {
       setTab(next);
       return;
     }

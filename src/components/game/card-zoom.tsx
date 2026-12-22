@@ -78,7 +78,7 @@ export function CardZoom({
   return (
     <div
       className="overlay card-zoom-overlay"
-      onMouseDown={(event) => {
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >

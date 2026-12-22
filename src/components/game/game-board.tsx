@@ -2,10 +2,12 @@
 
 /* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
 
+import { App } from "@capacitor/app";
 import Link from "next/link";
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -269,6 +271,51 @@ export function GameBoard() {
     setZoom(null);
   };
 
+  const menuBackRef = useRef<(() => boolean) | null>(null);
+  const backActionRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    backActionRef.current = () => {
+      if (menuBackRef.current?.()) return;
+      if (zoom) {
+        setZoom(null);
+        return;
+      }
+      if (selected) {
+        stopHeroVoice();
+        setSelected(null);
+        setHoverCard(null);
+        setFocusCard(null);
+        return;
+      }
+      if (rulesOpen) {
+        setRulesOpen(false);
+        return;
+      }
+      if (setup && game) {
+        backToMenu();
+        return;
+      }
+      void App.exitApp();
+    };
+  });
+
+  // Системная кнопка «Назад» на Android идёт по тому же стеку, что и Esc/кнопки:
+  // просмотр → выбор → правила → меню → выход из приложения.
+  useEffect(() => {
+    let disposed = false;
+    let remove: (() => Promise<void>) | undefined;
+    void App.addListener("backButton", () => backActionRef.current()).then(
+      (handle) => {
+        if (disposed) void handle.remove();
+        else remove = () => handle.remove();
+      },
+    );
+    return () => {
+      disposed = true;
+      if (remove) void remove();
+    };
+  }, []);
+
   const toggleMusic = () => {
     const next = !musicEnabled;
     setMusicEnabled(next);
@@ -286,6 +333,7 @@ export function GameBoard() {
           side={menuSide}
           initialDeck={setup?.side === menuSide ? setup.deck : undefined}
           hotkeysDisabled={rulesOpen}
+          backRef={menuBackRef}
           onSideChange={setMenuSide}
           onStart={startMatch}
           onOpenRules={() => setRulesOpen(true)}
@@ -1173,13 +1221,33 @@ function HandFan({
 function Overlay({
   children,
   wide = false,
+  onClose,
 }: {
   children: ReactNode;
   wide?: boolean;
+  onClose?: () => void;
 }) {
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
+    <div
+      className="overlay"
+      role="dialog"
+      aria-modal="true"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
       <div className={wide ? "modal modal--rules" : "modal"}>
+        {onClose ? (
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            aria-label="Закрыть окно"
+            title="Закрыть"
+          >
+            ✕
+          </button>
+        ) : null}
         <div className="modal-crest" aria-hidden="true">
           ✦
         </div>
@@ -1191,7 +1259,7 @@ function Overlay({
 
 function RulesOverlay({ onClose }: { onClose: () => void }) {
   return (
-    <Overlay wide>
+    <Overlay wide onClose={onClose}>
       <p className="overlay-kicker">Памятка</p>
       <h2 className="overlay-title">Правила партии</h2>
       <RulesList />

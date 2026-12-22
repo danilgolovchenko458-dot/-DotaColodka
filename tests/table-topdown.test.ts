@@ -11,8 +11,12 @@ const board = read("src/components/game/game-board.tsx");
 
 const MARKER =
   "/* ---------- Деревянный стол в духе Gwent: доски, медальоны, лидер, погода и рука ---------- */";
+const ANDROID_MARKER =
+  "/* ---------- Android: safe area, ввод пальцем и компактный ландшафт ---------- */";
 const sectionStart = css.indexOf(MARKER);
-const section = sectionStart >= 0 ? css.slice(sectionStart) : "";
+const androidStart = css.indexOf(ANDROID_MARKER);
+const sectionEnd = androidStart > sectionStart ? androidStart : css.length;
+const section = sectionStart >= 0 ? css.slice(sectionStart, sectionEnd) : "";
 
 /** Возвращает блок от маркера до парной закрывающей скобки. */
 function block(source: string, marker: string, fromEnd = false): string {
