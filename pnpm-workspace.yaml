@@ -5,3 +5,5 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - "@capacitor/app@9.0.3"

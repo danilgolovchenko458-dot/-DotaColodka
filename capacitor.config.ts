@@ -13,6 +13,10 @@ const config: CapacitorConfig = {
       overlaysWebView: true,
       style: "DARK",
     },
+    SystemBars: {
+      insetsHandling: "native",
+      initialViewportFitValueHint: "cover",
+    },
   },
 };
 
