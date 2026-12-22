@@ -9,11 +9,9 @@ const config: CapacitorConfig = {
     allowMixedContent: true,
   },
   plugins: {
-    StatusBar: {
-      overlaysWebView: true,
-      style: "DARK",
-    },
     SystemBars: {
+      style: "DARK",
+      hidden: true,
       insetsHandling: "native",
       initialViewportFitValueHint: "cover",
     },

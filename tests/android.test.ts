@@ -90,10 +90,11 @@ describe("Android-порт", () => {
     expect(capConfig).toContain('appId: "com.game1.mobile"');
     expect(capConfig).toContain('webDir: "out"');
     expect(capConfig).toContain("SystemBars: {");
+    expect(capConfig).toContain("hidden: true");
+    expect(capConfig).toContain('style: "DARK"');
     expect(capConfig).toContain('insetsHandling: "native"');
     expect(capConfig).toContain('initialViewportFitValueHint: "cover"');
-    expect(capConfig).toContain("StatusBar: {");
-    expect(capConfig).toContain("overlaysWebView: true");
+    expect(capConfig).not.toContain("StatusBar:");
   });
 
   it("переменные --safe-* читают env(safe-area-inset-*) и добавляются к отступам, не подменяя их", () => {
@@ -618,6 +619,14 @@ describe("Android-порт", () => {
     expect(activity).toContain(
       "controller.hide(WindowInsetsCompat.Type.systemBars());",
     );
+    expect(activity).toContain(
+      "getWindow().getDecorView().post(this::hideSystemBars);",
+    );
+    expect(activity).toContain(
+      "public void onWindowFocusChanged(boolean hasFocus)",
+    );
+    expect(activity).toContain("if (hasFocus) hideSystemBars();");
+    expect(activity).toContain("public void onResume()");
   });
 
   it("временных заглушек и отладочных хуков в Android-слое нет", () => {
