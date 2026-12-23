@@ -1,6 +1,11 @@
 ﻿export type Row = "melee" | "ranged" | "siege";
 export type Ability =
-  "none" | "morale" | "volley" | "heal" | "spy" | "commander";
+  | "none"
+  | "morale"
+  | "volley"
+  | "heal"
+  | "spy"
+  | "commander";
 export type Side = "radiant" | "dire";
 export type SpecialKind = "weather" | "clear" | "banner";
 export type CardKind = "hero" | SpecialKind;
@@ -24,6 +29,10 @@ export type CardDef = {
   shortName?: string;
   /** Чистый арт без рамки и бейджей — только для крупного просмотра. */
   fullArt?: string;
+  /** Как играть картой (тактика). */
+  tactics?: string;
+  /** Слабости / чего опасаться. */
+  weakness?: string;
 };
 
 export const ROWS: Row[] = ["melee", "ranged", "siege"];
@@ -43,6 +52,13 @@ export const SIDE_INFO: Record<
 > = {
   radiant: { name: "Свет", genitive: "Света", latin: "Radiant" },
   dire: { name: "Тьма", genitive: "Тьмы", latin: "Dire" },
+};
+
+/** Короткий лор стороны для вкладки «Фракции». */
+export const FACTION_LORE: Record<Side, string> = {
+  radiant:
+    "Свет — оплот зари и порядка. Его герои сражаются за честь, свет и защиту слабых. Благословение зари даёт первому герою за раунд +1 к силе.",
+  dire: "Тьма — царство хаоса и ночи. Её герои идут к цели любыми средствами, а Тёмная жатва награждает за уничтожение вражеских карт залпом.",
 };
 
 /** Постоянный бафф стороны: действует и для игрока, и для бота. */
@@ -102,7 +118,11 @@ export const WEATHER_INFO: Record<
 > = {
   melee: { name: "Трескучий мороз", latin: "Biting Frost", icon: "❄" },
   ranged: { name: "Кромешный туман", latin: "Impenetrable Fog", icon: "☁" },
-  siege: { name: "След Громовержца", latin: "Thunderer's Trail", icon: "🌧" },
+  siege: {
+    name: "След Громовержца",
+    latin: "Thunderer's Trail",
+    icon: "🌧",
+  },
 };
 
 export const SPECIAL_INFO: Record<
