@@ -129,8 +129,8 @@ describe("Android-порт", () => {
     expect(compact).toContain(
       "--battle-header-h: calc(3.05rem + var(--safe-top, 0px));",
     );
-    expect(compact).toContain(
-      "--hand-reserve: calc(var(--hand-card-h) + 1.1rem + var(--safe-bottom, 0px));",
+    expect(compact).toMatch(
+      /--hand-reserve:\s*calc\(\s*var\(--hand-card-h\)\s*\+\s*1\.02rem\s*\+\s*var\(--safe-bottom,\s*0px\)\s*\);/,
     );
     const handArea = normBlock(compact, ".game-page--battle .hand-area {");
     expect(handArea).toContain("var(--safe-left)");
@@ -139,6 +139,7 @@ describe("Android-порт", () => {
     const table = normBlock(compact, ".game-page--battle .battle-table {");
     expect(table).toContain("var(--safe-right)");
     expect(table).toContain("var(--safe-left)");
+    expect(table).not.toContain("overflow-y: auto");
   });
 
   it("касания: manipulation, без выделения и drag, поиск остаётся полем ввода", () => {
@@ -292,11 +293,17 @@ describe("Android-порт", () => {
     expect(specialCard).toContain("min-height: 2.85rem !important;");
   });
 
-  it("компактный бой: прокручиваемый стол, липкая вставка сверху, закреплённая рука и плашки внутри карт", () => {
+  it("компактный бой: все шесть рядов видны сразу без прокрутки стола, вставка закреплена в шапке, рука и плашки внутри карт", () => {
     const compact = norm(cssBlock(androidCss, compactMarker));
     const page = normBlock(compact, ".game-page.game-page--battle {");
     expect(page).toContain("height: 100dvh;");
     expect(page).toContain("overflow: hidden;");
+    expect(page).toMatch(
+      /--hand-reserve:\s*calc\(\s*var\(--hand-card-h\)\s*\+\s*1\.02rem\s*\+\s*var\(--safe-bottom,\s*0px\)\s*\);/,
+    );
+    expect(page).toContain(
+      "--battle-top-pad: calc(var(--battle-header-h) + 0.08rem);",
+    );
 
     const header = normBlock(compact, ".game-page--battle > header {");
     expect(header).toContain("position: absolute;");
@@ -306,20 +313,107 @@ describe("Android-порт", () => {
       "pointer-events: auto;",
     );
 
+    const wrap = normBlock(compact, ".game-page--battle .battle-wrap {");
+    expect(wrap).toContain("perspective: none;");
+    expect(wrap).toContain("z-index: auto;");
+
     const table = normBlock(compact, ".game-page--battle .battle-table {");
     expect(table).toContain("flex-direction: column;");
-    expect(table).toContain("overflow-x: hidden;");
-    expect(table).toContain("overflow-y: auto;");
-    expect(table).toContain("overscroll-behavior-y: contain;");
+    expect(table).toContain("gap: 0.12rem;");
+    expect(table).toContain("overflow: hidden;");
+    expect(table).toContain("overscroll-behavior: none;");
+    expect(table).toContain("perspective: none;");
+    expect(table).toContain("transform: none;");
+    expect(table).toContain("transform-style: flat;");
+    expect(table).not.toContain("overflow-y: auto");
+    expect(table).not.toContain("overflow-x: auto");
     expect(compact).toContain(
       ".game-page--battle .battle-table > .table-frame { display: none; }",
     );
 
+    const half = normBlock(
+      compact,
+      ".game-page--battle .battle-table .table-half {",
+    );
+    expect(half).toContain("flex: 1 1 0;");
+    expect(half).toContain(
+      "grid-template-columns: clamp(6.4rem, 13vw, 7.2rem) minmax(0, 1fr) clamp(2.4rem, 5vw, 3rem);",
+    );
+    expect(half).toContain("height: auto;");
+    expect(half).toContain("min-height: 0;");
+    expect(half).toContain("overflow: hidden;");
+
+    const rows = normBlock(
+      compact,
+      ".game-page--battle .battle-table .table-rows {",
+    );
+    expect(rows).toContain("flex: 1 1 auto;");
+    expect(rows).toContain("flex-direction: column;");
+    expect(rows).toContain("gap: 0.1rem;");
+    expect(rows).toContain("height: 100%;");
+    expect(rows).toContain("min-height: 0;");
+
+    const boardRow = normBlock(
+      compact,
+      ".game-page--battle .battle-table .board-row {",
+    );
+    expect(boardRow).toContain("flex: 1 1 0;");
+    expect(boardRow).toContain("height: auto;");
+    expect(boardRow).toContain("min-height: 0;");
+    expect(boardRow).toContain("overflow: hidden;");
+
+    const plank = normBlock(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-plank {",
+    );
+    expect(plank).toContain(
+      "grid-template-columns: auto clamp(5.9rem, 15.5%, 6.7rem) minmax(0, 1fr);",
+    );
+    expect(plank).toContain("height: 100%;");
+    expect(plank).toContain("min-height: 0 !important;");
+    expect(plank).toContain("overflow: visible !important;");
+
+    const units = normBlock(
+      compact,
+      ".game-page--battle .battle-table .row-units {",
+    );
+    expect(units).toContain("gap: 0.1rem !important;");
+    expect(units).toContain("padding: 0.03rem 0.12rem !important;");
+    expect(units).toContain("overflow-x: auto !important;");
+    expect(units).toContain("overflow-y: hidden !important;");
+
+    const unitCard = normBlock(
+      compact,
+      ".game-page--battle .battle-table .unit-card {",
+    );
+    expect(unitCard).toContain("height: calc(100% - 0.06rem) !important;");
+    expect(unitCard).toContain("max-height: calc(100% - 0.06rem) !important;");
+    expect(unitCard).toContain("aspect-ratio: 3.8 / 5.4;");
+    expect(unitCard).not.toContain("aspect-ratio: 4.15");
+
+    // Исключение из 44×44: выбор ряда занимает всю высоту ряда, иначе 6 рядов не влезают.
+    const pick = normBlock(
+      compact,
+      ".game-page--battle .battle-table .row-pick {",
+    );
+    expect(pick).toContain("height: 100%;");
+    expect(pick).toContain("min-height: 0;");
+    expect(pick).toContain("font-size: 0.5rem;");
+    expect(pick).toContain("border-radius: 0.14rem;");
+
     const center = normBlock(compact, ".game-page--battle .center-strip {");
-    expect(center).toContain("position: sticky;");
-    expect(center).toContain("top: 0;");
-    expect(center).toContain("order: -1;");
-    expect(center).toContain("z-index: 20;");
+    expect(center).toContain("position: fixed;");
+    expect(center).toContain("top: calc(0.12rem + var(--safe-top, 0px));");
+    expect(center).toContain("left: calc(11.8rem + var(--safe-left, 0px));");
+    expect(center).toContain("right: calc(15.4rem + var(--safe-right, 0px));");
+    expect(center).toContain("order: 0;");
+    expect(center).toContain("z-index: 41;");
+    expect(center).toContain("height: 2.9rem;");
+    expect(center).not.toContain("position: sticky;");
+    expect(center).not.toContain("order: -1;");
+    expect(
+      normBlock(compact, ".game-page--battle .center-strip .center-hint {"),
+    ).toContain("flex: 1 1 8rem;");
 
     const centerButtons = normBlock(
       compact,
@@ -327,11 +421,14 @@ describe("Android-порт", () => {
     );
     expect(centerButtons).toContain("min-height: 2.75rem;");
     expect(centerButtons).toContain("height: 2.75rem;");
+    expect(centerButtons).toContain("padding: 0 0.45rem;");
+    expect(centerButtons).toContain("font-size: 0.58rem;");
     expect(compact).toContain(
-      ".game-page--battle .center-strip .btn-pass { min-width: 3rem; padding: 0 0.65rem; }",
+      ".game-page--battle .center-strip .btn-pass { min-width: 2.75rem; padding: 0 0.5rem; }",
     );
 
     const handArea = normBlock(compact, ".game-page--battle .hand-area {");
+    expect(handArea).toContain("--hand-card-h: clamp(5.25rem, 21vh, 6rem);");
     expect(handArea).toContain("position: fixed;");
     expect(handArea).toContain("bottom: 0;");
     expect(handArea).toContain("z-index: 35;");
@@ -390,6 +487,47 @@ describe("Android-порт", () => {
     expect(clearKind).toContain("text-overflow: clip;");
     expect(compact).toContain(
       '.game-page--battle .hand-card[data-kind="clear"] .hc-kind > [aria-hidden="true"] { display: none; }',
+    );
+  });
+
+  it("компактный бой на узких экранах: вставка смещается, подсказка и текст лидера прячутся", () => {
+    const media760 = norm(
+      cssBlock(
+        androidCss,
+        "@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {",
+      ),
+    );
+    expect(media760).toContain(
+      ".game-page--battle .center-strip { left: calc(4.8rem + var(--safe-left, 0px)); }",
+    );
+    expect(media760).toContain(
+      ".game-page--battle .center-strip .center-hint { display: none; }",
+    );
+    expect(media760).toContain(
+      ".game-page--battle .battle-table .table-emblem { width: 1rem; height: 1rem; }",
+    );
+
+    const media600 = norm(
+      cssBlock(
+        androidCss,
+        "@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {",
+      ),
+    );
+    expect(media600).toContain(
+      ".game-page--battle .center-strip { left: calc(4.5rem + var(--safe-left, 0px)); gap: 0.16rem; padding: 0 0.2rem; }",
+    );
+    expect(media600).toContain(
+      ".game-page--battle .center-strip .btn-zoom, .game-page--battle .center-strip .btn-pass { padding: 0 0.3rem; font-size: 0.52rem; }",
+    );
+
+    const media340 = norm(
+      cssBlock(
+        androidCss,
+        "@media (orientation: landscape) and (max-height: 340px) {",
+      ),
+    );
+    expect(media340).toContain(
+      ".game-page--battle .battle-table .leader-kicker, .game-page--battle .battle-table .leader-text { display: none; }",
     );
   });
 
@@ -486,8 +624,11 @@ describe("Android-порт", () => {
     expect(beforeCompact).not.toContain("height: 100dvh;");
     expect(beforeCompact).not.toContain(".menu-page .page-flipper");
     expect(beforeCompact).not.toContain(".overlay .modal--rules .rules-list");
-    // Единственное место с липкой вставкой — компактный блок ≤520px.
-    expect(css.match(/order: -1;/g)).toHaveLength(1);
+    // Компактный бой больше не прячет ряды за вертикальной прокруткой и не липнет order: -1.
+    expect(css).not.toContain("order: -1;");
+    expect(norm(cssBlock(androidCss, compactMarker))).not.toContain(
+      "position: sticky;",
+    );
   });
 
   it("вкладки на телефоне переключаются сразу, на столе остаётся 3D-лист", () => {
