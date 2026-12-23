@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* Игровые шрифты лежат локально в public/fonts (лицензия OFL), чтобы игра не зависела от сети. */
 html,
@@ -15983,5 +15983,341 @@ html {
   .game-page--battle .battle-table .leader-kicker,
   .game-page--battle .battle-table .leader-text {
     display: none;
+  }
+}
+/* Компактный ландшафт: рука — только имя и сила, поле — крупнее, ряды — уже */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* В руке скрываем всё лишнее */
+  .hand-card .hc-row,
+  .hand-card .hc-latin,
+  .hand-card .hc-text,
+  .hand-card .hc-ability,
+  .hand-card .hc-kind {
+    display: none !important;
+  }
+
+  .hand-card .hc-name {
+    font-size: 0.62rem !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    padding: 0.08rem 0.04rem !important;
+    min-height: 0 !important;
+    max-height: 1.5rem !important;
+    overflow: hidden !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .hand-card .hc-art {
+    height: 5.4rem !important;
+  }
+
+  .hand-card .hc-body {
+    padding: 0.12rem 0.1rem 0.16rem !important;
+  }
+
+  .hand-card .hc-power {
+    width: 1.4rem !important;
+    height: 1.4rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  /* Карты на поле — крупнее */
+  .battle-table .unit-card {
+    width: 4.2rem !important;
+    height: 5.4rem !important;
+  }
+
+  .battle-table .unit-card .unit-name {
+    font-size: 0.56rem !important;
+    line-height: 1.08 !important;
+  }
+
+  .battle-table .unit-card .unit-power {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Ряды — уже, по центру, чтобы карты не терялись в пустоте */
+  .battle-table .board-row {
+    max-width: 88vw !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+/* Меню без левой панели: книга в одну колонку, сетка на всю ширину */
+.book-spread {
+  grid-template-columns: 1fr !important;
+  grid-template-areas:
+    "tabs"
+    "right"
+    "footer";
+}
+
+.book-page.page-left {
+  display: none !important;
+}
+
+/* Сетка героев/бестиария — больше колонок */
+.card-grid--heroes,
+.card-grid--bestiary {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+}
+
+/* Компактный ландшафт: 2 ряда героев, всё выше, без лишних отступов */
+@media (orientation: landscape) and (max-height: 520px) {
+  .book-stage {
+    padding-top: 0.25rem !important;
+  }
+
+  .book-spread {
+    height: auto !important;
+    min-height: calc(100dvh - 1.5rem) !important;
+  }
+
+  .book-tabs {
+    position: static !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 0.25rem !important;
+    margin-bottom: 0.25rem !important;
+  }
+
+  .card-grid--heroes,
+  .card-grid--bestiary {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 0.35rem !important;
+  }
+
+  .pick-card--hero,
+  .beast-card {
+    aspect-ratio: 3 / 4.2 !important;
+    height: auto !important;
+  }
+
+  .pick-name,
+  .beast-name {
+    font-size: 0.6rem !important;
+    -webkit-line-clamp: 2 !important;
+  }
+}
+/* Вкладка «Фракции» */
+.faction-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  padding: 0.8rem;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.faction-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #6b5736;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, #1b1813 0%, #0f0d0a 100%);
+  box-shadow: inset 0 0 0 1px #070605;
+  overflow: hidden;
+}
+
+.faction-card--radiant {
+  border-color: #4c6b54;
+  background: linear-gradient(180deg, #1a2c21 0%, #0e1913 100%);
+}
+
+.faction-card--dire {
+  border-color: #713f47;
+  background: linear-gradient(180deg, #2d141a 0%, #160a0e 100%);
+}
+
+.faction-card-art {
+  height: 9rem;
+  overflow: hidden;
+}
+
+.faction-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.faction-card-name {
+  margin: 0.6rem 0.8rem 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fdf3d4;
+}
+
+.faction-card--radiant .faction-card-name {
+  color: #a7f3d0;
+}
+
+.faction-card--dire .faction-card-name {
+  color: #fda4af;
+}
+
+.faction-card-latin {
+  margin-left: 0.4rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  color: #8c8474;
+}
+
+.faction-card-buff {
+  margin: 0.3rem 0.8rem 0;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f6df9a;
+}
+
+.faction-card-text {
+  margin: 0.3rem 0.8rem 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: #c6bba4;
+}
+
+.faction-card-lore {
+  margin: 0.5rem 0.8rem 0.8rem;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: #9c9484;
+  font-style: italic;
+}
+
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .faction-cards {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    padding: 0.5rem;
+  }
+
+  .faction-card-art {
+    height: 6rem;
+  }
+
+  .faction-card-name {
+    font-size: 1rem;
+  }
+}
+/* Фракции: компактные карточки, без корешка */
+.book-spine { display: none !important; }
+
+.faction-cards {
+  align-content: start !important;
+  align-items: start !important;
+  height: auto !important;
+  max-height: none !important;
+  padding-top: 0.4rem;
+}
+
+.faction-card {
+  height: auto !important;
+  max-height: none !important;
+}
+
+.faction-card-art {
+  height: 7rem !important;
+}
+
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .faction-card-art {
+    height: 5rem !important;
+  }
+}
+/* Фракции: компактные карточки, 2 в ряд, без растягивания */
+.faction-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  padding: 0.6rem;
+  height: auto !important;
+  max-height: calc(100% - 1rem);
+  overflow-y: auto;
+  align-content: start;
+}
+
+.faction-card {
+  display: flex;
+  flex-direction: column;
+  height: auto !important;
+  max-height: 100%;
+  border: 1px solid #6b5736;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, #1b1813 0%, #0f0d0a 100%);
+  box-shadow: inset 0 0 0 1px #070605;
+  overflow: hidden;
+}
+
+.faction-card--radiant {
+  border-color: #4c6b54;
+  background: linear-gradient(180deg, #1a2c21 0%, #0e1913 100%);
+}
+
+.faction-card--dire {
+  border-color: #713f47;
+  background: linear-gradient(180deg, #2d141a 0%, #160a0e 100%);
+}
+
+.faction-card-art {
+  height: auto !important;
+  aspect-ratio: 3 / 2;
+  background: #0b0907;
+  overflow: hidden;
+}
+
+.faction-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.faction-card-name {
+  margin: 0.5rem 0.7rem 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fdf3d4;
+}
+
+.faction-card-buff {
+  margin: 0.25rem 0.7rem 0;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f6df9a;
+}
+
+.faction-card-text {
+  margin: 0.25rem 0.7rem 0;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: #c6bba4;
+}
+
+.faction-card-lore {
+  margin: 0.4rem 0.7rem 0.6rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: #9c9484;
+  font-style: italic;
+}
+
+/* Компакт / мобильный: одна колонка, меньше отступы */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .faction-cards {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    padding: 0.4rem;
+  }
+
+  .faction-card-art {
+    aspect-ratio: 16 / 9;
   }
 }
