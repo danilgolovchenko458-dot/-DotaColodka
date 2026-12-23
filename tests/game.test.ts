@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -265,6 +266,27 @@ describe("портреты героев", () => {
       ]);
       expect(720 * 7).toBe(1008 * 5);
     }
+  });
+  it("все 44 арта различны, а Кровоискатель, Варлок и Шаман теней совпадают с присланными файлами владельца", () => {
+    const heroes = CARDS.filter((card) => card.kind === "hero");
+    const hashes = new Map<string, string>();
+    for (const card of heroes) {
+      const file = join(process.cwd(), "public", "heroes", `${card.id}.jpg`);
+      hashes.set(
+        card.id,
+        createHash("sha256").update(readFileSync(file)).digest("hex"),
+      );
+    }
+    expect(new Set(hashes.values()).size).toBe(heroes.length);
+    expect(hashes.get("bloodseeker")).toBe(
+      "add7a7905df5c54355311b938636484010a276afa83ea5c00d0c395d2d194dd6",
+    );
+    expect(hashes.get("warlock")).toBe(
+      "972e077d6b05e192157444e76823b24895ff7d7aeab5043ececca0c954260332",
+    );
+    expect(hashes.get("shadow-shaman")).toBe(
+      "2953e405992e88d39d0d5c233b0f7327b0f690d259856089fd09c0b37d8c9796",
+    );
   });
 });
 
