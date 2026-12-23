@@ -18,6 +18,7 @@ import {
   weatherName,
   weatherPower,
   weatherRule,
+  zoomArt,
 } from "../src/game/cards";
 import type { Row, Side } from "../src/game/cards";
 import { applyAiAction, chooseAiAction } from "../src/game/ai";
@@ -596,7 +597,7 @@ describe("погода и знамёна", () => {
     expect(rowPower(state, "radiant", "melee")).toBe(7 + DAWN_BONUS);
   });
 
-  it("у четырёх погодных карт свои имена, правила и полноформатные арты 1120×1568", () => {
+  it("у шести погодных карт свои имена, правила и полноформатные арты 1120×1568", () => {
     expect(cardById("dire-fog")).toMatchObject({
       name: "Туман Айсрака",
       latin: "Aisrak's Fog",
@@ -658,37 +659,56 @@ describe("погода и знамёна", () => {
       expect(weatherPower(side, source, row)).toBe(expected);
     }
 
-    for (const id of ["dire-fog", "dire-rain", "radiant-fog", "radiant-rain"]) {
+    const weatherIds = [
+      "dire-fog",
+      "dire-rain",
+      "radiant-fog",
+      "radiant-rain",
+      "radiant-frost",
+      "dire-frost",
+    ];
+    for (const id of weatherIds) {
       expect(weatherArt(id)).toBe(`/weather/${id}.jpg`);
       const file = join(process.cwd(), "public", "weather", `${id}.jpg`);
       expect(existsSync(file), `нет арта ${id}`).toBe(true);
       const bytes = readFileSync(file);
-      expect([...bytes.subarray(0, 2)]).toEqual([0xff, 0xd8]);
-      let offset = 2;
-      let size: [number, number] | null = null;
-      while (offset < bytes.length) {
-        if (bytes[offset] !== 0xff) {
-          offset += 1;
-          continue;
-        }
-        const marker = bytes[offset + 1];
-        if (marker === 0xd8 || marker === 0xd9) {
-          offset += 2;
-          continue;
-        }
-        const length = bytes.readUInt16BE(offset + 2);
-        if (marker >= 0xc0 && marker <= 0xc3) {
-          size = [
-            bytes.readUInt16BE(offset + 7),
-            bytes.readUInt16BE(offset + 5),
-          ];
-          break;
-        }
-        offset += 2 + length;
-      }
-      expect(size, `не разобрана картинка ${id}`).toEqual([1120, 1568]);
+      expect(jpegSize(bytes), `не разобрана картинка ${id}`).toEqual([
+        1120, 1568,
+      ]);
+      expect(1120 * 7).toBe(1568 * 5);
     }
-    expect(weatherArt("radiant-frost")).toBeNull();
+    for (const id of weatherIds) {
+      const fullArt = cardById(id).fullArt;
+      expect(fullArt, `нет чистого арта ${id}`).toBe(
+        `/weather/${id}-full.jpeg`,
+      );
+      expect(zoomArt(id)).toBe(fullArt);
+      const file = join(process.cwd(), "public", "weather", `${id}-full.jpeg`);
+      expect(existsSync(file), `нет файла ${id}-full`).toBe(true);
+      expect(
+        jpegSize(readFileSync(file)),
+        `не разобран чистый арт ${id}`,
+      ).not.toBeNull();
+    }
+    expect(
+      jpegSize(
+        readFileSync(
+          join(process.cwd(), "public", "weather", "radiant-frost-full.jpeg"),
+        ),
+      ),
+    ).toEqual([1120, 1568]);
+    expect(
+      jpegSize(
+        readFileSync(
+          join(process.cwd(), "public", "weather", "dire-frost-full.jpeg"),
+        ),
+      ),
+    ).toEqual([1120, 1568]);
+    expect(zoomArt("axe")).toBe("/heroes/axe.jpg");
+    expect(zoomArt("radiant-clear")).toBeNull();
+    expect(zoomArt("dire-banner")).toBeNull();
+    expect(weatherArt("radiant-clear")).toBeNull();
+    expect(weatherArt("dire-banner")).toBeNull();
     expect(weatherArt("juggernaut")).toBeNull();
   });
 

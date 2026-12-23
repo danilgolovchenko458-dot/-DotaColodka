@@ -643,6 +643,7 @@ export const CARDS: CardDef[] = [
     row: "melee",
     power: 0,
     ability: "none",
+    fullArt: "/weather/radiant-frost-full.jpeg",
   },
   {
     id: "radiant-fog",
@@ -702,6 +703,7 @@ export const CARDS: CardDef[] = [
     row: "melee",
     power: 0,
     ability: "none",
+    fullArt: "/weather/dire-frost-full.jpeg",
   },
   {
     id: "dire-fog",
@@ -764,10 +766,12 @@ export function cardArt(id: string): string {
   return `/heroes/${id}.jpg`;
 }
 
-/** Четыре погодные карты с готовым полноформатным артом и зашитой рамой. */
+/** Шесть погодных карт с готовым полноформатным артом и зашитой рамой. */
 const WEATHER_ART_IDS = new Set([
+  "dire-frost",
   "dire-fog",
   "dire-rain",
+  "radiant-frost",
   "radiant-fog",
   "radiant-rain",
 ]);
@@ -777,12 +781,14 @@ export function weatherArt(id: string): string | null {
   return WEATHER_ART_IDS.has(id) ? `/weather/${id}.jpg` : null;
 }
 
-/** Арт для крупного просмотра: чистый (без рамки), если есть, иначе обычный. */
+/** Арт для крупного просмотра: чистый (без рамки) у героев и погоды; у остальных особых — null. */
 export function zoomArt(id: string): string | null {
   const card = BY_ID.get(id);
   if (!card) return null;
   if (card.fullArt) return card.fullArt;
-  return weatherArt(id) ?? cardArt(id);
+  const weather = weatherArt(id);
+  if (weather) return weather;
+  return card.kind === "hero" ? cardArt(id) : null;
 }
 
 /** id погодной карты стороны для ряда: мороз, туман или ливень. */
