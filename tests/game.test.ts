@@ -673,14 +673,22 @@ describe("погода и знамёна", () => {
       name: "След Громовержца",
       latin: "Thunderer's Trail",
     });
-    expect(cardById("dire-frost").name).toBe("Трескучий мороз");
+    expect(cardById("radiant-frost")).toMatchObject({
+      name: "Ледяной Шип",
+      latin: "Ice Spike",
+    });
+    expect(cardById("dire-frost")).toMatchObject({
+      name: "Буря Айсрока",
+      latin: "Aisrok's Storm",
+    });
 
     expect(weatherName("ranged", "dire")).toBe("Туман Айсрака");
     expect(weatherName("ranged", "radiant")).toBe("Кромешный туман");
     expect(weatherName("siege", "dire")).toBe("Кара Мейден");
     expect(weatherName("siege", "radiant")).toBe("След Громовержца");
-    expect(weatherName("melee", "dire")).toBe("Трескучий мороз");
-    expect(weatherName("melee", "radiant")).toBe("Трескучий мороз");
+    expect(weatherName("melee", "dire")).toBe("Буря Айсрока");
+    expect(weatherName("melee", "radiant")).toBe("Ледяной Шип");
+    expect(weatherName("melee", null)).toBe("Мороз");
     expect(weatherName("ranged", null)).toBe("Кромешный туман");
 
     expect(cardRule(cardById("dire-fog"))).toBe(
@@ -855,8 +863,9 @@ describe("погода и знамёна", () => {
     expect(rowPower(after, "radiant", "siege")).toBe(0);
   });
 
-  it("погода Света симметрична: «Кромешный туман» и «След Громовержца» дают 1 всем картам ряда", () => {
+  it("погода Света симметрична: «Ледяной Шип», «Кромешный туман» и «След Громовержца» дают 1 всем картам ряда", () => {
     for (const [cardId, row] of [
+      ["radiant-frost", "melee"],
       ["radiant-fog", "ranged"],
       ["radiant-rain", "siege"],
     ] as const) {
@@ -875,7 +884,7 @@ describe("погода и знамёна", () => {
     }
   });
 
-  it("«Трескучий мороз» Тьмы остаётся общим: в ближнем ряду у обеих сторон 1", () => {
+  it("«Буря Айсрока» Тьмы остаётся общей: в ближнем ряду у обеих сторон 1", () => {
     const state = createGame(seededRng(74));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);

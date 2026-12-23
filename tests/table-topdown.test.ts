@@ -1257,7 +1257,7 @@ describe("Деревянный стол в духе Gwent", () => {
       "transform: translateZ(2.6rem);",
     );
 
-    // Трескучий мороз: ледяное небо, облака, мелкий и крупный снег, вихрь и свечение.
+    // Ледяной Шип / Буря Айсрока: ледяное небо, облака, мелкий и крупный снег, вихрь и свечение.
     expect(block(section, ".weather-scene--melee .weather-sky {")).toContain(
       "linear-gradient(168deg, #06182f",
     );

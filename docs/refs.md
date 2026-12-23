@@ -5,7 +5,7 @@
 ## Правила карточной партии
 
 - [Gwent (The Witcher 3)](https://www.playgwent.com/) — три ряда (ближний бой, дальний бой, осада), ход по одной карте, пас, лучший из трёх раундов, шпионы и лекари.
-- [Gwent: погодные карты](https://gwent.fandom.com/wiki/Biting_Frost) — погода привязана к ряду («Трескучий мороз» и другие), «Ясная погода» снимает эффект, а карты под погодой теряют силу.
+- [Gwent: погодные карты](https://gwent.fandom.com/wiki/Biting_Frost) — погода привязана к ряду (у Gwent — «Трескучий мороз» и другие), «Ясная погода» снимает эффект, а карты под погодой теряют силу.
 - [Gwent: Commander's Horn](https://gwent.fandom.com/wiki/Commander%27s_Horn) — особая карта усиливает целый ряд, а не одну карту; в «Ведьмаке 3» удваивала силу ряда.
 - [Gwent: Thronebreaker — Lyrian Banner](<https://gwent.fandom.com/wiki/Lyrian_Banner_(Thronebreaker)>) и [Dun Banner](https://gwent.fandom.com/wiki/Dun_Banner) — знамя как карта-защита ряда и иммунитет к погоде (Dun Banner Light Cavalry: immune to weather).
 - [Gwent: камни-руны (Morana Runestone)](https://gwent.fandom.com/wiki/Morana_Runestone) — руны как отдельный вид особых карт.

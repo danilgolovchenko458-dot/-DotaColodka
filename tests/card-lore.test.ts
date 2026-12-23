@@ -37,6 +37,19 @@ describe("лор карт", () => {
     expect(queen?.lore).toMatch(/крик/i);
   });
 
+  it("лор морозных карт раскрывает их суть: колдуны Даннуола у Света и некромантия древнего дракона у Тьмы", () => {
+    const spike = CARDS.find((card) => card.id === "radiant-frost");
+    const storm = CARDS.find((card) => card.id === "dire-frost");
+    expect(spike?.lore).toMatch(/сильн/i);
+    expect(spike?.lore).toMatch(/заклинани/i);
+    expect(spike?.lore).toContain("колдунов Даннуола");
+    expect(storm?.lore).toMatch(/некромант/i);
+    expect(storm?.lore).toMatch(/древн/i);
+    expect(storm?.lore).toMatch(/дракон/i);
+    expect(storm?.lore).toMatch(/льд/i);
+    expect(storm?.lore).toMatch(/павш|мертв|мёртв/i);
+  });
+
   it("у особых карт обеих сторон есть свой лор, и он различается между сторонами", () => {
     const specials = CARDS.filter((card) => card.kind !== "hero");
     for (const card of specials.filter((item) => item.side === "radiant")) {
