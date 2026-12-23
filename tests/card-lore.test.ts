@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/game/cards";
 
 describe("лор карт", () => {
-  it("у всех 54 карт есть короткий непустой и уникальный лор", () => {
-    expect(CARDS).toHaveLength(54);
-    expect(CARDS.filter((card) => card.kind === "hero")).toHaveLength(44);
+  it("у всех 56 карт есть короткий непустой и уникальный лор", () => {
+    expect(CARDS).toHaveLength(56);
+    expect(CARDS.filter((card) => card.kind === "hero")).toHaveLength(46);
     expect(CARDS.filter((card) => card.kind !== "hero")).toHaveLength(10);
     expect(new Set(CARDS.map((card) => card.lore)).size).toBe(CARDS.length);
     for (const card of CARDS) {
@@ -24,6 +24,17 @@ describe("лор карт", () => {
         /[<>]/,
       );
     }
+  });
+
+  it("лор новых героев раскрывает их характер и сторону", () => {
+    const adam = CARDS.find((card) => card.id === "adam");
+    const queen = CARDS.find((card) => card.id === "queen-of-passion");
+    expect(adam?.lore).toContain("Адам");
+    expect(adam?.lore).toMatch(/туман/i);
+    expect(adam?.lore).toMatch(/павш/i);
+    expect(queen?.lore).toContain("Королева Страсти");
+    expect(queen?.lore).toMatch(/Свет/);
+    expect(queen?.lore).toMatch(/крик/i);
   });
 
   it("у особых карт обеих сторон есть свой лор, и он различается между сторонами", () => {

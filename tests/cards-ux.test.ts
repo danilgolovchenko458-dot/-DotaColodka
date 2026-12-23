@@ -6,14 +6,21 @@ import { isCardZoomHotkey, isEditableTarget } from "../src/game/hotkeys";
 import { HERO_VOICE_IDS, heroVoiceUrl } from "../src/game/voice";
 
 describe("реплики героев", () => {
-  it("у всех 44 героев есть свой mp3 в public/voice, у особых карт реплики нет", () => {
+  const SILENT_NEW_HEROES = ["adam", "queen-of-passion"];
+
+  it("у 44 из 46 героев есть свой mp3 в public/voice, новые герои и особые карты молчат", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     const specials = CARDS.filter((card) => card.kind !== "hero");
-    expect(heroes).toHaveLength(44);
-    expect([...HERO_VOICE_IDS].sort()).toEqual(
-      heroes.map((card) => card.id).sort(),
+    const voicedHeroes = heroes.filter(
+      (card) => !SILENT_NEW_HEROES.includes(card.id),
     );
-    for (const card of heroes) {
+    expect(heroes).toHaveLength(46);
+    expect(voicedHeroes).toHaveLength(44);
+    expect(HERO_VOICE_IDS).toHaveLength(44);
+    expect([...HERO_VOICE_IDS].sort()).toEqual(
+      voicedHeroes.map((card) => card.id).sort(),
+    );
+    for (const card of voicedHeroes) {
       expect(heroVoiceUrl(card.id)).toBe(`/voice/${card.id}.mp3`);
       const file = join(process.cwd(), "public", "voice", `${card.id}.mp3`);
       expect(existsSync(file), `нет реплики для ${card.id}`).toBe(true);
@@ -22,17 +29,28 @@ describe("реплики героев", () => {
         1000,
       );
     }
-    for (const card of specials) {
+    const silentCards = [
+      ...specials,
+      ...heroes.filter((card) => SILENT_NEW_HEROES.includes(card.id)),
+    ];
+    for (const card of silentCards) {
       expect(heroVoiceUrl(card.id)).toBeNull();
+      const file = join(process.cwd(), "public", "voice", `${card.id}.mp3`);
+      expect(existsSync(file), `лишняя реплика для ${card.id}`).toBe(false);
+    }
+    for (const id of SILENT_NEW_HEROES) {
+      expect(HERO_VOICE_IDS).not.toContain(id);
+      expect(heroVoiceUrl(id)).toBeNull();
     }
     expect(HERO_VOICE_IDS).toContain("juggernaut");
     expect(heroVoiceUrl("juggernaut")).toBe("/voice/juggernaut.mp3");
     expect(heroVoiceUrl("no-such-card")).toBeNull();
   });
 
-  it("в public/voice лежат только mp3 героев из каталога", () => {
+  it("в public/voice лежат только mp3 44 озвученных героев из каталога", () => {
     const files = readdirSync(join(process.cwd(), "public", "voice")).sort();
     expect(files).toEqual([...HERO_VOICE_IDS].map((id) => `${id}.mp3`).sort());
+    expect(files).toHaveLength(44);
   });
 });
 

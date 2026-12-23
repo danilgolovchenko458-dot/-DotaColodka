@@ -110,13 +110,13 @@
 - [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — модальный просмотр карты: `role="dialog"`, `aria-modal`, фокус внутрь, закрытие по Esc и клику по фону.
 - [MDN: KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) — горячая клавиша Q по `event.key`, без модификаторов и не в полях ввода.
 - [MDN: HTMLMediaElement.play()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play) — запуск реплики героя по клику-жесту и тихий перехват отказа автозапуска.
-- [Dota 2 Wiki: Juggernaut/Responses](https://dota2.fandom.com/wiki/Juggernaut/Responses) — реплики героя при выборе карты; по этому образцу взяты mp3 для всех 44 героев в `public/voice/` (озвучка принадлежит Valve Corporation).
+- [Dota 2 Wiki: Juggernaut/Responses](https://dota2.fandom.com/wiki/Juggernaut/Responses) — реплики героя при выборе карты; по этому образцу взяты mp3 для 44 озвученных героев из 46 в `public/voice/` (у новых «Адама Туманного рыцаря» и «Королевы Страсти» своих реплик нет; озвучка принадлежит Valve Corporation).
 
 ## Лор карт
 
 - [Hearthstone Wiki: Flavor text](https://hearthstone.fandom.com/wiki/Flavor_text) — короткая художественная строка рядом с правилом карты в просмотре коллекции; отсюда отдельный блок «Лор» под механикой, чтобы история не смешивалась с правилами.
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — карточка карты несёт и механику, и короткий флавор о персонаже или событии; отсюда лор у каждой карты, включая особые.
-- [Dota 2: Heroes](https://www.dota2.com/heroes) — первоисточник характеров и историй 44 героев: имена, стороны и узнаваемые черты.
+- [Dota 2: Heroes](https://www.dota2.com/heroes) — первоисточник характеров и историй героев: имена, стороны и узнаваемые черты; 44 героя взяты из Dota 2, а новые «Адам Туманный рыцарь» и «Королева Страсти» — герои владельца по мотивам Абаддона и Королевы Боли.
 - [Dota 2 Wiki](https://dota2.fandom.com/wiki/Dota_2_Wiki) — статьи о лоре героев для сверки фактов и деталей; тексты в игре — собственные короткие пересказы, не цитаты.
 - [Flavor text (Wikipedia)](https://en.wikipedia.org/wiki/Flavor_text) — второй прогон: короткая подпись-настроение при инструкции встречается и вне карточных игр (музейные таблички, упаковки, подписи к экспонатам); её задача — дать мир, не мешая пользоваться предметом.
 

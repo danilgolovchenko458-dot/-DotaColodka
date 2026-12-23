@@ -305,7 +305,7 @@ describe("Меню-книга", () => {
     expect(bestiary).not.toContain("<CardFrame />");
   });
 
-  it("бестиарий показывает все 54 карты с фильтрами и открывает CardZoom по клику, ПКМ и Q", () => {
+  it("бестиарий показывает все 56 карт с фильтрами и открывает CardZoom по клику, ПКМ и Q", () => {
     expect(menu).toContain("CARDS.filter(");
     expect(menu).toContain("catalogSide");
     expect(menu).toContain("bestiaryCards.length}/{CARDS.length}");

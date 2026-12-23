@@ -116,15 +116,15 @@ function placeUnit(
 }
 
 describe("коллекция, колода и старт партии", () => {
-  it("коллекция стороны — 27 карт, а на матч идёт колода из 21: 16 героев и 5 особых", () => {
+  it("коллекция стороны — 28 карт, а на матч идёт колода из 21: 16 героев и 5 особых", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
-    expect(heroes).toHaveLength(44);
-    expect(CARDS).toHaveLength(54);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(54);
+    expect(heroes).toHaveLength(46);
+    expect(CARDS).toHaveLength(56);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(56);
 
     for (const side of ["radiant", "dire"] as Side[]) {
       const pool = poolIds(side).map(cardById);
-      expect(pool).toHaveLength(27);
+      expect(pool).toHaveLength(28);
       const rowCounts = { melee: 0, ranged: 0, siege: 0 };
       const kindCounts = {
         hero: 0,
@@ -138,9 +138,13 @@ describe("коллекция, колода и старт партии", () => {
         if (def.kind === "hero" && def.row) rowCounts[def.row] += 1;
         if (def.kind === "weather" && def.row) weatherRows.push(def.row);
       }
-      expect(rowCounts).toEqual({ melee: 8, ranged: 8, siege: 6 });
+      expect(rowCounts).toEqual(
+        side === "radiant"
+          ? { melee: 8, ranged: 9, siege: 6 }
+          : { melee: 9, ranged: 8, siege: 6 },
+      );
       expect(kindCounts).toEqual({
-        hero: 22,
+        hero: 23,
         weather: 3,
         clear: 1,
         banner: 1,
@@ -194,6 +198,33 @@ describe("коллекция, колода и старт партии", () => {
     expect(game.players.dire.roundWins).toBe(0);
     expect(game.weather).toEqual({ melee: false, ranged: false, siege: false });
     expect(game.weatherBy).toEqual({ melee: null, ranged: null, siege: null });
+  });
+
+  it("новые герои «Адам Туманный рыцарь» и «Королева Страсти» входят в пулы сторон, но не в наборы по умолчанию", () => {
+    expect(cardById("adam")).toMatchObject({
+      name: "Адам Туманный рыцарь",
+      shortName: "Адам",
+      latin: "Adam, the Mist Knight",
+      side: "dire",
+      kind: "hero",
+      row: "melee",
+      power: 6,
+      ability: "heal",
+    });
+    expect(cardById("queen-of-passion")).toMatchObject({
+      name: "Королева Страсти",
+      shortName: "Королева",
+      latin: "Queen of Passion",
+      side: "radiant",
+      kind: "hero",
+      row: "ranged",
+      power: 7,
+      ability: "volley",
+    });
+    expect(poolIds("dire")).toContain("adam");
+    expect(poolIds("radiant")).toContain("queen-of-passion");
+    expect(defaultDeckIds("dire")).not.toContain("adam");
+    expect(defaultDeckIds("radiant")).not.toContain("queen-of-passion");
   });
 
   it("колода игрока из меню попадает в матч, бот берёт набор по умолчанию", () => {
@@ -252,7 +283,7 @@ describe("коллекция, колода и старт партии", () => {
 describe("портреты героев", () => {
   it("у каждой карты-героя есть вертикальная иллюстрация 720×1008 (5:7) из public/heroes", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
-    expect(heroes).toHaveLength(44);
+    expect(heroes).toHaveLength(46);
     expect(readdirSync(join(process.cwd(), "public", "heroes")).sort()).toEqual(
       heroes.map((card) => `${card.id}.jpg`).sort(),
     );
@@ -267,7 +298,7 @@ describe("портреты героев", () => {
       expect(720 * 7).toBe(1008 * 5);
     }
   });
-  it("все 44 арта различны, а Кровоискатель, Варлок и Шаман теней совпадают с присланными файлами владельца", () => {
+  it("все 46 артов различны, а новые герои и Кровоискатель, Варлок и Шаман теней совпадают с присланными файлами владельца", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     const hashes = new Map<string, string>();
     for (const card of heroes) {
@@ -278,6 +309,12 @@ describe("портреты героев", () => {
       );
     }
     expect(new Set(hashes.values()).size).toBe(heroes.length);
+    expect(hashes.get("adam")).toBe(
+      "53245451018272dade5a070f94f14ebbda2a8aefac2e82194b46d6cfb104e4da",
+    );
+    expect(hashes.get("queen-of-passion")).toBe(
+      "b9528683f97bbe152787de7edcdc8e113c48cab4fca1a920b3c6b2f7f29c7030",
+    );
     expect(hashes.get("bloodseeker")).toBe(
       "add7a7905df5c54355311b938636484010a276afa83ea5c00d0c395d2d194dd6",
     );

@@ -1,14 +1,17 @@
 import { CARDS } from "./cards";
 import { duckMenuMusic } from "./menu-music";
 
+/** Новые герои владельца без записанных реплик: их mp3 ещё нет в public/voice. */
+const SILENT_HERO_IDS = new Set(["adam", "queen-of-passion"]);
+
 /** Герои, у которых есть реплика при выборе карты (mp3 лежит в public/voice). */
 export const HERO_VOICE_IDS: readonly string[] = CARDS.filter(
-  (card) => card.kind === "hero",
+  (card) => card.kind === "hero" && !SILENT_HERO_IDS.has(card.id),
 ).map((card) => card.id);
 
 const HERO_IDS = new Set(HERO_VOICE_IDS);
 
-/** Адрес реплики героя; у особых карт и неизвестных id реплики нет. */
+/** Адрес реплики героя; у особых карт, новых героев без реплик и неизвестных id реплики нет. */
 export function heroVoiceUrl(defId: string): string | null {
   return HERO_IDS.has(defId) ? `/voice/${defId}.mp3` : null;
 }

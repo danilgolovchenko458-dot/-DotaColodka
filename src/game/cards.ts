@@ -310,6 +310,18 @@ export const CARDS: CardDef[] = [
     power: 3,
     ability: "heal",
   },
+  {
+    id: "queen-of-passion",
+    name: "Королева Страсти",
+    shortName: "Королева",
+    latin: "Queen of Passion",
+    lore: "Королева Страсти — колдунья, для которой чужая боль слаще любой награды. Её крик разит сильнейшего врага в ряду, а улыбка одинаково пленяет союзников и пугает тех, кто встал против Света.",
+    side: "radiant",
+    kind: "hero",
+    row: "ranged",
+    power: 7,
+    ability: "volley",
+  },
   // Свет, осадный бой
   {
     id: "techies",
@@ -469,6 +481,18 @@ export const CARDS: CardDef[] = [
     kind: "hero",
     row: "melee",
     power: 5,
+    ability: "heal",
+  },
+  {
+    id: "adam",
+    name: "Адам Туманный рыцарь",
+    shortName: "Адам",
+    latin: "Adam, the Mist Knight",
+    lore: "Адам — последний рыцарь павшего дома, чью кровь проклял туманный обряд. Он выходит из мглы как вестник гибели, но его клинок и туманный покров возвращают в строй даже тех, кого уже сочли павшими.",
+    side: "dire",
+    kind: "hero",
+    row: "melee",
+    power: 6,
     ability: "heal",
   },
   // Тьма, дальний бой
@@ -849,7 +873,7 @@ export function cardScope(def: CardDef): string {
   return "";
 }
 
-/** Вся коллекция стороны: 22 героя и 5 особых карт — из неё собирается колода. */
+/** Вся коллекция стороны: 23 героя и 5 особых карт — 28 карт; из неё собирается колода. */
 export function poolIds(side: Side): string[] {
   return CARDS.filter((card) => card.side === side).map((card) => card.id);
 }
