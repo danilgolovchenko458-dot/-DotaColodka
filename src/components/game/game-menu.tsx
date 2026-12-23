@@ -4,7 +4,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { musicToggleText } from "../../game/battle-music";
+import {
+  musicToggleText,
+  startMenuMusic,
+  stopMenuMusic,
+} from "../../game/menu-music";
 import {
   ABILITY_INFO,
   CARDS,
@@ -131,6 +135,19 @@ export function GameMenu({
       backRef.current = null;
     };
   }, [backRef, zoom]);
+
+  // Музыка меню звучит, пока открыта книга; уход в бой ставит её на паузу.
+  useEffect(() => {
+    if (musicEnabled) startMenuMusic();
+    else stopMenuMusic();
+  }, [musicEnabled]);
+
+  useEffect(
+    () => () => {
+      stopMenuMusic();
+    },
+    [],
+  );
 
   // Q открывает крупный просмотр карты под курсором или в фокусе; Esc закрывает.
   useEffect(() => {
@@ -897,10 +914,11 @@ export function GameMenu({
 
                     <div className="settings-row">
                       <div>
-                        <h3>Боевая музыка</h3>
+                        <h3>Музыка меню</h3>
                         <p>
-                          Процедурная тема звучит только в партии и приглушается
-                          под реплики героев. Выбор запоминается в браузере.
+                          Зацикленный трек звучит только в меню и приглушается
+                          под реплики героев. В бою музыки нет. Выбор
+                          запоминается в браузере.
                         </p>
                       </div>
                       <button

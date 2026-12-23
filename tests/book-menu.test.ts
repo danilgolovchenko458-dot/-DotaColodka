@@ -415,6 +415,7 @@ describe("Меню-книга", () => {
     expect(menu).toContain('tab === "settings"');
     expect(menu).toContain('className="page-panel settings-panel"');
     expect(menu).toContain("settings-toggle");
+    expect(menu).toContain("<h3>Музыка меню</h3>");
     expect(menu).toContain("musicToggleText(musicEnabled)");
     expect(menu).toContain("aria-pressed={musicEnabled}");
     expect(menu).toContain("setMusicEnabled(!musicEnabled)");

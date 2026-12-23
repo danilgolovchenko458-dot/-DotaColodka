@@ -2313,24 +2313,60 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(emblemReset).toContain("box-shadow: none;");
   });
 
-  it("боевая музыка: компактная иконка-нота в шапке, возврат в партию и приглушение под реплики", () => {
-    const music = read("src/game/battle-music.ts");
+  it("музыка меню: зацикленный трек владельца в меню-книге, пауза в бою и приглушение под реплики", () => {
+    const music = read("src/game/menu-music.ts");
     const toggle = read("src/components/game/music-toggle.tsx");
     const voice = read("src/game/voice.ts");
     const menu = read("src/components/game/game-menu.tsx");
 
-    expect(music).toContain("export const MUSIC_DUCK_LEVEL = 0.35;");
+    // Присланный трек лежит в public/music/menu.mp3 без перекодирования.
+    const mp3Path = join(root, "public/music/menu.mp3");
+    expect(existsSync(mp3Path)).toBe(true);
+    const mp3 = readFileSync(mp3Path);
+    expect(mp3.length).toBe(1544149);
+    expect([...mp3.subarray(0, 2)]).toEqual([0xff, 0xfb]);
+
+    // Старая процедурная боевая музыка удалена целиком.
+    expect(existsSync(join(root, "src/game/battle-music.ts"))).toBe(false);
+
+    expect(music).toContain('export const MENU_MUSIC_SRC = "/music/menu.mp3";');
+    expect(music).toContain(
+      'export const MENU_MUSIC_STORAGE_KEY = "game1.menu-music";',
+    );
+    expect(music).toContain("export const MENU_MUSIC_VOLUME = 0.55;");
+    expect(music).toContain("export const MENU_MUSIC_DUCK_LEVEL = 0.35;");
     expect(music).toContain("export function musicToggleText");
     expect(music).toContain('return "♪";');
     expect(music).not.toContain("Музыка: вкл");
-    expect(music).toContain("export function duckBattleMusic(active: boolean)");
-    const duck = music.slice(
-      music.indexOf("export function duckBattleMusic"),
-      music.indexOf("export function isBattleMusicActive"),
+    expect(music).toContain("new Audio(MENU_MUSIC_SRC)");
+    expect(music).toContain("audio.loop = true;");
+    expect(music).toContain('audio.preload = "auto";');
+    expect(music).toContain("menuAudio.pause();");
+    expect(music).toContain("ducked = active;");
+    expect(music).toContain(
+      "return ducked ? MENU_MUSIC_VOLUME * MENU_MUSIC_DUCK_LEVEL : MENU_MUSIC_VOLUME;",
     );
-    expect(duck).toContain("ducked = active;");
-    expect(duck).toContain("const target = active ? MUSIC_DUCK_LEVEL : 1;");
+    expect(music).toContain(
+      'window.addEventListener("pointerdown", onGesture, true);',
+    );
+    expect(music).toContain(
+      'window.addEventListener("keydown", onGesture, true);',
+    );
+    expect(music).not.toContain("game1.battle-music");
+    expect(music).not.toContain("battle-music");
+    const start = music.slice(
+      music.indexOf("export function startMenuMusic"),
+      music.indexOf("export function stopMenuMusic"),
+    );
+    expect(start).toContain("if (!readMusicEnabled()) {");
+    expect(start).toContain("stopMenuMusic();");
+    expect(start.indexOf("if (!readMusicEnabled()) {")).toBeLessThan(
+      start.indexOf("const audio = audioFor();"),
+    );
 
+    expect(toggle).toContain('} from "../../game/menu-music";');
+    expect(toggle).not.toContain("battle-music");
+    expect(toggle).toContain("MENU_MUSIC_STORAGE_KEY");
     expect(toggle).toContain('className="btn-ghost btn-music"');
     expect(toggle).toContain("aria-pressed={enabled}");
     expect(toggle).toContain("aria-label={");
@@ -2338,52 +2374,50 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(toggle).toContain('className="music-note"');
     expect(toggle).toContain('aria-hidden="true"');
     expect(toggle).toContain("musicToggleText(enabled)");
+    expect(toggle).toContain("Выключить музыку меню");
+    expect(toggle).toContain("Включить музыку меню");
+    expect(toggle).toContain("Музыка меню включена");
+    expect(toggle).toContain("Музыка меню выключена");
+    expect(toggle).not.toContain("боевую музыку");
 
-    // Голос героя запускает и снимает приглушение музыки.
-    expect(voice).toContain(
-      'import { duckBattleMusic } from "./battle-music";',
-    );
+    // Голос героя запускает и снимает приглушение музыки меню.
+    expect(voice).toContain('import { duckMenuMusic } from "./menu-music";');
+    expect(voice).not.toContain("BattleMusic");
     const voicePlay = voice.slice(
       voice.indexOf("export function playHeroVoice"),
     );
-    expect(voicePlay).toContain("duckBattleMusic(true)");
+    expect(voicePlay).toContain("duckMenuMusic(true)");
     expect(voicePlay.indexOf("audio.play()")).toBeLessThan(
-      voicePlay.indexOf("duckBattleMusic(true)"),
+      voicePlay.indexOf("duckMenuMusic(true)"),
     );
-    expect(voicePlay).toContain("duckBattleMusic(false)");
+    expect(voicePlay).toContain("duckMenuMusic(false)");
     const voiceStop = voice.slice(
       voice.indexOf("export function stopHeroVoice"),
       voice.indexOf("export function playHeroVoice"),
     );
-    expect(voiceStop).toContain("duckBattleMusic(false)");
+    expect(voiceStop).toContain("duckMenuMusic(false)");
 
-    // Партия и меню держат один переключатель в шапке перед «Правилами».
-    expect(board).toContain(
-      'import { startBattleMusic, stopBattleMusic } from "../../game/battle-music";',
-    );
-    expect(board).toContain(
-      "<MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />",
-    );
+    // В бою музыки и кнопки музыки в шапке нет.
+    expect(board).not.toContain("battle-music");
+    expect(board).not.toContain("BattleMusic");
+    expect(board).not.toContain("MusicToggle");
+    expect(board).not.toContain("useMusicPreference");
+    expect(board).not.toContain("musicEnabled");
     const boardHeader = board.slice(
       board.indexOf("<header"),
       board.indexOf("</header>"),
     );
     expect(boardHeader).toContain("Правила");
-    expect(boardHeader).toContain(
-      "<MusicToggle enabled={musicEnabled} onToggle={toggleMusic} />",
-    );
-    expect(boardHeader.indexOf("<MusicToggle")).toBeLessThan(
-      boardHeader.indexOf("Правила"),
-    );
-    expect(board).toContain("if (musicEnabled) startBattleMusic();");
-    expect(board).toContain("else stopBattleMusic();");
-    const boardCleanup = board.slice(
-      board.indexOf("// Ушли со страницы"),
-      board.indexOf("useEffect(() => {", board.indexOf("// Ушли со страницы")),
-    );
-    expect(boardCleanup).toContain("stopBattleMusic();");
-    expect(board).toContain("if (setup && game) startBattleMusic();");
+    expect(boardHeader).toContain("Заново");
+    expect(boardHeader).not.toContain("music");
+    expect(boardHeader).not.toContain("♪");
 
+    // Меню-книга запускает трек при входе и ставит на паузу при уходе в бой.
+    expect(menu).toContain('} from "../../game/menu-music";');
+    expect(menu).toContain("musicToggleText,");
+    expect(menu).toContain("startMenuMusic,");
+    expect(menu).toContain("stopMenuMusic,");
+    expect(menu).not.toContain("battle-music");
     expect(menu).toContain(
       'import { MusicToggle, useMusicPreference } from "./music-toggle";',
     );
@@ -2394,6 +2428,12 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(menu.indexOf("<MusicToggle")).toBeLessThan(
       menu.indexOf("onClick={onOpenRules}", menu.indexOf("<MusicToggle")),
     );
+    expect(menu).toContain("if (musicEnabled) startMenuMusic();");
+    expect(menu).toContain("else stopMenuMusic();");
+    expect(menu.match(/stopMenuMusic\(\);/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(menu).toContain("<h3>Музыка меню</h3>");
+    expect(menu).not.toContain("Боевая музыка");
+    expect(menu).not.toContain("Процедурная тема");
 
     // Бронзовая палитра, компактные размеры и диагональная черта выключенной ноты.
     const musicBtn = block(css, ".btn-music {");

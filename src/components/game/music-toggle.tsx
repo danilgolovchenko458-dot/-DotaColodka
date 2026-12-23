@@ -2,11 +2,11 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import {
-  MUSIC_STORAGE_KEY,
+  MENU_MUSIC_STORAGE_KEY,
   musicToggleText,
   readMusicEnabled,
   saveMusicEnabled,
-} from "../../game/battle-music";
+} from "../../game/menu-music";
 
 const listeners = new Set<() => void>();
 
@@ -17,7 +17,7 @@ function emitMusicChange(): void {
 function subscribeMusic(listener: () => void): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === MUSIC_STORAGE_KEY) listener();
+    if (event.key === null || event.key === MENU_MUSIC_STORAGE_KEY) listener();
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -54,7 +54,7 @@ export function useMusicPreference(): readonly [
   return [enabled, setEnabled] as const;
 }
 
-/** Кнопка-переключатель боевой музыки в шапке меню и экрана партии. */
+/** Кнопка-переключатель музыки меню в шапке меню-книги. */
 export function MusicToggle({
   enabled,
   onToggle,
@@ -67,13 +67,11 @@ export function MusicToggle({
       type="button"
       className="btn-ghost btn-music"
       aria-pressed={enabled}
-      aria-label={
-        enabled ? "Выключить боевую музыку" : "Включить боевую музыку"
-      }
+      aria-label={enabled ? "Выключить музыку меню" : "Включить музыку меню"}
       title={
         enabled
-          ? "Боевая музыка включена — нажмите, чтобы выключить"
-          : "Боевая музыка выключена — нажмите, чтобы включить"
+          ? "Музыка меню включена — нажмите, чтобы выключить"
+          : "Музыка меню выключена — нажмите, чтобы включить"
       }
       onClick={onToggle}
     >

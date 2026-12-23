@@ -454,7 +454,7 @@ body {
   cursor: not-allowed;
 }
 
-/* Компактный переключатель боевой музыки в шапке: только иконка-нота без подписи. */
+/* Компактный переключатель музыки меню в шапке: только иконка-нота без подписи. */
 .btn-music {
   position: relative;
   min-width: 2rem;
@@ -14997,7 +14997,6 @@ html {
   }
 
   .game-page--battle > header .btn-ghost,
-  .game-page--battle > header .btn-ghost.btn-music,
   .game-page--battle > header .btn-close {
     display: inline-flex;
     align-items: center;
