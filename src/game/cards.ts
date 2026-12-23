@@ -759,9 +759,9 @@ export function cardById(id: string): CardDef {
   return card;
 }
 
-/** Портрет героя Dota 2 для карты: файл лежит в public/heroes. */
+/** Иллюстрация героя 5:7 (720×1008, JPEG) для карты: файл лежит в public/heroes. */
 export function cardArt(id: string): string {
-  return `/heroes/${id}.png`;
+  return `/heroes/${id}.jpg`;
 }
 
 /** Четыре погодные карты с готовым полноформатным артом и зашитой рамой. */

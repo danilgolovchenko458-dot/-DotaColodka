@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -63,6 +63,31 @@ function giveCard(state: GameState, side: Side, defId: string): Unit {
 }
 
 let testUid = 0;
+
+/** Размеры JPEG из маркера SOF; null, если файл не JPEG. */
+function jpegSize(bytes: Buffer): [number, number] | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 3 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = bytes[offset + 1];
+    if (marker === 0xd8 || marker === 0xd9) {
+      offset += 2;
+      continue;
+    }
+    if (offset + 3 >= bytes.length) break;
+    const length = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return [bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5)];
+    }
+    if (length < 2) break;
+    offset += 2 + length;
+  }
+  return null;
+}
 
 /** Кладёт на поле тестового героя нужной стороны, не трогая руку и колоду. */
 function placeUnit(
@@ -223,17 +248,21 @@ describe("коллекция, колода и старт партии", () => {
 });
 
 describe("портреты героев", () => {
-  it("у каждой карты-героя есть портрет 400×250 из public/heroes", () => {
+  it("у каждой карты-героя есть вертикальная иллюстрация 720×1008 (5:7) из public/heroes", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     expect(heroes).toHaveLength(44);
+    expect(readdirSync(join(process.cwd(), "public", "heroes")).sort()).toEqual(
+      heroes.map((card) => `${card.id}.jpg`).sort(),
+    );
     for (const card of heroes) {
-      expect(cardArt(card.id)).toBe(`/heroes/${card.id}.png`);
-      const file = join(process.cwd(), "public", "heroes", `${card.id}.png`);
-      expect(existsSync(file), `нет портрета для ${card.id}`).toBe(true);
+      expect(cardArt(card.id)).toBe(`/heroes/${card.id}.jpg`);
+      const file = join(process.cwd(), "public", "heroes", `${card.id}.jpg`);
+      expect(existsSync(file), `нет иллюстрации для ${card.id}`).toBe(true);
       const bytes = readFileSync(file);
-      expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
-      expect(bytes.readUInt32BE(16)).toBe(400);
-      expect(bytes.readUInt32BE(20)).toBe(250);
+      expect(jpegSize(bytes), `не разобрана картинка ${card.id}`).toEqual([
+        720, 1008,
+      ]);
+      expect(720 * 7).toBe(1008 * 5);
     }
   });
 });

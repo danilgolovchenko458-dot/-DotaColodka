@@ -1,6 +1,6 @@
 ﻿"use client";
 
-/* eslint-disable @next/next/no-img-element -- портреты героев — локальные статические PNG из public/heroes, оптимизатор Next для них не нужен */
+/* eslint-disable @next/next/no-img-element -- иллюстрации героев — локальные статические JPEG из public/heroes, оптимизатор Next для них не нужен */
 
 import { App } from "@capacitor/app";
 import Link from "next/link";
