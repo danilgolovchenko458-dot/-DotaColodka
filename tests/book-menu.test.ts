@@ -296,6 +296,82 @@ describe("Меню-книга", () => {
     expect(specialRow).toContain("{art ? null : <CardFrame />}");
   });
 
+  it("фракции: две ограниченные по высоте карточки с артом в пропорции, лором и прокруткой", () => {
+    const cards = cssBlock(menuCss, ".faction-cards {");
+    expect(cards).toContain("display: grid;");
+    expect(cards).toContain(
+      "grid-template-columns: repeat(2, minmax(0, 1fr));",
+    );
+    expect(cards).toContain("grid-auto-rows: max-content;");
+    expect(cards).toContain("align-content: start;");
+    expect(cards).toContain("height: auto;");
+    expect(cards).toContain("max-height: 100%;");
+    expect(cards).toContain("min-height: 0;");
+    expect(cards).toContain("overflow-x: hidden;");
+    expect(cards).toContain("overflow-y: auto;");
+    expect(cards).toContain("overscroll-behavior: contain;");
+
+    const card = cssBlock(menuCss, ".faction-cards .faction-card {");
+    expect(card).toContain("gap: 0;");
+    expect(card).toContain("width: 100%;");
+    expect(card).toContain("height: auto;");
+    expect(card).toContain("padding: 0;");
+    expect(card).toContain("cursor: default;");
+    expect(card).toContain("overflow: hidden;");
+    expect(card).toContain("transition: none;");
+    expect(card).toContain("transform: none;");
+    expect(cssBlock(menuCss, ".faction-cards .faction-card:hover {")).toContain(
+      "transform: none;",
+    );
+
+    const art = cssBlock(menuCss, ".faction-cards .faction-card-art {");
+    expect(art).toContain("aspect-ratio: 16 / 9;");
+    expect(art).toContain("max-height: clamp(7.5rem, 26vh, 20rem);");
+    expect(art).toContain("overflow: hidden;");
+    const artImg = cssBlock(menuCss, ".faction-cards .faction-card-art img {");
+    expect(artImg).toContain("width: 100%;");
+    expect(artImg).toContain("height: 100%;");
+    expect(artImg).toContain("object-fit: cover;");
+    expect(cssBlock(menuCss, ".faction-cards .faction-card-name {")).toContain(
+      "font-size: 1.15rem;",
+    );
+    expect(cssBlock(menuCss, ".faction-cards .faction-card-latin {")).toContain(
+      "letter-spacing: 0.16em;",
+    );
+    expect(cssBlock(menuCss, ".faction-cards .faction-card-buff {")).toContain(
+      "font-size: 0.8rem;",
+    );
+    const text = cssBlock(menuCss, ".faction-cards .faction-card-text,");
+    expect(text).toContain(".faction-cards .faction-card-lore");
+    expect(text).toContain("line-height: 1.4;");
+    expect(menuCss).toContain(
+      ".faction-cards .faction-card-lore {\n  margin-bottom: 0.7rem;",
+    );
+
+    const mobile = cssBlock(menuCss, "@media (max-width: 760px) {");
+    const mobileCards = cssBlock(mobile, ".faction-cards {");
+    expect(mobileCards).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(mobileCards).toContain("max-height: none;");
+    expect(mobileCards).toContain("overflow-y: visible;");
+    expect(
+      cssBlock(mobile, ".faction-cards .faction-card-art {"),
+    ).toContain("max-height: 7rem;");
+    expect(
+      cssBlock(mobile, ".faction-cards .faction-card-name {"),
+    ).toContain("font-size: 1rem;");
+
+    // Дублирующего хвоста «Фракций» в CSS больше нет.
+    expect((css.match(/^\s*\.faction-cards\s*\{/gm) ?? []).length).toBe(2);
+    expect(css).not.toContain("width: 4.2rem !important");
+    expect(menu).toContain('className="faction-cards"');
+    expect(menu).toContain('className="faction-card-art"');
+    expect(menu).toContain('className="faction-card-name"');
+    expect(menu).toContain('className="faction-card-latin"');
+    expect(menu).toContain('className="faction-card-buff"');
+    expect(menu).toContain('className="faction-card-text"');
+    expect(menu).toContain('className="faction-card-lore"');
+  });
+
   it("погодные и особые карты с готовым артом в полосе особых и бестиарии идут от края до края без общей рамы", () => {
     const special = cssBlock(menuCss, ".pick-card--special.pick-card--art {");
     expect(special).toContain("border: 0;");

@@ -246,24 +246,33 @@ describe("Android-порт", () => {
     expect(header).toContain("min-height: calc(2.75rem + var(--safe-top));");
     expect(header).toContain("flex: 0 0 auto;");
 
+    // Книга — одна колонка на всю высоту вьюпорта, без левой страницы, корешка и 3D-наклона.
     const spread = normBlock(compact, ".menu-page .book-spread {");
-    expect(spread).toContain("--left-page: clamp(190px, 24vw, 240px);");
+    expect(spread).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(spread).not.toContain("--left-page");
+    expect(spread).not.toContain("rotateX(3deg)");
     expect(spread).toContain(
       "grid-template-rows: 2.85rem minmax(0, 1fr) 2.85rem;",
     );
-    expect(spread).toContain('"tabs tabs" "left right" "footer footer"');
+    expect(spread).toContain('grid-template-areas: "tabs" "right" "footer";');
     expect(spread).toContain("height: 100%;");
-    expect(spread).toContain("transform: rotateX(3deg) !important;");
+    expect(spread).toContain("transform: none !important;");
+    expect(spread).toContain("transform-style: flat;");
     expect(spread).toContain("overflow: hidden;");
 
-    expect(normBlock(compact, ".menu-page .page-flipper {")).toContain(
-      "display: none;",
+    expect(compact).toContain(
+      ".menu-page .book-spine, .menu-page .page-flipper { display: none; }",
     );
+    expect(compact).not.toContain(".menu-page .page-left");
+    expect(compact).not.toContain(".page-left .page-inner {");
     expect(normBlock(compact, ".menu-page .book-tabs {")).toContain(
       "overflow-x: auto;",
     );
-    expect(normBlock(compact, ".menu-page .page-left .page-inner {")).toContain(
-      "overflow-y: auto;",
+    expect(normBlock(compact, ".menu-page .book-tab {")).toContain(
+      "min-height: 2.75rem;",
+    );
+    expect(normBlock(compact, ".menu-page .page-right .page-inner {")).toContain(
+      "overflow: hidden;",
     );
     expect(
       normBlock(compact, ".menu-page .page-right .page-inner--scroll {"),
@@ -272,25 +281,116 @@ describe("Android-порт", () => {
       "overflow-x: auto;",
     );
 
+    // Сетка героев и бестиария — семь колонок, карты 3 / 4.2, прокрутка только внутри сетки.
     const grid = normBlock(compact, ".menu-page .card-grid--heroes,");
     expect(grid).toContain(".menu-page .card-grid--bestiary");
     expect(grid).toContain("flex: 1 1 0 !important;");
     expect(grid).toContain(
-      "grid-template-columns: repeat(5, minmax(0, 1fr)) !important;",
+      "grid-template-columns: repeat(7, minmax(0, 1fr)) !important;",
     );
+    expect(grid).toContain("grid-auto-rows: max-content;");
+    expect(grid).toContain("max-height: none !important;");
     expect(grid).toContain("min-height: 0 !important;");
     expect(grid).toContain("overflow-x: hidden !important;");
     expect(grid).toContain("overflow-y: auto !important;");
-
-    expect(normBlock(compact, ".menu-page .special-row {")).toContain(
-      "overflow-x: auto;",
+    const heroCards = normBlock(
+      compact,
+      ".menu-page .card-grid--heroes .pick-card--hero,",
     );
+    expect(heroCards).toContain("width: 100% !important;");
+    expect(heroCards).toContain("height: auto !important;");
+    expect(heroCards).toContain("aspect-ratio: 3 / 4.2 !important;");
+    expect(compact).toContain(
+      ".menu-page .card-grid--heroes .pick-card--hero .card-frame { --card-frame-w: 6px; }",
+    );
+
+    // Особые — вертикальные читаемые карточки в горизонтальной прокрутке.
+    const specialRow = normBlock(compact, ".menu-page .special-row {");
+    expect(specialRow).toContain("overflow-x: auto;");
+    expect(specialRow).toContain("overflow-y: hidden;");
+    const specialCard = normBlock(compact, ".menu-page .pick-card--special {");
+    expect(specialCard).toContain("flex-direction: column;");
+    expect(specialCard).toContain(
+      "width: clamp(3.4rem, 6.7vw, 4.3rem) !important;",
+    );
+    expect(specialCard).toContain("height: auto !important;");
+    expect(specialCard).toContain("min-height: 0 !important;");
+    expect(specialCard).toContain("aspect-ratio: 4 / 4.7 !important;");
+    expect(specialCard).toContain("justify-content: flex-end;");
+    expect(normBlock(compact, ".menu-page .pick-special-name {")).toContain(
+      "-webkit-line-clamp: 2;",
+    );
+    expect(
+      normBlock(
+        compact,
+        ".menu-page .pick-card.pick-card--special .pick-check {",
+      ),
+    ).toContain("width: 1rem;");
+
     const fight = normBlock(compact, ".menu-page .btn-fight {");
     expect(fight).toContain("height: 2.85rem;");
     expect(fight).toContain("min-height: 2.85rem;");
-    const specialCard = normBlock(compact, ".menu-page .pick-card--special {");
-    expect(specialCard).toContain("height: 2.85rem !important;");
-    expect(specialCard).toContain("min-height: 2.85rem !important;");
+
+    // «Фракции» ограничены высотой страницы и прокручиваются внутри .faction-cards.
+    const factions = normBlock(compact, ".menu-page .faction-cards {");
+    expect(factions).toContain("flex: 1 1 0;");
+    expect(factions).toContain("min-height: 0;");
+    expect(factions).toContain("max-height: 100%;");
+    expect(factions).toContain("overflow-x: hidden;");
+    expect(factions).toContain("overflow-y: auto;");
+    expect(factions).toContain("overscroll-behavior: contain;");
+
+    // Удалённый хвост 6298e83 не вернулся: нет старых размеров, колонок и областей.
+    expect(compact).not.toContain("width: 4.2rem !important");
+    expect(compact).not.toContain("max-width: 88vw");
+    expect(compact).not.toContain("--left-page");
+    expect(compact).not.toContain("repeat(5, minmax(0, 1fr))");
+    expect(compact).not.toContain("height: 2.85rem !important;");
+  });
+
+  it("компактный ландшафт ≤860px: особые карты, имена и эмблемы ряда поджимаются под ширину", () => {
+    const media = norm(
+      cssBlock(
+        androidCss,
+        "@media (orientation: landscape) and (max-height: 520px) and (max-width: 860px) {",
+      ),
+    );
+    const specialCard = normBlock(media, ".menu-page .pick-card--special {");
+    expect(specialCard).toContain("width: 2.95rem !important;");
+    expect(specialCard).toContain("aspect-ratio: 4 / 4.6 !important;");
+    expect(normBlock(media, ".menu-page .pick-special-name {")).toContain(
+      "font-size: 0.35rem;",
+    );
+    expect(
+      normBlock(
+        media,
+        ".menu-page .pick-card.pick-card--special .pick-check {",
+      ),
+    ).toContain("width: 0.86rem;");
+    const emblem = normBlock(
+      media,
+      ".game-page--battle .battle-table .board-row .row-emblem {",
+    );
+    expect(emblem).toContain("gap: 0.04rem;");
+    expect(emblem).toContain("padding: 0 0.06rem 0 0.04rem;");
+    expect(
+      normBlock(
+        media,
+        ".game-page--battle .battle-table .board-row .row-icon {",
+      ),
+    ).toContain("width: 0.85rem;");
+    expect(
+      normBlock(
+        media,
+        ".game-page--battle .battle-table .board-row .row-badge {",
+      ),
+    ).toContain("min-width: 0.55rem;");
+    expect(
+      normBlock(
+        media,
+        ".game-page--battle .battle-table .unit-card .unit-name {",
+      ),
+    ).toContain("font-size: 0.33rem;");
   });
 
   it("компактный бой: все шесть рядов видны сразу без прокрутки стола, вставка закреплена в шапке, рука и плашки внутри карт", () => {
@@ -364,42 +464,112 @@ describe("Android-порт", () => {
 
     const plank = normBlock(
       compact,
-      ".game-page--battle .battle-table .board-row .row-plank {",
+      ".game-page--battle .battle-table .board-row .row-plank,",
     );
     expect(plank).toContain(
-      "grid-template-columns: auto clamp(5.9rem, 15.5%, 6.7rem) minmax(0, 1fr);",
+      "grid-template-columns: auto clamp(4.4rem, 13%, 5.4rem) minmax(0, 1fr);",
     );
+    expect(plank).toContain("width: 100%;");
     expect(plank).toContain("height: 100%;");
     expect(plank).toContain("min-height: 0 !important;");
     expect(plank).toContain("overflow: visible !important;");
+
+    const score = normBlock(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-score {",
+    );
+    expect(score).toContain("width: 1.55rem;");
+    expect(score).toContain("height: 1.55rem;");
+
+    const emblem = normBlock(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-emblem {",
+    );
+    expect(emblem).toContain("flex-direction: row;");
+    expect(emblem).toContain("gap: 0.06rem;");
+    expect(emblem).toContain("padding: 0 0.1rem 0 0.06rem;");
+    expect(emblem).toContain("overflow: hidden;");
+
+    const rowName = normBlock(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-name,",
+    );
+    expect(rowName).toContain("padding: 0;");
+    expect(rowName).toContain("background: none;");
+    expect(rowName).toContain("font-size: 0.42rem;");
+    expect(rowName).toContain("overflow: hidden;");
+    expect(rowName).toContain("text-overflow: ellipsis;");
+    expect(
+      normBlock(
+        compact,
+        ".game-page--battle .battle-table .board-row .row-badge {",
+      ),
+    ).toContain("min-width: 0.6rem;");
 
     const units = normBlock(
       compact,
       ".game-page--battle .battle-table .row-units {",
     );
+    expect(units).toContain("flex: 1 1 auto;");
+    expect(units).toContain("width: 100%;");
+    expect(units).toContain("max-width: 100%;");
+    expect(units).toContain("min-width: 0;");
+    expect(units).toContain("height: 100%;");
     expect(units).toContain("gap: 0.1rem !important;");
     expect(units).toContain("padding: 0.03rem 0.12rem !important;");
     expect(units).toContain("overflow-x: auto !important;");
     expect(units).toContain("overflow-y: hidden !important;");
 
+    // Карта поля растёт от высоты ряда, а не из фиксированных 4.2 × 5.4rem.
     const unitCard = normBlock(
       compact,
       ".game-page--battle .battle-table .unit-card {",
     );
+    expect(unitCard).toContain("--ribbon-w: 0.34rem;");
+    expect(unitCard).toContain("--power-size: 0.66rem;");
+    expect(unitCard).toContain("--edge: 0.03rem;");
+    expect(unitCard).toContain("width: auto !important;");
     expect(unitCard).toContain("height: calc(100% - 0.06rem) !important;");
     expect(unitCard).toContain("max-height: calc(100% - 0.06rem) !important;");
     expect(unitCard).toContain("aspect-ratio: 3.8 / 5.4;");
+    expect(unitCard).toContain("border-width: 1.5px;");
+    expect(unitCard).toContain("transform: none !important;");
     expect(unitCard).not.toContain("aspect-ratio: 4.15");
+    expect(unitCard).not.toContain("4.2rem");
+    expect(
+      normBlock(
+        compact,
+        ".game-page--battle .battle-table .unit-card .unit-body {",
+      ),
+    ).toContain("z-index: 5;");
+    expect(
+      normBlock(
+        compact,
+        ".game-page--battle .battle-table .unit-card--ability .unit-body {",
+      ),
+    ).toContain("padding-left: 0.02rem;");
+    const unitName = normBlock(
+      compact,
+      ".game-page--battle .battle-table .unit-card .unit-name {",
+    );
+    expect(unitName).toContain("padding: 0 !important;");
+    expect(unitName).toContain("font-size: 0.35rem;");
+    expect(compact).not.toContain("width: 4.2rem !important");
+    expect(compact).not.toContain("max-width: 88vw");
 
     // Исключение из 44×44: выбор ряда занимает всю высоту ряда, иначе 6 рядов не влезают.
+    // Селектор с .board-row перекрывает базовый min-height: 2.6rem.
     const pick = normBlock(
       compact,
-      ".game-page--battle .battle-table .row-pick {",
+      ".game-page--battle .battle-table .board-row .row-pick {",
     );
     expect(pick).toContain("height: 100%;");
     expect(pick).toContain("min-height: 0;");
     expect(pick).toContain("font-size: 0.5rem;");
     expect(pick).toContain("border-radius: 0.14rem;");
+    expect(compact).not.toContain(
+      ".game-page--battle .battle-table .row-pick {",
+    );
 
     const center = normBlock(compact, ".game-page--battle .center-strip {");
     expect(center).toContain("position: fixed;");
@@ -488,6 +658,32 @@ describe("Android-порт", () => {
     expect(compact).toContain(
       '.game-page--battle .hand-card[data-kind="clear"] .hc-kind > [aria-hidden="true"] { display: none; }',
     );
+
+    // Детали карты руки остаются видимыми: хвост 6298e83 больше их не прячет.
+    expect(
+      normBlock(
+        compact,
+        ".game-page--battle .hand-card .hc-ability-icon {",
+      ),
+    ).toContain("font-size: 0.6rem;");
+    expect(
+      normBlock(
+        compact,
+        ".game-page--battle .hand-card .hc-ability-name {",
+      ),
+    ).toContain("font-size: 0.4rem;");
+    for (const selector of [
+      ".game-page--battle .hand-card .hc-latin {",
+      ".game-page--battle .hand-fan .hand-card .hc-text {",
+      ".game-page--battle .hand-card .hc-kind {",
+      ".game-page--battle .hand-card .hc-row {",
+    ]) {
+      expect(normBlock(compact, selector), selector).not.toContain(
+        "display: none",
+      );
+    }
+    expect(compact).not.toContain("hc-row,\n");
+    expect(compact).not.toContain(".hc-row, .hc-latin");
   });
 
   it("компактный бой на узких экранах: вставка смещается, подсказка и текст лидера прячутся", () => {

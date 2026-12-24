@@ -2539,4 +2539,92 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(weatherReduced).toContain("transition: none !important;");
     expect(reduced).not.toContain("hand-window");
   });
+
+  it("компактный Android: ряды на всю ширину, карты поля от высоты ряда и видимые детали руки", () => {
+    expect(androidStart).toBeGreaterThan(sectionStart);
+    const compact = block(
+      css.slice(androidStart),
+      "@media (orientation: landscape) and (max-height: 520px) {",
+    );
+
+    const plank = block(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-plank,",
+    );
+    expect(plank).toContain(
+      "grid-template-columns: auto clamp(4.4rem, 13%, 5.4rem) minmax(0, 1fr);",
+    );
+    expect(plank).toContain("width: 100%;");
+    expect(plank).toContain("overflow: visible !important;");
+
+    const emblem = block(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-emblem {",
+    );
+    expect(emblem).toContain("flex-direction: row;");
+    expect(emblem).toContain("gap: 0.06rem;");
+    const rowName = block(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-name,",
+    );
+    expect(rowName).toContain("padding: 0;");
+    expect(rowName).toContain("text-overflow: ellipsis;");
+
+    const units = block(
+      compact,
+      ".game-page--battle .battle-table .row-units {",
+    );
+    expect(units).toContain("width: 100%;");
+    expect(units).toContain("max-width: 100%;");
+    expect(units).toContain("min-width: 0;");
+    expect(units).toContain("overflow-x: auto !important;");
+    expect(units).toContain("overflow-y: hidden !important;");
+
+    const unitCard = block(
+      compact,
+      ".game-page--battle .battle-table .unit-card {",
+    );
+    expect(unitCard).toContain("width: auto !important;");
+    expect(unitCard).toContain("height: calc(100% - 0.06rem) !important;");
+    expect(unitCard).toContain("max-height: calc(100% - 0.06rem) !important;");
+    expect(unitCard).toContain("aspect-ratio: 3.8 / 5.4;");
+    expect(unitCard).not.toContain("4.2rem");
+
+    const pick = block(
+      compact,
+      ".game-page--battle .battle-table .board-row .row-pick {",
+    );
+    expect(pick).toContain("height: 100%;");
+    expect(pick).toContain("min-height: 0;");
+
+    const table = block(compact, ".game-page--battle .battle-table {");
+    expect(table).toContain("overflow: hidden;");
+    expect(table).not.toContain("overflow-y: auto");
+
+    for (const [marker, expected] of [
+      [".game-page--battle .hand-card .hc-name {", "font-size: 0.44rem;"],
+      [".game-page--battle .hand-card .hc-latin {", "font-size: 0.31rem;"],
+      [
+        ".game-page--battle .hand-fan .hand-card .hc-text {",
+        "-webkit-line-clamp: 2;",
+      ],
+      [".game-page--battle .hand-card .hc-kind {", "font-size: 0.34rem;"],
+      [".game-page--battle .hand-card .hc-row {", "font-size: 0.29rem;"],
+    ] as const) {
+      const rule = block(compact, marker);
+      expect(rule, marker).toContain(expected);
+      expect(rule, marker).not.toContain("display: none");
+    }
+    const abilityIcon = block(
+      compact,
+      ".game-page--battle .hand-card .hc-ability-icon {",
+    );
+    expect(abilityIcon).toContain("font-size: 0.6rem;");
+    expect(
+      block(compact, ".game-page--battle .hand-card .hc-ability-name {"),
+    ).toContain("font-size: 0.4rem;");
+
+    expect(compact).not.toContain("width: 4.2rem !important");
+    expect(compact).not.toContain("88vw");
+  });
 });
