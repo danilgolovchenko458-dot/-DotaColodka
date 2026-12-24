@@ -6,15 +6,25 @@ import { isCardZoomHotkey, isEditableTarget } from "../src/game/hotkeys";
 import { HERO_VOICE_IDS, heroVoiceUrl } from "../src/game/voice";
 
 describe("реплики героев", () => {
-  const SILENT_NEW_HEROES = ["adam", "queen-of-passion"];
+  const SILENT_NEW_HEROES = [
+    "adam",
+    "queen-of-passion",
+    "anti-mage",
+    "faceless-void",
+    "child-of-aisrak",
+    "rebel-knight",
+    "demon-of-shadow",
+    "terrorblade",
+    "magnotaur",
+  ];
 
-  it("у 44 из 46 героев есть свой mp3 в public/voice, новые герои и особые карты молчат", () => {
+  it("у 44 из 53 героев есть свой mp3 в public/voice, новые герои и особые карты молчат", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     const specials = CARDS.filter((card) => card.kind !== "hero");
     const voicedHeroes = heroes.filter(
       (card) => !SILENT_NEW_HEROES.includes(card.id),
     );
-    expect(heroes).toHaveLength(46);
+    expect(heroes).toHaveLength(53);
     expect(voicedHeroes).toHaveLength(44);
     expect(HERO_VOICE_IDS).toHaveLength(44);
     expect([...HERO_VOICE_IDS].sort()).toEqual(

@@ -31,8 +31,6 @@ export type PlayerState = {
   hand: Unit[];
   discard: Unit[];
   board: Record<Row, Unit[]>;
-  /** Ряды, укрытые знаменем от погоды до конца раунда. */
-  banners: Record<Row, boolean>;
   /** Благословение зари (Свет) ещё не израсходовано в этом раунде. */
   dawnReady: boolean;
   passed: boolean;
@@ -135,13 +133,13 @@ function placeOnBoard(player: PlayerState, row: Row, unit: Unit): void {
   player.board[row].push(unit);
 }
 
-/** Погода действует на ряд, пока он не укрыт знаменем. */
+/** Погода действует на ряд. */
 export function isRowWeathered(
   state: GameState,
-  side: Side,
+  _side: Side,
   row: Row,
 ): boolean {
-  return state.weather[row] && !state.players[side].banners[row];
+  return state.weather[row];
 }
 
 /** Видимая сила карты: под погодой — по правилу ряда и источника, иначе накопленная сила. */
@@ -192,7 +190,6 @@ export function createGame(
       hand,
       discard: [],
       board: freshBoard(),
-      banners: freshRows(),
       dawnReady: true,
       passed: false,
       roundWins: 0,
@@ -231,23 +228,11 @@ export function canPlayCard(
   return player.hand.some((unit) => unit.uid === uid);
 }
 
-/**
- * Разыгрывает карту из руки. Герой и погода сами знают свой ряд;
- * знамени нужен targetRow — любой свой ряд.
- */
-export function playCard(
-  state: GameState,
-  side: Side,
-  uid: string,
-  targetRow?: Row,
-): GameState {
+/** Разыгрывает карту из руки. Герой и погода сами знают свой ряд. */
+export function playCard(state: GameState, side: Side, uid: string): GameState {
   if (!canPlayCard(state, side, uid)) return state;
   const pending = state.players[side].hand.find((unit) => unit.uid === uid);
   if (!pending) return state;
-  const pendingDef = cardById(pending.defId);
-  if (pendingDef.kind === "banner" && !targetRow) return state;
-  if (targetRow && !ROWS.includes(targetRow)) return state;
-
   const next = structuredClone(state);
   const player = next.players[side];
   const enemy = next.players[otherSide(side)];
@@ -301,17 +286,6 @@ export function playCard(
       next.weather = freshRows();
       next.weatherBy = freshWeatherBy();
       pushLog(next, `${sideName}: «${name}» — вся погода развеялась.`, side);
-      player.discard.push(toDiscard(unit));
-      break;
-    }
-    case "banner": {
-      const row = targetRow as Row;
-      player.banners[row] = true;
-      pushLog(
-        next,
-        `${sideName}: «${name}» укрывает ряд «${ROW_INFO[row].name}» от погоды.`,
-        side,
-      );
       player.discard.push(toDiscard(unit));
       break;
     }
@@ -536,7 +510,6 @@ export function startNextRound(state: GameState): GameState {
       player.discard.push(...player.board[row].map(toDiscard));
       player.board[row] = [];
     }
-    player.banners = freshRows();
     player.dawnReady = true;
     player.passed = false;
     drawCards(player, next.round === 2 ? 2 : 1);

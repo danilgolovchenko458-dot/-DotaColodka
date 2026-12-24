@@ -9,6 +9,7 @@ const read = (relativePath: string) =>
 const css = read("src/app/globals.css");
 const menu = read("src/components/game/game-menu.tsx");
 const board = read("src/components/game/game-board.tsx");
+const bestiary = read("src/components/game/bestiary-spread.tsx");
 const engine = read("src/game/engine.ts");
 
 const BATTLE_MARKER =
@@ -90,8 +91,8 @@ describe("Меню-книга", () => {
       "book-spread",
       "book-tabs",
       "book-spine",
-      "page-left",
       "page-right",
+      "page-flipper",
       "book-footer",
     ]) {
       expect(menu, `нет класса ${className}`).toContain(className);
@@ -115,48 +116,66 @@ describe("Меню-книга", () => {
     expect(menuCss).toContain(".pick-card:disabled {");
   });
 
-  it("четыре закладки-вкладки и шапка с MusicToggle перед кнопкой правил", () => {
+  it("пять закладок-вкладок и переключатель музыки в настройках", () => {
     const tabs = [
       ...menu.matchAll(
-        /\{ id: "(?:deck|bestiary|rules|settings)", label: "([^"]+)" \}/g,
+        /\{ id: "(?:deck|bestiary|factions|rules|settings)", label: "([^"]+)" \}/g,
       ),
     ].map((match) => match[1]);
-    expect(tabs).toEqual(["Колода", "Бестиарий", "Правила", "Настройки"]);
+    expect(tabs).toEqual([
+      "Колода",
+      "Бестиарий",
+      "Фракции",
+      "Правила",
+      "Настройки",
+    ]);
     expect(menu).toContain('role="tablist"');
     expect(menu).toContain('role="tab"');
     expect(menu).toContain("aria-selected={active}");
     expect(menu).toContain("className={`book-tab");
-    expect(menu.match(/<MusicToggle/g)).toHaveLength(1);
+    expect(menu).toContain(
+      'import { useMusicPreference } from "./music-toggle";',
+    );
     expect(menu).toContain(
       "const [musicEnabled, setMusicEnabled] = useMusicPreference();",
     );
-    expect(menu).toContain('from "./music-toggle"');
-    expect(menu).toContain("MusicToggle, useMusicPreference");
-    expect(menu).toContain("onClick={onOpenRules}");
-    expect(menu.indexOf("<MusicToggle")).toBeLessThan(
-      menu.indexOf("onClick={onOpenRules}"),
+    expect(menu).not.toContain("<MusicToggle");
+    expect(menu).toContain("className={`settings-toggle");
+    expect(menu).toContain("onClick={() => setMusicEnabled(!musicEnabled)}");
+    expect(menu.indexOf('tab === "settings"')).toBeGreaterThan(
+      menu.indexOf('tab === "rules"'),
     );
     expect(menu).toContain("лор и правило");
   });
 
-  it("левая страница: стороны с лидером и баффом, памятка о ходе и сброс колоды", () => {
+  it("стороны и фракции: смена стороны с подтверждением, карточки фракций с баффом и лором", () => {
     expect(menu).toContain("SIDES.map");
     expect(menu).toContain("SIDE_INFO");
     expect(menu).toContain("SIDE_BUFF_INFO");
+    expect(menu).toContain("FACTION_LORE");
     expect(menu).toContain("faction-card");
-    expect(menu).toContain("leader-name");
-    expect(menu).toContain("leader-desc");
-    expect(menu).toContain("page-note");
-    expect(menu).toContain("Бот играет за другую сторону");
-    expect(menu).toContain("Первым");
-    expect(menu).toContain("btn-reset");
-    expect(menu).toContain("Сбросить");
+    expect(menu).toContain("faction-card-art");
+    expect(menu).toContain("faction-card-name");
+    expect(menu).toContain("faction-card-latin");
+    expect(menu).toContain("faction-card-buff");
+    expect(menu).toContain("faction-card-text");
+    expect(menu).toContain("faction-card-lore");
+    expect(menu).toContain("/table/avatar-radiant.jpg");
+    expect(menu).toContain("/table/avatar-dire.jpg");
+    expect(menu).not.toContain("leader-name");
+    expect(menu).not.toContain("btn-reset");
 
     const chooseSide = fnBlock(menu, "GameMenu");
     expect(chooseSide).toContain("const chooseSide = (next: Side) =>");
+    expect(chooseSide).toContain("if (next === side) return;");
+    expect(chooseSide).toContain("stopHeroVoice();");
     expect(chooseSide).toContain("onSideChange(next)");
     expect(chooseSide).toContain("setDeck(defaultDeckIds(next))");
-    expect(menu).toContain("onClick={() => setDeck(defaultDeckIds(side))}");
+    expect(chooseSide).toContain("const requestSide = (next: Side) =>");
+    expect(chooseSide).toContain(
+      'window.confirm("Вы точно хотите перейти на эту сторону?")',
+    );
+    expect(chooseSide).toContain("if (ok) chooseSide(next);");
   });
 
   it("вкладка «Колода»: поиск, фильтры, счётчики и прежние лимиты колоды", () => {
@@ -277,7 +296,7 @@ describe("Меню-книга", () => {
     expect(specialRow).toContain("{art ? null : <CardFrame />}");
   });
 
-  it("погодные карты с готовым артом в полосе особых и бестиарии идут от края до края без общей рамы", () => {
+  it("погодные и особые карты с готовым артом в полосе особых и бестиарии идут от края до края без общей рамы", () => {
     const special = cssBlock(menuCss, ".pick-card--special.pick-card--art {");
     expect(special).toContain("border: 0;");
     expect(special).toContain("background: #0d0b08;");
@@ -288,30 +307,42 @@ describe("Меню-книга", () => {
     expect(cssBlock(menuCss, ".pick-art-shade {")).toContain(
       "linear-gradient(",
     );
-    expect(cssBlock(menuCss, ".beast-card--art {")).toContain("border: 0;");
-    expect(cssBlock(menuCss, ".beast-art--photo {")).toContain(
-      "object-fit: cover;",
-    );
-    expect(cssBlock(menuCss, ".beast-card--art .beast-shade {")).toContain(
-      "box-shadow: none;",
-    );
 
-    const bestiary = menu.slice(
-      menu.indexOf('className="card-grid card-grid--bestiary"'),
+    expect(menu).toContain("const art = weatherArt(card.id);");
+    const specialRow = menu.slice(
+      menu.indexOf('className="special-row"'),
+      menu.indexOf("</section>", menu.indexOf('className="special-row"')),
     );
-    expect(bestiary).toContain("weatherArt(card.id)");
-    expect(bestiary).toContain("beast-card--art");
-    expect(bestiary).toContain("beast-art beast-art--photo");
-    expect(bestiary).not.toContain("<CardFrame />");
+    expect(specialRow).toContain("weatherArt(card.id)");
+    expect(specialRow).toContain("pick-card--art");
+    expect(specialRow).toContain("pick-art-img");
+
+    expect(menu).toContain("<BestiarySpread");
+    expect(bestiary).toContain("const art = zoomArt(card.id);");
+    expect(bestiary).toContain('objectFit: "cover"');
+    expect(bestiary).toContain("src={art}");
+    expect(bestiary).toContain("<img");
+    expect(bestiary).not.toContain("weatherArt");
+    expect(bestiary).not.toContain("<CardFrame");
   });
 
-  it("бестиарий показывает все 56 карт с фильтрами и открывает CardZoom по клику, ПКМ и Q", () => {
+  it("бестиарий показывает все 61 карту с фильтрами и открывает CardZoom по клику, ПКМ и Q", () => {
     expect(menu).toContain("CARDS.filter(");
     expect(menu).toContain("catalogSide");
-    expect(menu).toContain("bestiaryCards.length}/{CARDS.length}");
-    expect(menu).toContain("className={`beast-card");
-    expect(menu).toContain('className="card-grid card-grid--bestiary"');
-    expect(menu).toContain("onClick={() => openZoom(card)}");
+    expect(menu).toContain("bestiaryCards.length}/{CARDS.length");
+    expect(menu).toContain('tab === "bestiary"');
+    expect(menu).toContain("<BestiarySpread");
+    expect(menu).toContain("card={currentBestiary}");
+    expect(menu).toContain("onPrev={() => goBestiary(-1)}");
+    expect(menu).toContain("onNext={() => goBestiary(1)}");
+    expect(menu).toContain("const goBestiary = (delta: number) => {");
+    expect(menu).toContain("playPageFlipSound();");
+    expect(menu).toContain("setBestiaryId(bestiaryCards[next].id);");
+    expect(bestiary).toContain('window.addEventListener("keydown", onKey)');
+    expect(bestiary).toContain('e.key === "q"');
+    expect(bestiary).toContain('e.key === "e"');
+    expect(bestiary).toContain("onPrev()");
+    expect(bestiary).toContain("onNext()");
     expect(menu).toContain("onContextMenu={(event) => {");
     expect(menu).toContain("event.preventDefault();");
     expect(menu).toContain("openZoom(card);");
@@ -327,7 +358,7 @@ describe("Меню-книга", () => {
     expect(hotkeys).toContain("setZoom(null);");
   });
 
-  it("наведение в коллекции и бестиарии анимирует только transform и opacity: свечение — статичный слой", () => {
+  it("наведение в коллекции анимирует только transform и opacity: свечение — статичный слой", () => {
     const pick = cssBlock(menuCss, ".pick-card {");
     expect(pick).toContain("will-change: transform;");
     expect(pick).toContain("transition:");
@@ -365,31 +396,13 @@ describe("Меню-книга", () => {
     expect(hoverFace).toContain("transform: scale(1.045);");
     expect(hoverFace).not.toContain("filter:");
 
-    const beast = cssBlock(menuCss, ".beast-card {");
-    expect(beast).toContain("will-change: transform;");
-    expect(beast).not.toContain("box-shadow 0.16s");
-    expect(beast).not.toContain("filter");
-    const beastGlow = cssBlock(menuCss, ".beast-card::after {");
-    expect(beastGlow).toContain("opacity: 0;");
-    expect(beastGlow).toContain("transition: opacity 0.16s ease;");
-    expect(beastGlow).toContain("box-shadow:");
-    expect(cssBlock(menuCss, ".beast-card:hover::after {")).toContain(
-      "opacity: 1;",
-    );
-    const beastMedia = cssBlock(menuCss, ".beast-media {");
-    expect(beastMedia).toContain("overflow: hidden;");
-    expect(cssBlock(menuCss, ".beast-art {")).toContain(
-      "transition: transform 0.25s ease;",
-    );
-    expect(cssBlock(menuCss, ".beast-card:hover .beast-art {")).not.toContain(
-      "filter:",
-    );
-
     expect(menu).toContain('className="pick-media"');
-    expect(menu).toContain('className="beast-media"');
+    expect(menu).not.toContain("beast-card");
+    expect(bestiary).toContain("zoomArt(card.id)");
+    expect(bestiary).not.toContain("filter");
     expect(css).not.toContain("ВРЕМЕННО");
     expect(css).not.toMatch(
-      /\.(?:hc-latin|beast-latin|pick-latin|cz-latin)[^{}]*\{[^}]*display:\s*none/,
+      /^\s*\.(?:hc-latin|beast-latin|pick-latin|cz-latin)[^{}]*\{[^}]*display:\s*none/m,
     );
     expect(css).not.toMatch(
       /\.page-flipper\s*\{[^}]*display:\s*none\s*!important/,
@@ -420,8 +433,12 @@ describe("Меню-книга", () => {
     expect(menu).toContain("aria-pressed={musicEnabled}");
     expect(menu).toContain("setMusicEnabled(!musicEnabled)");
     expect(menu).toContain("<kbd>Q</kbd>");
+    expect(menu).toContain("<kbd>E</kbd>");
     expect(menu).toContain("<kbd>Esc</kbd>");
-    expect(menu).toContain("ПКМ");
+    expect(menu).toContain("предыдущая карта в бестиарии");
+    expect(menu).toContain("следующая карта в бестиарии");
+    expect(menu).toContain("закрыть крупный просмотр");
+    expect(menu).not.toContain("ПКМ");
     expect(menu).toContain("уменьшении движения");
   });
 

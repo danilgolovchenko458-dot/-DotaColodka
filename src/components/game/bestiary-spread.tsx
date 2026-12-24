@@ -31,8 +31,7 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
 
   const isHero = card.kind === "hero";
   const ability = isHero ? ABILITY_INFO[card.ability] : null;
-  const specialInfo =
-    card.kind === "hero" ? null : SPECIAL_INFO[card.kind];
+  const specialInfo = card.kind === "hero" ? null : SPECIAL_INFO[card.kind];
   const hasAbility = isHero && card.ability !== "none";
 
   const abilityTitle = isHero
@@ -49,16 +48,14 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
 
   const rowLabel = rowInfo
     ? rowInfo.name
-    : card.kind === "banner"
-      ? "Любой свой ряд"
-      : card.kind === "clear"
-        ? "Все ряды"
-        : "—";
+    : card.kind === "clear"
+      ? "Все ряды"
+      : "—";
 
   const art = zoomArt(card.id);
   const fallbackIcon = isHero
     ? ability?.icon || "✦"
-    : specialInfo?.icon ?? "✦";
+    : (specialInfo?.icon ?? "✦");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -153,8 +150,7 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
                 gap: 16,
                 padding: 32,
                 textAlign: "center",
-                background:
-                  "linear-gradient(to bottom, #2a2115, #120e09)",
+                background: "linear-gradient(to bottom, #2a2115, #120e09)",
               }}
             >
               <span style={{ fontSize: 72, lineHeight: 1, color: GOLD }}>
@@ -301,8 +297,7 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
                 style={{
                   paddingLeft: index === 0 ? 0 : 12,
                   paddingRight: 12,
-                  borderLeft:
-                    index === 0 ? "none" : `1px solid ${GOLD}33`,
+                  borderLeft: index === 0 ? "none" : `1px solid ${GOLD}33`,
                 }}
               >
                 <div
@@ -453,9 +448,7 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
               color: "#8f7d5e",
             }}
           >
-            {onClose
-              ? "Q / E — ЛИСТАТЬ · ESC — ЗАКРЫТЬ"
-              : "Q / E — ЛИСТАТЬ"}
+            {onClose ? "Q / E — ЛИСТАТЬ · ESC — ЗАКРЫТЬ" : "Q / E — ЛИСТАТЬ"}
           </div>
         </div>
       </div>

@@ -242,7 +242,9 @@ export function GameMenu({
     if (!bestiaryCards.length) return;
     playPageFlipSound();
     const next =
-      ((bestiaryIndex >= 0 ? bestiaryIndex : 0) + delta + bestiaryCards.length) %
+      ((bestiaryIndex >= 0 ? bestiaryIndex : 0) +
+        delta +
+        bestiaryCards.length) %
       bestiaryCards.length;
     setBestiaryId(bestiaryCards[next].id);
   };
@@ -583,10 +585,7 @@ export function GameMenu({
                               alt=""
                               draggable={false}
                             />
-                            <span
-                              className="pick-shade"
-                              aria-hidden="true"
-                            />
+                            <span className="pick-shade" aria-hidden="true" />
                           </span>
                           <span className="pick-power">{card.power}</span>
                           {rowInfo ? (
@@ -608,10 +607,7 @@ export function GameMenu({
                     })}
                   </div>
 
-                  <section
-                    className="special-strip"
-                    aria-label="Особые карты"
-                  >
+                  <section className="special-strip" aria-label="Особые карты">
                     <div className="strip-label">
                       Особые карты{" "}
                       <span>
@@ -665,10 +661,7 @@ export function GameMenu({
                                 />
                               </span>
                             ) : (
-                              <span
-                                className="pick-sigil"
-                                aria-hidden="true"
-                              >
+                              <span className="pick-sigil" aria-hidden="true">
                                 {cardIcon(card)}
                               </span>
                             )}

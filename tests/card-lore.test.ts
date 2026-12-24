@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/game/cards";
 
 describe("лор карт", () => {
-  it("у всех 56 карт есть короткий непустой и уникальный лор", () => {
-    expect(CARDS).toHaveLength(56);
-    expect(CARDS.filter((card) => card.kind === "hero")).toHaveLength(46);
-    expect(CARDS.filter((card) => card.kind !== "hero")).toHaveLength(10);
+  it("у всех 61 карты есть короткий непустой и уникальный лор", () => {
+    expect(CARDS).toHaveLength(61);
+    expect(CARDS.filter((card) => card.kind === "hero")).toHaveLength(53);
+    expect(CARDS.filter((card) => card.kind !== "hero")).toHaveLength(8);
     expect(new Set(CARDS.map((card) => card.lore)).size).toBe(CARDS.length);
     for (const card of CARDS) {
       const lore = card.lore.trim();
@@ -35,6 +35,38 @@ describe("лор карт", () => {
     expect(queen?.lore).toContain("Королева Страсти");
     expect(queen?.lore).toMatch(/Свет/);
     expect(queen?.lore).toMatch(/крик/i);
+  });
+
+  it("лор семи новых героев раскрывает их облик и сторону", () => {
+    const checks: Array<[string, string, RegExp[]]> = [
+      ["anti-mage", "Антимаг", [/зел[её]н/i, /клин/i]],
+      ["faceless-void", "Безликий из Пустоты", [/ледян/i, /молот/i]],
+      ["child-of-aisrak", "Дитя Айсрака", [/дракон/i, /молни/i]],
+      ["rebel-knight", "Мятежный Рыцарь", [/рыцар/i, /упыр/i]],
+      ["demon-of-shadow", "Демон из Тени", [/демон/i, /кристалл/i]],
+      ["terrorblade", "ТерорБлейд", [/демон/i, /шип/i]],
+      ["magnotaur", "Магнотавр", [/магм/i, /булав/i]],
+    ];
+    for (const [id, name, patterns] of checks) {
+      const card = CARDS.find((item) => item.id === id);
+      expect(card, `нет карты ${id}`).toBeDefined();
+      expect(card?.lore, id).toContain(name);
+      for (const pattern of patterns) {
+        expect(card?.lore, id).toMatch(pattern);
+      }
+    }
+    const sides = Object.fromEntries(
+      checks.map(([id]) => [id, CARDS.find((item) => item.id === id)?.side]),
+    );
+    expect(sides).toEqual({
+      "anti-mage": "radiant",
+      "faceless-void": "dire",
+      "child-of-aisrak": "radiant",
+      "rebel-knight": "radiant",
+      "demon-of-shadow": "dire",
+      terrorblade: "dire",
+      magnotaur: "radiant",
+    });
   });
 
   it("лор морозных карт раскрывает их суть: колдуны Даннуола у Света и некромантия древнего дракона у Тьмы", () => {

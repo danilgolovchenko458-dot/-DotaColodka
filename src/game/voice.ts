@@ -2,7 +2,17 @@ import { CARDS } from "./cards";
 import { duckMenuMusic } from "./menu-music";
 
 /** Новые герои владельца без записанных реплик: их mp3 ещё нет в public/voice. */
-const SILENT_HERO_IDS = new Set(["adam", "queen-of-passion"]);
+const SILENT_HERO_IDS = new Set([
+  "adam",
+  "queen-of-passion",
+  "anti-mage",
+  "faceless-void",
+  "child-of-aisrak",
+  "rebel-knight",
+  "demon-of-shadow",
+  "terrorblade",
+  "magnotaur",
+]);
 
 /** Герои, у которых есть реплика при выборе карты (mp3 лежит в public/voice). */
 export const HERO_VOICE_IDS: readonly string[] = CARDS.filter(
