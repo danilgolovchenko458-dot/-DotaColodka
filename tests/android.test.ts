@@ -770,6 +770,37 @@ describe("Android-порт", () => {
     expect(activity).toContain("public void onResume()");
   });
 
+  it("Маршруты статического экспорта переживают перезагрузку в APK", () => {
+    const activity = read(
+      "android/app/src/main/java/com/game1/mobile/MainActivity.java",
+    );
+    const client = read(
+      "android/app/src/main/java/com/game1/mobile/StaticRouteWebViewClient.java",
+    );
+    const paths = read(
+      "android/app/src/main/java/com/game1/mobile/StaticRoutePaths.java",
+    );
+    expect(activity).toContain("protected void load()");
+    expect(activity).toContain(
+      "bridge.setWebViewClient(new StaticRouteWebViewClient(bridge));",
+    );
+    expect(client).toContain("extends BridgeWebViewClient");
+    expect(client).toContain("request.isForMainFrame()");
+    expect(client).toContain(
+      "StaticRoutePaths.documentAssetPath(url.getPath())",
+    );
+    expect(client).toContain("new MappedRequest(request, mapped)");
+    expect(paths).toContain('return base + "/index.html";');
+    expect(
+      existsSync(
+        join(
+          root,
+          "android/app/src/test/java/com/game1/mobile/StaticRoutePathsTest.java",
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it("временных заглушек и отладочных хуков в Android-слое нет", () => {
     for (const source of [androidCss, layout, menu, board, zoom, capConfig]) {
       expect(source).not.toContain("ВРЕМЕННО");

@@ -9,6 +9,14 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    @Override
+    protected void load() {
+        super.load();
+        if (bridge != null) {
+            bridge.setWebViewClient(new StaticRouteWebViewClient(bridge));
+        }
+    }
+
     private void hideSystemBars() {
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
