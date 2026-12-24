@@ -27,7 +27,6 @@ import {
   cardRowLabel,
   cardRows,
   cardRule,
-  cardScope,
   weatherArt,
   weatherName,
   weatherRule,
@@ -134,8 +133,6 @@ export function GameBoard() {
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
-  // Тема живого фона — из того же выбора стороны: в меню следим за выбранной
-  // карточкой стороны, в партии — за стороной игрока.
   const activeSide: Side = game && setup ? setup.side : menuSide;
   useLiveBackgroundTheme(liveThemeForSide(activeSide));
 
@@ -167,7 +164,6 @@ export function GameBoard() {
   const selectedZoom = selectedUnit ? handZoom(selectedUnit) : null;
   const zoomCandidate = hoverCard ?? focusCard ?? selectedZoom;
 
-  // Реплики героев в руке подгружаются заранее, чтобы первая фраза звучала сразу.
   const handVoiceKey =
     game && setup
       ? game.players[setup.side].hand.map((unit) => unit.defId).join(",")
@@ -177,7 +173,6 @@ export function GameBoard() {
     for (const id of handVoiceKey.split(",")) warmHeroVoice(id);
   }, [handVoiceKey]);
 
-  // Q открывает и закрывает крупный просмотр карты; Esc закрывает его.
   useEffect(() => {
     if (!setup || !game) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -213,7 +208,6 @@ export function GameBoard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setup, game, rulesOpen, zoom, hoverCard, focusCard, selectedUnit]);
 
-  // Ушли со страницы — реплика героя замолкает; музыки в бою нет.
   useEffect(
     () => () => {
       stopHeroVoice();
@@ -288,8 +282,6 @@ export function GameBoard() {
     };
   });
 
-  // Системная кнопка «Назад» на Android идёт по тому же стеку, что и Esc/кнопки:
-  // просмотр → выбор → правила → меню → выход из приложения.
   useEffect(() => {
     let disposed = false;
     let remove: (() => Promise<void>) | undefined;
@@ -332,7 +324,6 @@ export function GameBoard() {
 
   const handleSelect = (uid: string) => {
     if (!canAct) return;
-    // Ясная погода разыгрывается сразу по клику на карту, без выбора ряда.
     const unit = me.hand.find((item) => item.uid === uid);
     if (!unit) return;
     const def = cardById(unit.defId);
@@ -665,6 +656,25 @@ function TableHalf({
               data-owner={side}
               data-count={units.length}
               data-icon={ROW_INFO[row].icon}
+              onClick={isTarget ? () => onRowClick(side, row) : undefined}
+              onKeyDown={
+                isTarget
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onRowClick(side, row);
+                      }
+                    }
+                  : undefined
+              }
+              role={isTarget ? "button" : undefined}
+              tabIndex={isTarget ? 0 : undefined}
+              aria-label={
+                isTarget
+                  ? `Положить карту в ряд «${ROW_INFO[row].name}»`
+                  : undefined
+              }
+              style={isTarget ? { cursor: "pointer" } : undefined}
             >
               <div className="row-plank">
                 <span className="row-bg" aria-hidden="true" />
@@ -703,19 +713,6 @@ function TableHalf({
                       onFocusCard={onFocusCard}
                     />
                   ))}
-                  {units.length === 0 && !isTarget ? (
-                    <span className="row-empty">пусто</span>
-                  ) : null}
-                  {isTarget ? (
-                    <button
-                      type="button"
-                      className="row-pick"
-                      onClick={() => onRowClick(side, row)}
-                      aria-label={`Положить карту в ряд «${ROW_INFO[row].name}»`}
-                    >
-                      <span className="row-drop">Сюда →</span>
-                    </button>
-                  ) : null}
                 </div>
                 {frozen ? <RowWeather row={row} /> : null}
               </div>
@@ -1028,13 +1025,9 @@ function BoardUnit({
   );
 }
 
-/** Лицевая часть вертикальной карты руки: сила в медальоне, лента способности, крупный арт и нижняя плашка. */
+/** Лицевая часть карты руки: только арт, сила и имя. */
 function HandCardFace({ def, power }: { def: CardDef; power: number }) {
-  const ability = ABILITY_INFO[def.ability];
-  const rule = cardRule(def);
   const special = def.kind !== "hero";
-  const specialKind = def.kind === "hero" ? null : def.kind;
-  const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
   const art = weatherArt(def.id);
   return (
     <>
@@ -1064,29 +1057,17 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
         )}
         {art ? null : <span className="hc-art-fade" aria-hidden="true" />}
       </span>
-      {special && kindInfo ? (
-        <span className="hc-kind">
-          <span aria-hidden="true">{kindInfo.icon}</span> {kindInfo.name}
-        </span>
-      ) : (
+
+      {!special ? (
         <span className="hc-power" title="Сила карты">
           {power}
         </span>
-      )}
-      {!special && ability.name ? (
-        <span className="hc-ability" title={`${ability.name}: ${ability.text}`}>
-          <span className="hc-ability-icon" aria-hidden="true">
-            {ability.icon}
-          </span>
-          <span className="hc-ability-name">{ability.name}</span>
-        </span>
       ) : null}
-      <span className="hc-row">{cardScope(def)}</span>
+
       <span className="hc-body">
         <span className="hc-name">{def.name}</span>
-        <span className="hc-latin">{def.latin}</span>
-        <span className="hc-text">{rule}</span>
       </span>
+
       {art ? null : <CardFrame />}
     </>
   );

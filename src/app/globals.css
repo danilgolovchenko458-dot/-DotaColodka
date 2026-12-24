@@ -16343,3 +16343,49 @@ html {
 .hc-power {
   font-size: 18px;
 }
+.table-side {
+  align-items: start;
+}
+.leader-card {
+  flex: 0 0 86px;
+  height: 86px;
+  max-height: 86px;
+  align-self: start;
+}
+.leader-art,
+.leader-face {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+/* Карта в руке: только сила и имя */
+.hand-card .hc-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 8px 7px;
+  background: linear-gradient(
+    to top,
+    rgba(8, 6, 3, 0.92),
+    rgba(8, 6, 3, 0.45) 60%,
+    transparent
+  );
+  text-align: center;
+}
+
+.hand-card .hc-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #f6e8c9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.hand-card .hc-power {
+  font-size: 21px;
+  font-weight: 900;
+  color: #fff1c9;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
