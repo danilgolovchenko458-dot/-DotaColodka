@@ -55,6 +55,7 @@ import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
 import { RulesList } from "./rules-list";
 import { RowWeather, WeatherScene } from "./weather-scene";
+import type { WeatherKind } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
 
@@ -105,7 +106,9 @@ function hintFor(unit: Unit, playerSide: Side): string {
         ? `«${def.name}» → кликните по ряду «${rowName}» на стороне ${SIDE_INFO[enemySide].genitive}`
         : `«${def.name}» → кликните по ряду «${rowName}» на своём поле`;
     case "weather":
-      return `«${def.name}» → кликните по ряду «${rowName}» на любом поле`;
+      return def.row
+        ? `«${def.name}» → кликните по ряду «${rowName}» на любом поле`
+        : `«${def.name}» разыгрывается сразу по клику на карту`;
     case "clear":
       return `«${def.name}» разыгрывается сразу по клику на карту`;
   }
@@ -327,7 +330,8 @@ export function GameBoard() {
     const unit = me.hand.find((item) => item.uid === uid);
     if (!unit) return;
     const def = cardById(unit.defId);
-    if (def.kind === "clear") {
+    // Ясная погода и глобальные погоды (без ряда) разыгрываются сразу.
+    if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {
       if (!canPlayCard(game, playerSide, uid)) return;
       const next = playCard(game, playerSide, uid);
       if (next !== game) {
@@ -496,7 +500,11 @@ export function GameBoard() {
             onFocusCard={setFocusCard}
           />
 
-          <WeatherStrip weather={game.weather} weatherBy={game.weatherBy} />
+          <WeatherStrip
+            weather={game.weather}
+            weatherBy={game.weatherBy}
+            weatherCard={game.weatherCard}
+          />
         </section>
       </div>
 
@@ -637,6 +645,13 @@ function TableHalf({
           const weatherSource = weatherHere
             ? (game.weatherBy[row] ?? null)
             : null;
+          const weatherCard = weatherHere
+            ? (game.weatherCard[row] ?? null)
+            : null;
+          const weatherKind: WeatherKind | undefined =
+            weatherCard === "radiant-rain" || weatherCard === "dire-rain"
+              ? "rain"
+              : undefined;
           const frozen = isRowWeathered(game, side, row);
           const rowTotal = rowPower(game, side, row);
           const rowClass = [
@@ -694,7 +709,7 @@ function TableHalf({
                     <span className="row-effects">
                       <span
                         className="row-badge row-badge--weather"
-                        title={`Погода: ${weatherName(row, weatherSource)} — ${weatherRule(row, weatherSource)}`}
+                        title={`Погода: ${weatherName(row, weatherSource, weatherCard)} — ${weatherRule(row, weatherSource, weatherCard)}`}
                       >
                         <span aria-hidden="true">{WEATHER_INFO[row].icon}</span>
                       </span>
@@ -714,7 +729,13 @@ function TableHalf({
                     />
                   ))}
                 </div>
-                {frozen ? <RowWeather row={row} /> : null}
+                {frozen ? (
+                  <RowWeather
+                    row={row}
+                    source={weatherSource}
+                    kind={weatherKind}
+                  />
+                ) : null}
               </div>
             </div>
           );
@@ -900,18 +921,22 @@ function Pile({
   );
 }
 
-/** Нижняя полоса погоды: три слота рядов с активной погодой или «Ясно». */
+/** Нижняя полоса погоды: два слота рядов с активной погодой или «Ясно». */
 function WeatherStrip({
   weather,
   weatherBy,
+  weatherCard,
 }: {
   weather: Record<Row, boolean>;
   weatherBy: Record<Row, Side | null>;
+  weatherCard: Record<Row, string | null>;
 }) {
   const summary = ROWS.map((row) => {
-    const source = weather[row] ? (weatherBy[row] ?? null) : null;
+    const on = weather[row];
+    const source = on ? (weatherBy[row] ?? null) : null;
+    const cardId = on ? (weatherCard[row] ?? null) : null;
     return `${ROW_INFO[row].name.toLowerCase()} — ${
-      weather[row] ? weatherName(row, source) : "ясно"
+      on ? weatherName(row, source, cardId) : "ясно"
     }`;
   }).join(", ");
   return (
@@ -923,7 +948,8 @@ function WeatherStrip({
       {ROWS.map((row) => {
         const on = weather[row];
         const source = on ? (weatherBy[row] ?? null) : null;
-        const name = weatherName(row, source);
+        const cardId = on ? (weatherCard[row] ?? null) : null;
+        const name = weatherName(row, source, cardId);
         return (
           <span
             key={row}
@@ -931,7 +957,7 @@ function WeatherStrip({
             data-weather={on ? row : "clear"}
             title={
               on
-                ? `${ROW_INFO[row].name}: ${name} — ${weatherRule(row, source)}`
+                ? `${ROW_INFO[row].name}: ${name} — ${weatherRule(row, source, cardId)}`
                 : `${ROW_INFO[row].name}: ясно`
             }
             aria-hidden="true"

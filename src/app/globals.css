@@ -16665,3 +16665,49 @@ html {
     inset 0 0 30px rgba(0, 0, 0, 0.65),
     inset 0 -12px 24px rgba(130, 170, 240, 0.12) !important;
 }
+/* ---------- Крупные карты на поле в духе Gwent ---------- */
+@media (min-width: 761px) {
+  /* Карта выше ряда на треть и держит пропорцию 5:7 */
+  .game-page--battle .battle-table .unit-card {
+    height: 132%;
+    width: auto;
+    aspect-ratio: 5 / 7;
+  }
+
+  /* Разрешаем картам выступать за границы ряда */
+  .game-page--battle .table-rows,
+  .game-page--battle .table-half,
+  .game-page--battle .board-row,
+  .game-page--battle .table-half .board-row .row-plank {
+    overflow: visible;
+  }
+
+  /* Карты выше дерева соседних рядов */
+  .game-page--battle .battle-table .row-units {
+    position: relative;
+    z-index: 3;
+    overflow: visible;
+    align-items: center;
+  }
+  .game-page--battle .battle-table .unit-card {
+    position: relative;
+    z-index: 4;
+  }
+  .game-page--battle .battle-table .unit-card:hover,
+  .game-page--battle .battle-table .unit-card:focus-visible {
+    z-index: 50;
+  }
+
+  /* Счёт и эмблема ряда остаются поверх карт */
+  .game-page--battle .table-half .board-row .row-score,
+  .game-page--battle .table-half .board-row .row-emblem {
+    position: relative;
+    z-index: 5;
+  }
+
+  /* Убираем дополнительный раздув для 1–2 карт: они и так крупные */
+  .game-page--battle .table-rows .board-row[data-count="1"] .unit-card,
+  .game-page--battle .table-rows .board-row[data-count="2"] .unit-card {
+    transform: none;
+  }
+}

@@ -3,12 +3,10 @@
 import { useEffect, useRef } from "react";
 import type { CardDef, Row, Side } from "../../game/cards";
 
-type WeatherKind = "frost" | "fog" | "rain";
+export type WeatherKind = "frost" | "fog" | "rain";
 
 function kindForRow(row: Row): WeatherKind {
-  if (row === "melee") return "frost";
-  if (row === "ranged") return "fog";
-  return "rain";
+  return row === "melee" ? "frost" : "fog";
 }
 
 function clamp01(v: number): number {
@@ -140,7 +138,6 @@ function makeSoftDot(color: string, size = 64): HTMLCanvasElement {
   return c;
 }
 
-/** Широкий мягкий клочок тумана естественных пропорций (без растяжения овалов). */
 function makeCloudSprite(
   lightColor: string,
   darkColor: string,
@@ -187,7 +184,6 @@ function makeCloudSprite(
   return c;
 }
 
-/** Органическая наледь для ближнего боя: кластеры кристаллов, углы и позёмка. */
 function buildFrostOverlay(
   width: number,
   height: number,
@@ -317,12 +313,14 @@ function buildFrostOverlay(
 export function RowWeather({
   row,
   source = null,
+  kind: kindProp,
 }: {
   row: Row;
   source?: Side | null;
+  kind?: WeatherKind;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const kind = kindForRow(row);
+  const kind = kindProp ?? kindForRow(row);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -375,7 +373,6 @@ export function RowWeather({
 
     let frostOverlay: HTMLCanvasElement | null = null;
 
-    // --- Снег ---
     type Flake = {
       active: boolean;
       x: number;
@@ -471,7 +468,6 @@ export function RowWeather({
       }
     };
 
-    // --- Туман ---
     type FogWisp = {
       x: number;
       y: number;
@@ -485,7 +481,6 @@ export function RowWeather({
     };
     let wisps: FogWisp[] = [];
 
-    // --- Дождь ---
     type Drop = {
       active: boolean;
       x: number;
@@ -573,7 +568,6 @@ export function RowWeather({
       }
     };
 
-    // --- Молния ---
     let flashEnergy = 0;
     let flashQueue: number[] = [];
     let nextStrikeAt = 2.5 + Math.random() * 3;
@@ -794,7 +788,6 @@ export function RowWeather({
       curDensity = density;
       const windFactor = 0.55 + 0.75 * Math.abs(windBase);
 
-      // Непрерывная лёгкая дымка по ряду
       ctx.save();
       const band = ctx.createLinearGradient(0, height * 0.35, 0, height);
       band.addColorStop(
@@ -819,7 +812,6 @@ export function RowWeather({
       ctx.fillRect(0, height * 0.35, width, height * 0.65);
       ctx.restore();
 
-      // Клочья тумана
       ctx.save();
       for (const w of wisps) {
         w.x += w.vx * windFactor * dt;
@@ -851,7 +843,6 @@ export function RowWeather({
       }
       ctx.restore();
 
-      // Пылинки
       for (let i = 0; i < 12; i++) {
         const px =
           ((i * 137.5 + elapsed * (8 + (i % 3) * 4)) % (width + 40)) - 20;
@@ -880,7 +871,6 @@ export function RowWeather({
         0.16 + 0.45 * windBase + 0.45 * gust * (windBase >= 0 ? 1 : -1);
       curTilt = Math.max(-0.85, Math.min(0.85, rawTilt));
 
-      // Мокрый блик у низа доски
       ctx.save();
       const sheen = ctx.createLinearGradient(0, height * 0.55, 0, height);
       sheen.addColorStop(0, "rgba(0,0,0,0)");
@@ -890,7 +880,6 @@ export function RowWeather({
       ctx.fillRect(0, height * 0.55, width, height * 0.45);
       ctx.restore();
 
-      // Брызги/туман у нижней кромки
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       for (let i = 0; i < 3; i++) {
@@ -1147,9 +1136,15 @@ export function RowWeather({
 export function WeatherScene({ def }: { def: CardDef }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const row = def.row;
-  const isClear = def.kind === "clear" || !row;
+  const isClear = def.kind === "clear";
   const kind: WeatherKind | null =
-    def.kind === "weather" && row ? kindForRow(row) : null;
+    def.kind === "weather"
+      ? row
+        ? kindForRow(row)
+        : def.id.endsWith("rain")
+          ? "rain"
+          : "fog"
+      : null;
   const side = def.side;
 
   useEffect(() => {
