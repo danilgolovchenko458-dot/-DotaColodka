@@ -479,9 +479,9 @@ export function GameBoard() {
                 className="btn-zoom"
                 onClick={openZoom}
                 disabled={game.phase !== "playing" || !zoomCandidate}
-                title="Посмотреть карту крупно (Q)"
+                title="Посмотреть карту крупно"
               >
-                🔍 Осмотр (Q)
+                🔍 Осмотр
               </button>
               <button
                 type="button"

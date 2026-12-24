@@ -16158,3 +16158,188 @@ html {
     aspect-ratio: 16 / 9;
   }
 }
+/* ============================================================
+   Readability & table polish (desktop + Android APK)
+   ============================================================ */
+.game-page--battle,
+.battle-table {
+  font-family: Inter, Roboto, "Segoe UI", system-ui, sans-serif;
+}
+
+/* --- Панели игроков и счёт --- */
+.side-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f4e8cd;
+}
+.side-latin {
+  font-size: 11px;
+  color: #cdb992;
+}
+.side-tag {
+  font-size: 10px;
+}
+.table-status {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.table-hand-label,
+.table-score-label {
+  font-size: 10px;
+  color: #c9b58d;
+}
+.table-hand-num,
+.table-score-num {
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffe9b0;
+}
+
+/* --- Ряды: подписи и сила --- */
+.row-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f0dfbc;
+}
+.row-icon {
+  font-size: 16px;
+}
+.row-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff1c9;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(201, 164, 92, 0.55);
+  border-radius: 999px;
+}
+.row-empty {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(220, 200, 160, 0.42);
+}
+.board-row {
+  min-height: 60px;
+}
+.board-row[data-count="0"] {
+  min-height: 48px;
+  opacity: 0.9;
+}
+
+/* --- Центральная полоса --- */
+.center-strip {
+  padding: 6px 10px;
+  gap: 10px;
+}
+.round-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #d9c49a;
+}
+.round-status {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffe9b0;
+}
+.center-hint {
+  font-size: 12px;
+  line-height: 1.25;
+  color: #d9c49a;
+}
+.center-actions .btn-zoom,
+.center-actions .btn-pass {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.btn-zoom {
+  background: rgba(30, 24, 15, 0.9);
+  border: 1px solid rgba(201, 164, 92, 0.6);
+  color: #f4e6c8;
+}
+.btn-pass {
+  background: linear-gradient(#4a3418, #2c1d0c);
+  border: 1px solid rgba(201, 164, 92, 0.8);
+  color: #ffe9b0;
+}
+
+/* --- Полоса погоды --- */
+.weather-slot {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+.weather-row-name {
+  color: #cdb992;
+}
+.weather-name {
+  font-weight: 700;
+  color: #ecdcb8;
+}
+
+/* --- Колода и сброс --- */
+.pile {
+  min-width: 48px;
+}
+.pile-label {
+  font-size: 10px;
+  color: #cdb992;
+}
+.pile-count {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* --- Карта лидера: компактнее --- */
+.leader-card {
+  min-height: 0;
+  height: 86px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.leader-body {
+  padding: 6px 8px;
+}
+.leader-kicker {
+  font-size: 9px;
+}
+.leader-name {
+  font-size: 12px;
+  font-weight: 800;
+}
+.leader-text {
+  font-size: 10px;
+  color: #cdb992;
+}
+
+/* --- Рука: выбранная карта заметно поднимается --- */
+.hand-card {
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.hand-slot[data-selected="true"] .hand-card {
+  transform: translateY(-18px) scale(1.12);
+  z-index: 30;
+  box-shadow:
+    0 0 0 2px rgba(255, 221, 130, 0.85),
+    0 14px 30px rgba(0, 0, 0, 0.65);
+}
+.hc-name {
+  font-size: 12px;
+  font-weight: 800;
+}
+.hc-row {
+  font-size: 10px;
+}
+.hc-power {
+  font-size: 18px;
+}
