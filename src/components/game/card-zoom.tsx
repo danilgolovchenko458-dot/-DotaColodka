@@ -143,13 +143,7 @@ export function CardZoom({
                 </div>
                 <div>
                   <dt>Ряд</dt>
-                  <dd>
-                    {def.row
-                      ? ROW_INFO[def.row].name
-                      : def.kind === "banner"
-                        ? "любой свой ряд"
-                        : "все ряды"}
-                  </dd>
+                  <dd>{def.row ? ROW_INFO[def.row].name : "все ряды"}</dd>
                 </div>
                 <div>
                   <dt>Сторона</dt>

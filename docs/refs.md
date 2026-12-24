@@ -5,7 +5,7 @@
 ## Правила карточной партии
 
 - [Gwent (The Witcher 3)](https://www.playgwent.com/) — три ряда (ближний бой, дальний бой, осада), ход по одной карте, пас, лучший из трёх раундов, шпионы и лекари.
-- [Gwent: погодные карты](https://gwent.fandom.com/wiki/Biting_Frost) — погода привязана к ряду («Трескучий мороз» и другие), «Ясная погода» снимает эффект, а карты под погодой теряют силу.
+- [Gwent: погодные карты](https://gwent.fandom.com/wiki/Biting_Frost) — погода привязана к ряду (у Gwent — «Трескучий мороз» и другие), «Ясная погода» снимает эффект, а карты под погодой теряют силу.
 - [Gwent: Commander's Horn](https://gwent.fandom.com/wiki/Commander%27s_Horn) — особая карта усиливает целый ряд, а не одну карту; в «Ведьмаке 3» удваивала силу ряда.
 - [Gwent: Thronebreaker — Lyrian Banner](<https://gwent.fandom.com/wiki/Lyrian_Banner_(Thronebreaker)>) и [Dun Banner](https://gwent.fandom.com/wiki/Dun_Banner) — знамя как карта-защита ряда и иммунитет к погоде (Dun Banner Light Cavalry: immune to weather).
 - [Gwent: камни-руны (Morana Runestone)](https://gwent.fandom.com/wiki/Morana_Runestone) — руны как отдельный вид особых карт.
@@ -19,7 +19,7 @@
 ## Меню-книга и сетка коллекции
 
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — конструктор колоды: крупные вертикальные карты в сетке, поиск и фильтры одной строкой сверху, счётчики и нижняя полоса действия; отсюда правая страница-сетка 4–5 колонок, карта `5 / 7`, минимум текста на карте и скролл только внутри сетки.
-- [Hearthstone: коллекция карт](https://hearthstone.blizzard.com/) — коллекция с поиском, фильтрами по силе/классу/типу и счётчиком собранной колоды; отсюда фильтры-чипы «Все / 1–3 / 4–6 / 7+» и счётчики «Герои 16/16 · Особые 5/5».
+- [Hearthstone: коллекция карт](https://hearthstone.blizzard.com/) — коллекция с поиском, фильтрами по силе/классу/типу и счётчиком собранной колоды; отсюда фильтры-чипы «Все / 1–3 / 4–6 / 7+» и счётчики «Герои 16/16 · Особые 4/4».
 - [Fable (video game)](<https://en.wikipedia.org/wiki/Fable_(video_game)>) — меню-книга с перелистыванием страниц при переходе между разделами; отсюда лист `.page-flipper` поверх правой страницы, поворот вокруг корешка и смена содержимого в середине переворота.
 - [MDN: rotateY()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateY) — 3D-поворот листа вокруг левого края (`transform-origin: left center`, `preserve-3d`, две грани с `backface-visibility: hidden`).
 - [MDN: HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) — шуршание переворота из готового WAV через `new Audio()`: `preload = "auto"`, сброс `currentTime` перед повтором и `play()` с перехватом отказа, без Web Audio.
@@ -56,7 +56,7 @@
 
 - [Hearthstone](https://hearthstone.blizzard.com/) — больше карт в руке, чем помещается в веере: рука показывает окно карт и прокручивается стрелками; при наведении карта раскрывается крупной копией, не перекрывая стол модальным окном.
 - [Legends of Runeterra](https://playruneterra.com/) — сторона игрока в одном блоке: портрет-аватар, имя, счётчик силы и стопки руки, колоды и сброса; число карт в руке не дублируется отдельно от стопки.
-- [Gwent: The Witcher Card Game](https://www.playgwent.com/) — карточка стороны с аватаром вместо условного значка и общая сила в её панели; ряд погоды и знамёна читаются поверх приглушённой текстуры.
+- [Gwent: The Witcher Card Game](https://www.playgwent.com/) — карточка стороны с аватаром вместо условного значка и общая сила в её панели; погода и допустимый ряд читаются поверх приглушённой текстуры.
 - [WAI-ARIA APG: Carousel Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) — окно с кнопками «назад/вперёд» и счётчиком «1–7 из N» для руки: кнопки подписаны, текущее окно озвучивается, фокусная карта возвращается в окно.
 - [MDN: filter](https://developer.mozilla.org/en-US/docs/Web/CSS/filter) — `brightness(0.6) blur(2px)` на отдельном фоновом слое ряда: текстура лавы и леса приглушена и размыта, а карты, эмблемы и подписи поверх остаются резкими.
 - [MDN: text-shadow](https://developer.mozilla.org/en-US/docs/Web/CSS/text-shadow) — тень букв и тёмные подложки под именем, способностью, меткой ряда и правилом, чтобы текст читался на светлом портрете.
@@ -110,13 +110,13 @@
 - [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — модальный просмотр карты: `role="dialog"`, `aria-modal`, фокус внутрь, закрытие по Esc и клику по фону.
 - [MDN: KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) — горячая клавиша Q по `event.key`, без модификаторов и не в полях ввода.
 - [MDN: HTMLMediaElement.play()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play) — запуск реплики героя по клику-жесту и тихий перехват отказа автозапуска.
-- [Dota 2 Wiki: Juggernaut/Responses](https://dota2.fandom.com/wiki/Juggernaut/Responses) — реплики героя при выборе карты; по этому образцу взяты mp3 для всех 44 героев в `public/voice/` (озвучка принадлежит Valve Corporation).
+- [Dota 2 Wiki: Juggernaut/Responses](https://dota2.fandom.com/wiki/Juggernaut/Responses) — реплики героя при выборе карты; по этому образцу взяты mp3 для 44 озвученных героев из 53 в `public/voice/` (у девяти новых героев — «Адама Туманного рыцаря», «Королевы Страсти» и семи героев владельца — своих реплик нет; озвучка принадлежит Valve Corporation).
 
 ## Лор карт
 
 - [Hearthstone Wiki: Flavor text](https://hearthstone.fandom.com/wiki/Flavor_text) — короткая художественная строка рядом с правилом карты в просмотре коллекции; отсюда отдельный блок «Лор» под механикой, чтобы история не смешивалась с правилами.
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — карточка карты несёт и механику, и короткий флавор о персонаже или событии; отсюда лор у каждой карты, включая особые.
-- [Dota 2: Heroes](https://www.dota2.com/heroes) — первоисточник характеров и историй 44 героев: имена, стороны и узнаваемые черты.
+- [Dota 2: Heroes](https://www.dota2.com/heroes) — первоисточник характеров и историй героев: имена, стороны и узнаваемые черты; 44 героя взяты из Dota 2, а новые «Адам Туманный рыцарь» и «Королева Страсти» — герои владельца по мотивам Абаддона и Королевы Боли; семь новых героев владельца (`anti-mage`, `faceless-void`, `child-of-aisrak`, `rebel-knight`, `demon-of-shadow`, `terrorblade`, `magnotaur`) — отдельные карты по присланным артам и мотивам Dota 2.
 - [Dota 2 Wiki](https://dota2.fandom.com/wiki/Dota_2_Wiki) — статьи о лоре героев для сверки фактов и деталей; тексты в игре — собственные короткие пересказы, не цитаты.
 - [Flavor text (Wikipedia)](https://en.wikipedia.org/wiki/Flavor_text) — второй прогон: короткая подпись-настроение при инструкции встречается и вне карточных игр (музейные таблички, упаковки, подписи к экспонатам); её задача — дать мир, не мешая пользоваться предметом.
 
@@ -150,7 +150,7 @@
 - [MDN: transform-function rotate()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotate) — наклон карт веера вокруг нижнего края и выравнивание карты в ноль при наведении.
 - [MDN: transform-function translate()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translate) — подъём карты при наведении и дуга веера для крайних карт.
 - [MDN: background-position](https://developer.mozilla.org/en-US/docs/Web/CSS/background-position) — бесконечный бесшовный ход снежинок, струй дождя, полос тумана и искр: слой с повторяющимися градиентами сдвигается по циклу без новых элементов.
-- [MDN: repeating-conic-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-conic-gradient) — вращающиеся лучи солнца у «Ясной погоды».
+- [MDN: repeating-conic-gradient()](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-conic-gradient) — вращающиеся лучи солнца в запасной 3D-сцене «Ясной погоды».
 - [MDN: @keyframes](https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes) — циклические анимации частиц, дрейфа облаков, пульса свечения и вспышки молнии; при `prefers-reduced-motion: reduce` все они выключаются.
 - [MDN: transform-style](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-style) и [MDN: translateZ()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/translateZ) — слои неба, облаков, частиц и свечения на разной глубине внутри 3D-сцены погоды.
 - [MDN: perspective-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/perspective-origin) — точка схода, которую можно медленно двигать в `@keyframes`: ближние слои погоды смещаются сильнее дальних, и глубина читается в движении.

@@ -797,19 +797,6 @@ body {
   filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.65));
 }
 
-.board-row--banner {
-  border-color: rgba(246, 207, 122, 0.5);
-  box-shadow:
-    inset 0 0 22px rgba(246, 207, 122, 0.12),
-    0 0 16px rgba(226, 178, 77, 0.14);
-}
-
-.board-row--banner .row-label {
-  box-shadow:
-    inset 3px 0 0 var(--row),
-    inset 0 0 0 1px rgba(246, 207, 122, 0.14);
-}
-
 .board-row--target,
 .board-row.board-row--target {
   border-color: rgba(252, 211, 77, 0.8);
@@ -897,19 +884,6 @@ body {
   border-color: rgba(125, 211, 252, 0.6);
   background: rgba(12, 74, 110, 0.55);
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
-}
-
-.row-badge--blocked {
-  opacity: 0.42;
-  filter: grayscale(0.5);
-  box-shadow: none;
-}
-
-.row-badge--banner {
-  color: #fde68a;
-  border-color: rgba(246, 207, 122, 0.7);
-  background: rgba(69, 26, 3, 0.6);
-  box-shadow: 0 0 8px rgba(245, 196, 81, 0.35);
 }
 
 .row-units {
@@ -1300,11 +1274,6 @@ body {
   --row-soft: rgba(253, 230, 138, 0.26);
 }
 
-.hand-card[data-kind="banner"] {
-  --row: #f6cf7a;
-  --row-soft: rgba(246, 207, 122, 0.26);
-}
-
 .hand-card[data-can-act="true"]:hover {
   filter: brightness(1.08);
 }
@@ -1389,21 +1358,6 @@ body {
     linear-gradient(160deg, #2a2413 0%, #6b5218 55%, #1a1408 100%);
 }
 
-.hc-art--banner {
-  background:
-    radial-gradient(
-      circle at 50% 30%,
-      rgba(253, 230, 138, 0.5),
-      transparent 60%
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 244, 196, 0.07) 0 10px,
-      transparent 10px 22px
-    ),
-    linear-gradient(160deg, #143024 0%, #254a32 52%, #0b1812 100%);
-}
-
 .hc-special-bg {
   position: absolute;
   inset: 0;
@@ -1443,10 +1397,6 @@ body {
 
 .hc-art--clear .hc-sigil {
   color: #fff7cc;
-}
-
-.hc-art--banner .hc-sigil {
-  color: #fef3c7;
 }
 
 .hc-art-img {
@@ -2287,10 +2237,6 @@ body {
 
 .pick-card--special[data-kind="clear"] {
   --pick-accent: #fde68a;
-}
-
-.pick-card--special[data-kind="banner"] {
-  --pick-accent: #f6cf7a;
 }
 
 .pick-card--special .pick-check {
@@ -3842,9 +3788,8 @@ body {
   );
 }
 
-/* Состояния ряда: погода, знамя и допустимый для хода ряд. */
+/* Состояния ряда: погода и допустимый для хода ряд. */
 .board-row.board-row--weather,
-.board-row.board-row--banner,
 .board-row.board-row--target {
   border: 0;
   background: transparent;
@@ -3883,13 +3828,6 @@ body {
 
 .board-row--weather .row-name {
   color: #d7ecfb;
-}
-
-.board-row--banner .row-plank {
-  border-color: rgba(246, 207, 122, 0.56);
-  box-shadow:
-    inset 0 0 20px rgba(246, 207, 122, 0.12),
-    0 0 14px rgba(226, 178, 77, 0.14);
 }
 
 .board-row--target .row-plank,
@@ -4753,14 +4691,6 @@ body {
     0 0 14px rgba(56, 189, 248, 0.14);
 }
 
-.battle-table .board-row--banner .row-plank {
-  box-shadow:
-    inset 0 0 20px rgba(246, 207, 122, 0.12),
-    0 0.22rem 0 #2a1e0e,
-    0 0.22rem 0 1px rgba(10, 7, 3, 0.85),
-    0 0 14px rgba(226, 178, 77, 0.16);
-}
-
 .battle-table .board-row--target .row-plank {
   box-shadow:
     inset 0 0 22px rgba(252, 211, 77, 0.12),
@@ -5593,7 +5523,6 @@ body {
 
 .table-half .board-row .row-plank,
 .table-half .board-row.board-row--weather .row-plank,
-.table-half .board-row.board-row--banner .row-plank,
 .table-half .board-row.board-row--target .row-plank {
   position: relative;
   overflow: hidden;
@@ -5692,7 +5621,7 @@ body {
   background: rgba(46, 34, 14, 0.48);
 }
 
-/* Состояния ряда: погода, знамя и допустимый ряд — поверх текстуры, не вместо неё. */
+/* Состояния ряда: погода и допустимый ряд — поверх текстуры, не вместо неё. */
 .table-half .board-row--weather .row-plank {
   border-color: #6a9fbe;
   box-shadow:
@@ -5737,17 +5666,6 @@ body {
 
 .table-half .board-row--weather .row-name {
   color: #e2f1fc;
-}
-
-.table-half .board-row--banner .row-plank {
-  border-color: #d2b06a;
-  box-shadow:
-    inset 0 0 0 1px rgba(12, 9, 4, 0.72),
-    inset 0 0 0 2px rgba(210, 176, 106, 0.3),
-    inset 0 0 28px rgba(190, 150, 70, 0.3),
-    0 0.22rem 0 #2a1e0e,
-    0 0.22rem 0 1px rgba(10, 7, 3, 0.9),
-    0 0.5rem 0.72rem rgba(0, 0, 0, 0.42);
 }
 
 .table-half .board-row--target .row-plank,
@@ -6005,11 +5923,6 @@ body {
 .hand-card[data-kind="clear"] {
   --row: #d9bd6e;
   --row-soft: rgba(217, 189, 110, 0.35);
-}
-
-.hand-card[data-kind="banner"] {
-  --row: #c9a24a;
-  --row-soft: rgba(201, 162, 74, 0.35);
 }
 
 .hand-card[data-can-act="true"]:hover {
@@ -6274,10 +6187,6 @@ body {
   --cz-accent: #d9bd6e;
 }
 
-.card-zoom[data-kind="banner"] {
-  --cz-accent: #c9a24a;
-}
-
 .card-zoom-close {
   position: absolute;
   top: 0.6rem;
@@ -6375,16 +6284,6 @@ body {
       transparent 66%
     ),
     linear-gradient(160deg, #2a2413 0%, #6b5218 55%, #1a1408 100%);
-}
-
-.cz-art--banner {
-  background:
-    radial-gradient(
-      circle at 50% 30%,
-      rgba(210, 176, 106, 0.4),
-      transparent 60%
-    ),
-    linear-gradient(160deg, #143024 0%, #254a32 52%, #0b1812 100%);
 }
 
 .cz-special-bg {
@@ -8779,10 +8678,6 @@ body {
   --pick-accent: #fde68a;
 }
 
-.pick-card--special[data-kind="banner"] {
-  --pick-accent: #f6cf7a;
-}
-
 .pick-sigil {
   position: relative;
   z-index: 9;
@@ -8986,16 +8881,6 @@ body {
       transparent 58%
     ),
     linear-gradient(160deg, #3a2c14, #120d07 75%);
-}
-
-.beast-art--banner {
-  background:
-    radial-gradient(
-      circle at 50% 30%,
-      rgba(240, 179, 74, 0.35),
-      transparent 58%
-    ),
-    linear-gradient(160deg, #2a2116, #100c08 75%);
 }
 
 /* Погодные карты с готовым артом в бестиарии: полноформатная картинка без общей рамы. */
@@ -10410,7 +10295,6 @@ body {
 
 .game-page--battle .table-half .board-row .row-plank,
 .game-page--battle .table-half .board-row.board-row--weather .row-plank,
-.game-page--battle .table-half .board-row.board-row--banner .row-plank,
 .game-page--battle .table-half .board-row.board-row--target .row-plank {
   position: relative;
   display: grid;
@@ -10766,15 +10650,6 @@ body {
   color: #d9f2ff;
 }
 
-.game-page--battle .table-half .board-row .row-badge--banner {
-  border-color: rgba(216, 184, 120, 0.68);
-  color: #fff0c8;
-}
-
-.game-page--battle .table-half .board-row .row-badge--blocked {
-  opacity: 0.45;
-}
-
 .game-page--battle .battle-table .row-units {
   display: flex;
   align-items: center;
@@ -10844,7 +10719,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Состояния доски поверх дерева: погода, знамя и допустимый ряд. */
+/* Состояния доски поверх дерева: погода и допустимый ряд. */
 .game-page--battle .table-half .board-row.board-row--weather .row-plank {
   overflow: visible;
   border-color: rgba(190, 235, 255, 0.65);
@@ -10887,33 +10762,6 @@ body {
 .game-page--battle .table-half .board-row.board-row--weather .row-score {
   border-color: #7dd3fc;
   color: #e6f6ff;
-}
-
-.game-page--battle .table-half .board-row.board-row--banner .row-plank {
-  border-color: #d8b878;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(216, 184, 120, 0.14) 0%,
-      rgba(216, 184, 120, 0.04) 46%,
-      rgba(0, 0, 0, 0.24) 100%
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.18) 0 1px,
-      transparent 1px 7.5rem
-    ),
-    linear-gradient(180deg, #3b2615 0%, #2b1b0f 50%, #21140b 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(216, 184, 120, 0.45),
-    inset 0 0 16px rgba(216, 184, 120, 0.14),
-    0 2px 5px rgba(0, 0, 0, 0.4);
-}
-
-.game-page--battle .table-half .board-row.board-row--banner .row-score,
-.game-page--battle .table-half .board-row.board-row--banner .row-icon {
-  border-color: #d8b878;
-  color: #fff0c8;
 }
 
 .game-page--battle .table-half .board-row.board-row--target .row-plank {
@@ -11459,8 +11307,7 @@ body {
 }
 
 .game-page--battle .hand-card[data-kind="weather"],
-.game-page--battle .hand-card[data-kind="clear"],
-.game-page--battle .hand-card[data-kind="banner"] {
+.game-page--battle .hand-card[data-kind="clear"] {
   --card-accent: #b08a3e;
   --card-glow: rgba(176, 138, 62, 0.28);
   border-color: #b08a3e;
@@ -11502,16 +11349,6 @@ body {
       transparent 68%
     ),
     linear-gradient(160deg, #3a2f12 0%, #8a6a1f 55%, #1a1408 100%);
-}
-
-.game-page--battle .hand-card[data-kind="banner"] .hc-art {
-  background:
-    radial-gradient(
-      circle at 50% 30%,
-      rgba(253, 230, 138, 0.55),
-      transparent 60%
-    ),
-    linear-gradient(160deg, #173a28 0%, #2d6541 55%, #0b1812 100%);
 }
 
 .game-page--battle .hand-card .hc-special-bg {
@@ -11697,8 +11534,7 @@ body {
 }
 
 .game-page--battle .hand-card[data-kind="weather"] .hc-row,
-.game-page--battle .hand-card[data-kind="clear"] .hc-row,
-.game-page--battle .hand-card[data-kind="banner"] .hc-row {
+.game-page--battle .hand-card[data-kind="clear"] .hc-row {
   top: calc(var(--edge) + 1.02rem + 0.14rem);
   right: auto;
   left: var(--edge);
@@ -15663,8 +15499,7 @@ html {
   }
 
   .game-page--battle .hand-card[data-kind="weather"] .hc-row,
-  .game-page--battle .hand-card[data-kind="clear"] .hc-row,
-  .game-page--battle .hand-card[data-kind="banner"] .hc-row {
+  .game-page--battle .hand-card[data-kind="clear"] .hc-row {
     top: calc(var(--edge) + 0.82rem);
     max-width: calc(100% - var(--edge) * 2);
   }
@@ -16205,7 +16040,9 @@ html {
   }
 }
 /* Фракции: компактные карточки, без корешка */
-.book-spine { display: none !important; }
+.book-spine {
+  display: none !important;
+}
 
 .faction-cards {
   align-content: start !important;

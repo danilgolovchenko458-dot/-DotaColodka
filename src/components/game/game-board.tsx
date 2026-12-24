@@ -82,8 +82,6 @@ function playTarget(unit: Unit, playerSide: Side): Target | null {
       };
     case "weather":
       return def.row ? { owner: "any", rows: [def.row] } : null;
-    case "banner":
-      return { owner: playerSide, rows: ROWS };
     case "clear":
       return null;
   }
@@ -107,8 +105,6 @@ function hintFor(unit: Unit, playerSide: Side): string {
         : `«${def.name}» → кликните по ряду «${rowName}» на своём поле`;
     case "weather":
       return `«${def.name}» → кликните по ряду «${rowName}» на любом поле`;
-    case "banner":
-      return `«${def.name}» → кликните по любому своему ряду`;
     case "clear":
       return `«${def.name}» разыгрывается сразу по клику на карту`;
   }
@@ -367,11 +363,7 @@ export function GameBoard() {
     )
       return;
     if (!canPlayCard(game, playerSide, selected)) return;
-    const def = cardById(selectedUnit.defId);
-    const next =
-      def.kind === "banner"
-        ? playCard(game, playerSide, selected, row)
-        : playCard(game, playerSide, selected);
+    const next = playCard(game, playerSide, selected);
     if (next === game) return;
     stopHeroVoice();
     setGame(next);
@@ -652,7 +644,6 @@ function TableHalf({
           const weatherSource = weatherHere
             ? (game.weatherBy[row] ?? null)
             : null;
-          const protectedRow = player.banners[row];
           const frozen = isRowWeathered(game, side, row);
           const rowTotal = rowPower(game, side, row);
           const rowClass = [
@@ -661,11 +652,9 @@ function TableHalf({
             isTarget ? "board-row--target" : "",
             targeting && !isTarget ? "board-row--invalid" : "",
             frozen ? "board-row--weather" : "",
-            protectedRow ? "board-row--banner" : "",
           ]
             .filter(Boolean)
             .join(" ");
-          const hasEffects = weatherHere || protectedRow;
           return (
             <div
               key={row}
@@ -689,32 +678,14 @@ function TableHalf({
                     {ROW_INFO[row].icon}
                   </span>
                   <span className="row-name">{ROW_INFO[row].name}</span>
-                  {hasEffects ? (
+                  {weatherHere ? (
                     <span className="row-effects">
-                      {weatherHere ? (
-                        <span
-                          className={`row-badge row-badge--weather ${protectedRow ? "row-badge--blocked" : ""}`}
-                          title={
-                            protectedRow
-                              ? `Погода: «${weatherName(row, weatherSource)}» не действует — ряд под знаменем`
-                              : `Погода: ${weatherName(row, weatherSource)} — ${weatherRule(row, weatherSource)}`
-                          }
-                        >
-                          <span aria-hidden="true">
-                            {WEATHER_INFO[row].icon}
-                          </span>
-                        </span>
-                      ) : null}
-                      {protectedRow ? (
-                        <span
-                          className="row-badge row-badge--banner"
-                          title="Знамя: ряд укрыт от погоды"
-                        >
-                          <span aria-hidden="true">
-                            {SPECIAL_INFO.banner.icon}
-                          </span>
-                        </span>
-                      ) : null}
+                      <span
+                        className="row-badge row-badge--weather"
+                        title={`Погода: ${weatherName(row, weatherSource)} — ${weatherRule(row, weatherSource)}`}
+                      >
+                        <span aria-hidden="true">{WEATHER_INFO[row].icon}</span>
+                      </span>
                     </span>
                   ) : null}
                 </div>

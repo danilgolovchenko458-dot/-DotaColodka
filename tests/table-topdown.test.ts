@@ -327,12 +327,6 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(
       block(
         section,
-        ".game-page--battle .table-half .board-row.board-row--banner .row-plank {",
-      ),
-    ).toContain("border-color: #d8b878;");
-    expect(
-      block(
-        section,
         ".game-page--battle .table-half .board-row.board-row--target .row-plank {",
         true,
       ),
@@ -883,7 +877,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(siege).toContain("border-color: #6b4a9e;");
     const special = block(
       section,
-      '.game-page--battle .hand-card[data-kind="weather"],\n.game-page--battle .hand-card[data-kind="clear"],\n.game-page--battle .hand-card[data-kind="banner"] {',
+      '.game-page--battle .hand-card[data-kind="weather"],\n.game-page--battle .hand-card[data-kind="clear"] {',
     );
     expect(special).toContain("--card-accent: #b08a3e;");
     expect(special).toContain("border-color: #b08a3e;");
@@ -1257,7 +1251,7 @@ describe("Деревянный стол в духе Gwent", () => {
       "transform: translateZ(2.6rem);",
     );
 
-    // Трескучий мороз: ледяное небо, облака, мелкий и крупный снег, вихрь и свечение.
+    // Ледяной Шип / Буря Айсрока: ледяное небо, облака, мелкий и крупный снег, вихрь и свечение.
     expect(block(section, ".weather-scene--melee .weather-sky {")).toContain(
       "linear-gradient(168deg, #06182f",
     );
@@ -2419,15 +2413,17 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(menu).toContain("stopMenuMusic,");
     expect(menu).not.toContain("battle-music");
     expect(menu).toContain(
-      'import { MusicToggle, useMusicPreference } from "./music-toggle";',
+      'import { useMusicPreference } from "./music-toggle";',
     );
     expect(menu).toContain(
       "const [musicEnabled, setMusicEnabled] = useMusicPreference();",
     );
-    expect(menu).toContain("<MusicToggle");
-    expect(menu.indexOf("<MusicToggle")).toBeLessThan(
-      menu.indexOf("onClick={onOpenRules}", menu.indexOf("<MusicToggle")),
-    );
+    expect(menu).not.toContain("<MusicToggle");
+    expect(menu).toContain("className={`settings-toggle");
+    expect(menu).toContain("aria-pressed={musicEnabled}");
+    expect(menu).toContain('className="settings-note-icon"');
+    expect(menu).toContain("musicToggleText(musicEnabled)");
+    expect(menu).toContain('{musicEnabled ? "Включена" : "Выключена"}');
     expect(menu).toContain("if (musicEnabled) startMenuMusic();");
     expect(menu).toContain("else stopMenuMusic();");
     expect(menu.match(/stopMenuMusic\(\);/g)?.length).toBeGreaterThanOrEqual(2);
@@ -2435,26 +2431,26 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(menu).not.toContain("Боевая музыка");
     expect(menu).not.toContain("Процедурная тема");
 
-    // Бронзовая палитра, компактные размеры и диагональная черта выключенной ноты.
-    const musicBtn = block(css, ".btn-music {");
-    expect(musicBtn).toContain("min-width: 2rem;");
-    expect(musicBtn).toContain("min-height: 1.9rem;");
-    const on = block(css, '.btn-music[aria-pressed="true"] {');
-    expect(on).toContain("border-color: #c9a45f;");
-    expect(on).toContain("color: #ffe6a8;");
-    expect(on).toContain("rgba(201, 164, 95, 0.18)");
-    const off = block(css, '.btn-music[aria-pressed="false"] {');
-    expect(off).toContain("border-color: rgba(196, 160, 96, 0.3);");
-    expect(off).toContain(
-      "background: linear-gradient(180deg, #232019, #12100c);",
+    // Переключатель в «Настройках»: бронзовая палитра и диагональная черта выключенной ноты.
+    const settingsToggle = block(css, ".settings-toggle {");
+    expect(settingsToggle).toContain("min-width: 8.6rem;");
+    expect(settingsToggle).toContain("border: 1px solid #6b5736;");
+    expect(settingsToggle).toContain("color: #c9b994;");
+    expect(settingsToggle).toContain("text-transform: uppercase;");
+    const on = block(css, ".settings-toggle.is-on {");
+    expect(on).toContain("border-color: #d2b278;");
+    expect(on).toContain(
+      "background: linear-gradient(180deg, #33291b, #1a140d);",
     );
-    expect(off).toContain("color: #9a8f7c;");
+    expect(on).toContain("color: #ffe6a8;");
+    const noteIcon = block(css, ".settings-note-icon {");
+    expect(noteIcon).toContain("font-size: 1rem;");
     const strike = block(
       css,
-      '.btn-music[aria-pressed="false"] .music-note::after {',
+      ".settings-toggle:not(.is-on) .settings-note-icon::after {",
     );
-    expect(strike).toContain("background: currentColor;");
-    expect(strike).toContain("rotate(-32deg)");
+    expect(strike).toContain("background: #c9a45f;");
+    expect(strike).toContain("rotate(-35deg)");
   });
 
   it("низкие окна стола: компактная рука отдаёт высоту рядам, лидеру и картам поля", () => {
