@@ -59,7 +59,10 @@ function giveCard(state: GameState, side: Side, defId: string): Unit {
     return unit;
   }
   const inHand = player.hand.find((u) => u.defId === defId);
-  if (!inHand) throw new Error(`Р С™Р В°РЎР‚РЎвЂљР В° ${defId} Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…Р В° РЎС“ ${side}`);
+  if (!inHand)
+    throw new Error(
+      `Р С™Р В°РЎР‚РЎвЂљР В° ${defId} Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…Р В° РЎС“ ${side}`,
+    );
   player.hand = [inHand, ...player.hand.filter((u) => u.uid !== inHand.uid)];
   return inHand;
 }
@@ -103,7 +106,10 @@ function placeUnit(
   );
   testUid += 1;
   const def = heroes[testUid % heroes.length];
-  if (!def) throw new Error("Р СњР ВµРЎвЂљ Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р Т‘Р В»РЎРЏ РЎвЂљР ВµРЎРѓРЎвЂљР В°");
+  if (!def)
+    throw new Error(
+      "Р СњР ВµРЎвЂљ Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р Т‘Р В»РЎРЏ РЎвЂљР ВµРЎРѓРЎвЂљР В°",
+    );
   const unit: Unit = {
     uid: `test-${testUid}`,
     defId: def.id,
@@ -297,9 +303,13 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
         ability: card.ability,
       })),
     ).toEqual(expected);
-    expect(cardById("faceless-void").shortName).toBe("Р вЂР ВµР В·Р В»Р С‘Р С”Р С‘Р в„–");
+    expect(cardById("faceless-void").shortName).toBe(
+      "Р вЂР ВµР В·Р В»Р С‘Р С”Р С‘Р в„–",
+    );
     expect(cardById("child-of-aisrak").shortName).toBe("Р вЂќР С‘РЎвЂљРЎРЏ");
-    expect(cardById("rebel-knight").shortName).toBe("Р СљРЎРЏРЎвЂљР ВµР В¶Р Р…Р С‘Р С”");
+    expect(cardById("rebel-knight").shortName).toBe(
+      "Р СљРЎРЏРЎвЂљР ВµР В¶Р Р…Р С‘Р С”",
+    );
     expect(cardById("demon-of-shadow").shortName).toBe("Р вЂќР ВµР СР С•Р Р…");
     for (const hero of expected) {
       expect(poolIds(hero.side)).toContain(hero.id);
@@ -334,9 +344,13 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
   it("deckProblem Р С•РЎвЂљР С”Р В»Р С•Р Р…РЎРЏР ВµРЎвЂљ Р Р…Р ВµР С—Р С•Р В»Р Р…РЎС“РЎР‹, РЎвЂЎРЎС“Р В¶РЎС“РЎР‹, Р С—Р С•Р Р†РЎвЂљР С•РЎР‚Р Р…РЎС“РЎР‹ Р С‘ Р Р…Р ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…РЎС“РЎР‹ Р С”Р В°РЎР‚РЎвЂљРЎС“", () => {
     const deck = defaultDeckIds("radiant");
     const noHero = deck.filter((id) => id !== "juggernaut");
-    expect(deckProblem("radiant", noHero)).toContain("16 Р С–Р ВµРЎР‚Р С•Р ВµР Р†");
+    expect(deckProblem("radiant", noHero)).toContain(
+      "16 Р С–Р ВµРЎР‚Р С•Р ВµР Р†",
+    );
     const noSpecial = deck.filter((id) => id !== "radiant-frost");
-    expect(deckProblem("radiant", noSpecial)).toContain("4 Р С•РЎРѓР С•Р В±РЎвЂ№РЎвЂ¦");
+    expect(deckProblem("radiant", noSpecial)).toContain(
+      "4 Р С•РЎРѓР С•Р В±РЎвЂ№РЎвЂ¦",
+    );
     const spareHero = poolIds("radiant").find(
       (id) =>
         cardById(id).kind === "hero" &&
@@ -370,11 +384,15 @@ describe("Р С—Р С•РЎР‚РЎвЂљРЎР‚Р ВµРЎвЂљРЎв
     for (const card of heroes) {
       expect(cardArt(card.id)).toBe(`/heroes/${card.id}.jpg`);
       const file = join(process.cwd(), "public", "heroes", `${card.id}.jpg`);
-      expect(existsSync(file), `Р Р…Р ВµРЎвЂљ Р С‘Р В»Р В»РЎР‹РЎРѓРЎвЂљРЎР‚Р В°РЎвЂ Р С‘Р С‘ Р Т‘Р В»РЎРЏ ${card.id}`).toBe(true);
+      expect(
+        existsSync(file),
+        `Р Р…Р ВµРЎвЂљ Р С‘Р В»Р В»РЎР‹РЎРѓРЎвЂљРЎР‚Р В°РЎвЂ Р С‘Р С‘ Р Т‘Р В»РЎРЏ ${card.id}`,
+      ).toBe(true);
       const bytes = readFileSync(file);
-      expect(jpegSize(bytes), `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${card.id}`).toEqual([
-        720, 1008,
-      ]);
+      expect(
+        jpegSize(bytes),
+        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${card.id}`,
+      ).toEqual([720, 1008]);
       expect(720 * 7).toBe(1008 * 5);
     }
   });
@@ -763,14 +781,28 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
       fullArt: "/weather/dire-clear-full.jpeg",
     });
 
-    expect(weatherName("ranged", "dire")).toBe("Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°");
-    expect(weatherName("ranged", "radiant")).toBe("Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…");
-    expect(weatherName("ranged", "dire")).toBe("Р С™Р В°РЎР‚Р В° Р СљР ВµР в„–Р Т‘Р ВµР Р…");
-    expect(weatherName("ranged", "radiant")).toBe("Р РЋР В»Р ВµР Т‘ Р вЂњРЎР‚Р С•Р СР С•Р Р†Р ВµРЎР‚Р В¶РЎвЂ Р В°");
-    expect(weatherName("melee", "dire")).toBe("Р вЂРЎС“РЎР‚РЎРЏ Р С’Р в„–РЎРѓРЎР‚Р С•Р С”Р В°");
-    expect(weatherName("melee", "radiant")).toBe("Р вЂєР ВµР Т‘РЎРЏР Р…Р С•Р в„– Р РЃР С‘Р С—");
+    expect(weatherName("ranged", "dire")).toBe(
+      "Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
+    );
+    expect(weatherName("ranged", "radiant")).toBe(
+      "Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…",
+    );
+    expect(weatherName("ranged", "dire")).toBe(
+      "Р С™Р В°РЎР‚Р В° Р СљР ВµР в„–Р Т‘Р ВµР Р…",
+    );
+    expect(weatherName("ranged", "radiant")).toBe(
+      "Р РЋР В»Р ВµР Т‘ Р вЂњРЎР‚Р С•Р СР С•Р Р†Р ВµРЎР‚Р В¶РЎвЂ Р В°",
+    );
+    expect(weatherName("melee", "dire")).toBe(
+      "Р вЂРЎС“РЎР‚РЎРЏ Р С’Р в„–РЎРѓРЎР‚Р С•Р С”Р В°",
+    );
+    expect(weatherName("melee", "radiant")).toBe(
+      "Р вЂєР ВµР Т‘РЎРЏР Р…Р С•Р в„– Р РЃР С‘Р С—",
+    );
     expect(weatherName("melee", null)).toBe("Р СљР С•РЎР‚Р С•Р В·");
-    expect(weatherName("ranged", null)).toBe("Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…");
+    expect(weatherName("ranged", null)).toBe(
+      "Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…",
+    );
 
     expect(cardRule(cardById("dire-fog"))).toBe(
       "Р СћРЎРЉР СР В°: РЎРѓР С‘Р В»Р В° Р С”Р В°РЎР‚РЎвЂљ Р СћРЎРЉР СРЎвЂ№ Р Р† РЎРЊРЎвЂљР С•Р С РЎР‚РЎРЏР Т‘РЎС“ 2, Р Р†РЎР‚Р В°Р С–Р В° РІР‚вЂќ 1",
@@ -820,32 +852,47 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     for (const id of artIds) {
       expect(weatherArt(id)).toBe(`/weather/${id}.jpg`);
       const file = join(process.cwd(), "public", "weather", `${id}.jpg`);
-      expect(existsSync(file), `Р Р…Р ВµРЎвЂљ Р В°РЎР‚РЎвЂљР В° ${id}`).toBe(true);
+      expect(existsSync(file), `Р Р…Р ВµРЎвЂљ Р В°РЎР‚РЎвЂљР В° ${id}`).toBe(
+        true,
+      );
       const bytes = readFileSync(file);
-      expect(jpegSize(bytes), `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${id}`).toEqual([
-        1120, 1568,
-      ]);
+      expect(
+        jpegSize(bytes),
+        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${id}`,
+      ).toEqual([1120, 1568]);
       expect(1120 * 7).toBe(1568 * 5);
     }
     for (const id of artIds) {
       const fullArt = cardById(id).fullArt;
-      expect(fullArt, `Р Р…Р ВµРЎвЂљ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`).toBe(
-        `/weather/${id}-full.jpeg`,
-      );
+      expect(
+        fullArt,
+        `Р Р…Р ВµРЎвЂљ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
+      ).toBe(`/weather/${id}-full.jpeg`);
       expect(zoomArt(id)).toBe(fullArt);
       const file = join(process.cwd(), "public", "weather", `${id}-full.jpeg`);
-      expect(existsSync(file), `Р Р…Р ВµРЎвЂљ РЎвЂћР В°Р в„–Р В»Р В° ${id}-full`).toBe(true);
+      expect(
+        existsSync(file),
+        `Р Р…Р ВµРЎвЂљ РЎвЂћР В°Р в„–Р В»Р В° ${id}-full`,
+      ).toBe(true);
       const fullSize = jpegSize(readFileSync(file));
-      expect(fullSize, `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р… РЎвЂЎР С‘РЎРѓРЎвЂљРЎвЂ№Р в„– Р В°РЎР‚РЎвЂљ ${id}`).not.toBeNull();
+      expect(
+        fullSize,
+        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р… РЎвЂЎР С‘РЎРѓРЎвЂљРЎвЂ№Р в„– Р В°РЎР‚РЎвЂљ ${id}`,
+      ).not.toBeNull();
       const [fullWidth, fullHeight] = fullSize!;
-      expect(fullWidth, `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ РЎв‚¬Р С‘РЎР‚Р С‘Р Р…Р В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`).toBeGreaterThan(0);
-      expect(fullHeight, `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ Р Р†РЎвЂ№РЎРѓР С•РЎвЂљР В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`).toBeGreaterThan(
+      expect(
         fullWidth,
-      );
+        `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ РЎв‚¬Р С‘РЎР‚Р С‘Р Р…Р В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
+      ).toBeGreaterThan(0);
+      expect(
+        fullHeight,
+        `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ Р Р†РЎвЂ№РЎРѓР С•РЎвЂљР В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
+      ).toBeGreaterThan(fullWidth);
       if (id.endsWith("-clear")) {
-        expect(fullSize, `Р Р…Р Вµ РЎвЂљР С•РЎвЂљ РЎР‚Р В°Р В·Р СР ВµРЎР‚ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`).toEqual([
-          1120, 1568,
-        ]);
+        expect(
+          fullSize,
+          `Р Р…Р Вµ РЎвЂљР С•РЎвЂљ РЎР‚Р В°Р В·Р СР ВµРЎР‚ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
+        ).toEqual([1120, 1568]);
       }
     }
     expect(zoomArt("axe")).toBe("/heroes/axe.jpg");
@@ -869,9 +916,13 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(rowPower(next, "dire", "ranged")).toBe(2);
     expect(rowPower(next, "radiant", "ranged")).toBe(1);
     expect(rowPower(next, "dire", "melee")).toBe(7);
-    expect(next.log.some((entry) => entry.text.includes("Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°"))).toBe(
-      true,
-    );
+    expect(
+      next.log.some((entry) =>
+        entry.text.includes(
+          "Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
+        ),
+      ),
+    ).toBe(true);
 
     const ready = pass(next, "radiant");
     expect(ready.turn).toBe("dire");

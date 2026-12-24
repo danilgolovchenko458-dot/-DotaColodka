@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- иллюстрации героев — локальные статические JPEG из public/heroes, оптимизатор Next для них не нужен */
 
 import { App } from "@capacitor/app";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import {
   useEffect,
@@ -47,6 +48,8 @@ import {
 import type { GameState, PlayerState, Unit } from "../../game/engine";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
+import { ease } from "../../lib/motion";
+import { playSfx } from "../../lib/sfx";
 import { useLiveBackgroundTheme } from "../background-theme";
 import { liveThemeForSide } from "../LiveBackground";
 import { CardFrame } from "./card-frame";
@@ -62,7 +65,6 @@ const AI_DELAY_MS = 800;
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
 
-/** Снимок карты из руки для крупного просмотра по Q. */
 function handZoom(unit: Unit): ZoomCard {
   return {
     defId: unit.defId,
@@ -71,7 +73,6 @@ function handZoom(unit: Unit): ZoomCard {
   };
 }
 
-/** Куда можно кликнуть, чтобы разыграть выбранную карту. */
 function playTarget(unit: Unit, playerSide: Side): Target | null {
   const def = cardById(unit.defId);
   switch (def.kind) {
@@ -222,6 +223,7 @@ export function GameBoard() {
   }, [game]);
 
   const startMatch = (side: Side, deck: string[]) => {
+    playSfx("draw");
     stopHeroVoice();
     setSetup({ side, deck });
     setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
@@ -234,6 +236,7 @@ export function GameBoard() {
 
   const rematch = () => {
     if (!setup) return;
+    playSfx("draw");
     stopHeroVoice();
     setGame(
       createGame(Math.random, {
@@ -330,11 +333,14 @@ export function GameBoard() {
     const unit = me.hand.find((item) => item.uid === uid);
     if (!unit) return;
     const def = cardById(unit.defId);
-    // Ясная погода и глобальные погоды (без ряда) разыгрываются сразу.
+
+    if (selected !== uid) playSfx("grab");
+
     if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {
       if (!canPlayCard(game, playerSide, uid)) return;
       const next = playCard(game, playerSide, uid);
       if (next !== game) {
+        playSfx("drop");
         stopHeroVoice();
         setGame(next);
         setSelected(null);
@@ -362,6 +368,7 @@ export function GameBoard() {
     if (!canPlayCard(game, playerSide, selected)) return;
     const next = playCard(game, playerSide, selected, row);
     if (next === game) return;
+    playSfx("drop");
     stopHeroVoice();
     setGame(next);
     setSelected(null);
@@ -371,6 +378,7 @@ export function GameBoard() {
 
   const handlePass = () => {
     if (!game || !myTurn) return;
+    playSfx("pass");
     stopHeroVoice();
     setGame(pass(game, playerSide));
     setSelected(null);
@@ -570,7 +578,6 @@ export function GameBoard() {
   );
 }
 
-/** Декоративная рама стола по краю экрана: не ловит клики и скрыта от диктора. */
 function TableShell() {
   return <div className="table-frame" aria-hidden="true" />;
 }
@@ -588,6 +595,23 @@ function Crystals({ wins }: { wins: number }) {
         />
       ))}
     </div>
+  );
+}
+
+function BoardRowWave({ trigger }: { trigger: number }) {
+  return (
+    <AnimatePresence>
+      {trigger > 0 ? (
+        <motion.span
+          key={trigger}
+          className="row-land-wave"
+          initial={{ x: "-100%", opacity: 0.35 }}
+          animate={{ x: "100%", opacity: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.35, ease: ease.out }}
+        />
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -692,6 +716,7 @@ function TableHalf({
               style={isTarget ? { cursor: "pointer" } : undefined}
             >
               <div className="row-plank">
+                <BoardRowWave trigger={units.length} />
                 <span className="row-bg" aria-hidden="true" />
                 <span
                   className="row-score"
@@ -747,7 +772,6 @@ function TableHalf({
   );
 }
 
-/** Карта лидера под панелью стороны: портрет стороны и её постоянный бафф без новой механики. */
 function LeaderCard({ side }: { side: Side }) {
   const info = SIDE_INFO[side];
   const buff = SIDE_BUFF_INFO[side];
@@ -921,7 +945,6 @@ function Pile({
   );
 }
 
-/** Нижняя полоса погоды: два слота рядов с активной погодой или «Ясно». */
 function WeatherStrip({
   weather,
   weatherBy,
@@ -1009,6 +1032,7 @@ function BoardUnit({
   const leave = () => onHoverCard(null);
   const focus = () => onFocusCard(zoomCard);
   const blur = () => onFocusCard(null);
+
   return (
     <div
       className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""} ${ability.name ? "unit-card--ability" : ""}`}
@@ -1051,7 +1075,6 @@ function BoardUnit({
   );
 }
 
-/** Лицевая часть карты руки: только арт, сила и имя. */
 function HandCardFace({ def, power }: { def: CardDef; power: number }) {
   const special = def.kind !== "hero";
   const art = weatherArt(def.id);
@@ -1134,8 +1157,9 @@ function HandFan({
             ? `${def.name}, ${kindInfo.name}: ${rule}`
             : `${def.name}, сила ${unit.power}, ${cardRowLabel(def)}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
           return (
-            <div
+            <motion.div
               key={unit.uid}
+              layoutId={`card-${unit.uid}`}
               className="hand-slot"
               data-selected={isSelected ? "true" : undefined}
               style={
@@ -1145,6 +1169,7 @@ function HandFan({
                   "--arc": arc.toFixed(3),
                 } as CSSProperties
               }
+              whileTap={{ scale: 0.97 }}
             >
               <button
                 type="button"
@@ -1169,7 +1194,7 @@ function HandFan({
               >
                 <HandCardFace def={def} power={unit.power} />
               </button>
-            </div>
+            </motion.div>
           );
         })}
       </div>
