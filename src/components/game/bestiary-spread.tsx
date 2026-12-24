@@ -3,9 +3,9 @@
 import { useEffect } from "react";
 import {
   ABILITY_INFO,
-  ROW_INFO,
   SIDE_INFO,
   SPECIAL_INFO,
+  cardRowLabel,
   cardRule,
   zoomArt,
 } from "../../game/cards";
@@ -27,7 +27,6 @@ const MODAL_BG = "#17120c";
 
 export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
   const sideInfo = SIDE_INFO[card.side];
-  const rowInfo = card.row ? ROW_INFO[card.row] : null;
 
   const isHero = card.kind === "hero";
   const ability = isHero ? ABILITY_INFO[card.ability] : null;
@@ -46,11 +45,7 @@ export function BestiarySpread({ card, onPrev, onNext, onClose }: Props) {
       : "Способности нет: карта просто добавляет силу в свой ряд."
     : cardRule(card);
 
-  const rowLabel = rowInfo
-    ? rowInfo.name
-    : card.kind === "clear"
-      ? "Все ряды"
-      : "—";
+  const rowLabel = card.kind === "clear" ? "Все ряды" : cardRowLabel(card);
 
   const art = zoomArt(card.id);
   const fallbackIcon = isHero
