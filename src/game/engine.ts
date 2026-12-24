@@ -258,7 +258,6 @@ export function playCard(
 
   const pendingDef = cardById(pending.defId);
 
-  // Планируемый ряд героя — проверяем до клонирования, чтобы не портить состояние.
   let plannedHeroRow: Row | null = null;
   if (pendingDef.kind === "hero") {
     const candidate = targetRow ?? pending.row ?? pendingDef.row;
@@ -386,7 +385,9 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       target.power -= 2;
       if (target.power <= 0) {
         enemy.board[row] = targets.filter((u) => u.uid !== target.uid);
-        enemy.discard.push(toDiscard(target));
+        if (!cardById(target.defId).token) {
+          enemy.discard.push(toDiscard(target));
+        }
         pushLog(
           state,
           `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) уничтожен.`,
@@ -410,11 +411,9 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       break;
     }
     case "heal": {
-      // Возвращаем только тех героев, кто реально помещается в ряд лекаря:
-      // Террорблейд (melee/ranged) не встанет, например, в осадный ряд.
       const fallen = player.discard.filter((u) => {
         const card = cardById(u.defId);
-        return card.kind === "hero" && cardFitsRow(card, row);
+        return card.kind === "hero" && !card.token && cardFitsRow(card, row);
       });
       if (fallen.length === 0) {
         pushLog(
@@ -434,6 +433,24 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       pushLog(
         state,
         `${sideName}: «${name}» — лекарь возвращает «${unitName(revived)}» в ряд «${rowName}».`,
+        side,
+      );
+      break;
+    }
+    case "mirror": {
+      const board = player.board[row];
+      const idx = board.findIndex((u) => u.uid === unit.uid);
+      if (idx !== -1) {
+        const cloneDef = cardById("terrorblade-mirror");
+        const left = makeUnit(cloneDef, state.nextUid++);
+        left.row = row;
+        const right = makeUnit(cloneDef, state.nextUid++);
+        right.row = row;
+        board.splice(idx, 1, left, unit, right);
+      }
+      pushLog(
+        state,
+        `${sideName}: «${name}» — зеркальный раскол, по бокам встают два «Зеркала Терора» (сила 1).`,
         side,
       );
       break;
@@ -543,7 +560,10 @@ export function startNextRound(state: GameState): GameState {
   for (const side of SIDES) {
     const player = next.players[side];
     for (const row of ROWS) {
-      player.discard.push(...player.board[row].map(toDiscard));
+      const persistent = player.board[row].filter(
+        (u) => !cardById(u.defId).token,
+      );
+      player.discard.push(...persistent.map(toDiscard));
       player.board[row] = [];
     }
     player.dawnReady = true;

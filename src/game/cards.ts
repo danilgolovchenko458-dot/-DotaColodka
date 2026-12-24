@@ -1,6 +1,6 @@
 ﻿export type Row = "melee" | "ranged" | "siege";
 export type Ability =
-  "none" | "morale" | "volley" | "heal" | "spy" | "commander";
+  "none" | "morale" | "volley" | "heal" | "spy" | "commander" | "mirror";
 export type Side = "radiant" | "dire";
 export type SpecialKind = "weather" | "clear";
 export type CardKind = "hero" | SpecialKind;
@@ -30,6 +30,8 @@ export type CardDef = {
   tactics?: string;
   /** Слабости / чего опасаться. */
   weakness?: string;
+  /** Служебная карта-токен (клоны Террорблейда): не входит в коллекцию и колоду. */
+  token?: boolean;
 };
 
 export const ROWS: Row[] = ["melee", "ranged", "siege"];
@@ -106,6 +108,11 @@ export const ABILITY_INFO: Record<
     name: "Полководец",
     icon: "♛",
     text: "Удвоить силу остальных своих карт в этом ряду",
+  },
+  mirror: {
+    name: "Зеркала Терора",
+    icon: "❖",
+    text: "По бокам встают 2 зеркальных клона с силой 1 в тот же ряд",
   },
 };
 
@@ -733,13 +740,13 @@ export const CARDS: CardDef[] = [
     id: "terrorblade",
     name: "ТерорБлейд",
     latin: "Terrorblade",
-    lore: "ТерорБлейд — тёмно-красный крылатый демон с рогами и оранжевыми шипами, выкованными из чужой злобы. В обычном облике он рубит врагов в ближнем бою, а в демонической форме бьёт с дальней дистанции — поэтому встаёт и в ближний, и в дальний ряд.",
+    lore: "ТерорБлейд — тёмно-красный крылатый демон с рогами и оранжевыми шипами, выкованными из чужой злобы. В обычном облике он рубит врагов в ближнем бою, а в демонической форме бьёт с дальней дистанции, окружая себя зеркальными клонами.",
     side: "dire",
     kind: "hero",
     row: "melee",
     altRow: "ranged",
     power: 8,
-    ability: "none",
+    ability: "mirror",
   },
   {
     id: "magnotaur",
@@ -854,7 +861,27 @@ export const CARDS: CardDef[] = [
   },
 ];
 
-const BY_ID = new Map(CARDS.map((card) => [card.id, card]));
+/** Карты-токены: появляются только в бою, в коллекцию и бестиарий не входят. */
+export const TOKEN_CARDS: CardDef[] = [
+  {
+    id: "terrorblade-mirror",
+    name: "Зеркало Терора",
+    shortName: "Зеркало",
+    latin: "Mirror of Terror",
+    lore: "Зеркальная копия Террорблейда, сотканная из его злобы. Встаёт рядом с оригиналом в тот же ряд, но держит лишь 1 силы.",
+    side: "dire",
+    kind: "hero",
+    row: "melee",
+    altRow: "ranged",
+    power: 1,
+    ability: "none",
+    token: true,
+  },
+];
+
+const BY_ID = new Map(
+  [...CARDS, ...TOKEN_CARDS].map((card) => [card.id, card]),
+);
 
 export function cardById(id: string): CardDef {
   const card = BY_ID.get(id);
@@ -978,7 +1005,9 @@ export function cardScope(def: CardDef): string {
 
 /** Вся коллекция стороны: 27 героев и 4 особые карты — 31 карта у Света, 26 героев и 4 особые — 30 у Тьмы; из неё собирается колода. */
 export function poolIds(side: Side): string[] {
-  return CARDS.filter((card) => card.side === side).map((card) => card.id);
+  return CARDS.filter((card) => card.side === side && !card.token).map(
+    (card) => card.id,
+  );
 }
 
 /** Размер колоды на матч: ровно 16 героев и 4 особые карты. */
@@ -1045,6 +1074,7 @@ export function deckProblem(side: Side, ids: string[]): string | null {
     seen.add(id);
     const card = BY_ID.get(id);
     if (!card) return `Неизвестная карта: ${id}`;
+    if (card.token) return "Карта-клон недоступна для колоды";
     if (card.side !== side) {
       return `Карта «${card.name}» не из коллекции стороны «${SIDE_INFO[side].name}»`;
     }
