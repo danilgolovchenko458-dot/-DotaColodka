@@ -4,6 +4,8 @@ import {
   SIDE_INFO,
   SIDES,
   cardById,
+  cardFitsRow,
+  cardRows,
   deckProblem,
   defaultDeckIds,
   weatherPower,
@@ -228,11 +230,42 @@ export function canPlayCard(
   return player.hand.some((unit) => unit.uid === uid);
 }
 
-/** Разыгрывает карту из руки. Герой и погода сами знают свой ряд. */
-export function playCard(state: GameState, side: Side, uid: string): GameState {
+/** Все ряды, куда эту карту можно положить прямо сейчас. */
+export function playableRows(state: GameState, side: Side, uid: string): Row[] {
+  if (!canPlayCard(state, side, uid)) return [];
+  const unit = state.players[side].hand.find((u) => u.uid === uid);
+  if (!unit) return [];
+  const def = cardById(unit.defId);
+  if (def.kind === "hero") return cardRows(def);
+  if (def.kind === "weather" && def.row) return [def.row];
+  return [];
+}
+
+/**
+ * Разыгрывает карту из руки.
+ * Герой и погода сами знают свой ряд; для героя со вторым рядом
+ * (Террорблейд) можно передать targetRow — "melee" или "ranged".
+ */
+export function playCard(
+  state: GameState,
+  side: Side,
+  uid: string,
+  targetRow?: Row,
+): GameState {
   if (!canPlayCard(state, side, uid)) return state;
   const pending = state.players[side].hand.find((unit) => unit.uid === uid);
   if (!pending) return state;
+
+  const pendingDef = cardById(pending.defId);
+
+  // Планируемый ряд героя — проверяем до клонирования, чтобы не портить состояние.
+  let plannedHeroRow: Row | null = null;
+  if (pendingDef.kind === "hero") {
+    const candidate = targetRow ?? pending.row ?? pendingDef.row;
+    if (!candidate || !cardFitsRow(pendingDef, candidate)) return state;
+    plannedHeroRow = candidate;
+  }
+
   const next = structuredClone(state);
   const player = next.players[side];
   const enemy = next.players[otherSide(side)];
@@ -246,7 +279,7 @@ export function playCard(state: GameState, side: Side, uid: string): GameState {
 
   switch (def.kind) {
     case "hero": {
-      const row = unit.row ?? rowOf(def);
+      const row = plannedHeroRow ?? rowOf(def);
       if (unit.ability === "spy") {
         placeOnBoard(enemy, row, unit);
         const drawn = drawCards(player, 2);
@@ -377,13 +410,16 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       break;
     }
     case "heal": {
-      const fallen = player.discard.filter(
-        (u) => cardById(u.defId).kind === "hero",
-      );
+      // Возвращаем только тех героев, кто реально помещается в ряд лекаря:
+      // Террорблейд (melee/ranged) не встанет, например, в осадный ряд.
+      const fallen = player.discard.filter((u) => {
+        const card = cardById(u.defId);
+        return card.kind === "hero" && cardFitsRow(card, row);
+      });
       if (fallen.length === 0) {
         pushLog(
           state,
-          `${sideName}: «${name}» — лекарь, но в сбросе нет героев.`,
+          `${sideName}: «${name}» — лекарь, но в сбросе нет героев для ряда «${rowName}».`,
           side,
         );
         break;

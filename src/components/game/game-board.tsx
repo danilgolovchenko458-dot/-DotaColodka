@@ -24,6 +24,8 @@ import {
   cardArt,
   cardById,
   cardIcon,
+  cardRowLabel,
+  cardRows,
   cardRule,
   cardScope,
   weatherArt,
@@ -72,14 +74,15 @@ function handZoom(unit: Unit): ZoomCard {
 /** Куда можно кликнуть, чтобы разыграть выбранную карту. */
 function playTarget(unit: Unit, playerSide: Side): Target | null {
   const def = cardById(unit.defId);
-  const row = unit.row ?? def.row;
   switch (def.kind) {
-    case "hero":
-      if (!row) return null;
+    case "hero": {
+      const rows = cardRows(def);
+      if (rows.length === 0) return null;
       return {
         owner: unit.ability === "spy" ? otherSide(playerSide) : playerSide,
-        rows: [row],
+        rows,
       };
+    }
     case "weather":
       return def.row ? { owner: "any", rows: [def.row] } : null;
     case "clear":
@@ -95,8 +98,7 @@ function targetsOnSide(target: Target | null, side: Side): Row[] {
 
 function hintFor(unit: Unit, playerSide: Side): string {
   const def = cardById(unit.defId);
-  const row = unit.row ?? def.row;
-  const rowName = row ? ROW_INFO[row].name : "";
+  const rowName = cardRowLabel(def);
   const enemySide = otherSide(playerSide);
   switch (def.kind) {
     case "hero":
@@ -363,7 +365,7 @@ export function GameBoard() {
     )
       return;
     if (!canPlayCard(game, playerSide, selected)) return;
-    const next = playCard(game, playerSide, selected);
+    const next = playCard(game, playerSide, selected, row);
     if (next === game) return;
     stopHeroVoice();
     setGame(next);
@@ -1123,7 +1125,7 @@ function HandFan({
           const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
           const ariaLabel = kindInfo
             ? `${def.name}, ${kindInfo.name}: ${rule}`
-            : `${def.name}, сила ${unit.power}, ${def.row ? ROW_INFO[def.row].name : ""}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
+            : `${def.name}, сила ${unit.power}, ${cardRowLabel(def)}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
           return (
             <div
               key={unit.uid}

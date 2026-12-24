@@ -16,8 +16,10 @@ export type CardDef = {
   side: Side;
   /** Герой или особая карта: погода или ясная погода. */
   kind: CardKind;
-  /** Ряд героя или ряд погоды; null у ясной погоды. */
+  /** Основной ряд героя или ряд погоды; null у ясной погоды. */
   row: Row | null;
+  /** Второй допустимый ряд: герой может встать в любой из двух (Террорблейд). */
+  altRow?: Row;
   power: number;
   ability: Ability;
   /** Короткое имя для карты на поле. */
@@ -731,10 +733,11 @@ export const CARDS: CardDef[] = [
     id: "terrorblade",
     name: "ТерорБлейд",
     latin: "Terrorblade",
-    lore: "ТерорБлейд — тёмно-красный крылатый демон с рогами и оранжевыми шипами, выкованными из чужой злобы. Он выходит из огня, чтобы одним ударом обратить вражеский ряд в бегство.",
+    lore: "ТерорБлейд — тёмно-красный крылатый демон с рогами и оранжевыми шипами, выкованными из чужой злобы. В обычном облике он рубит врагов в ближнем бою, а в демонической форме бьёт с дальней дистанции — поэтому встаёт и в ближний, и в дальний ряд.",
     side: "dire",
     kind: "hero",
-    row: "ranged",
+    row: "melee",
+    altRow: "ranged",
     power: 8,
     ability: "none",
   },
@@ -940,9 +943,35 @@ export function cardRule(def: CardDef): string {
   return SPECIAL_INFO[def.kind].text;
 }
 
-/** Куда ложится карта: ряд героя, ряд погоды или «все ряды» у ясной погоды. */
+/** Все ряды, куда карта может лечь. У обычной карты — один, у Террорблейда — два. */
+export function cardRows(def: CardDef): Row[] {
+  const rows: Row[] = [];
+  if (def.row) rows.push(def.row);
+  if (def.altRow && def.altRow !== def.row) rows.push(def.altRow);
+  return rows;
+}
+
+/** Можно ли положить карту именно в этот ряд. */
+export function cardFitsRow(def: CardDef, row: Row): boolean {
+  return cardRows(def).includes(row);
+}
+
+/** Подпись ряда для UI: «Ближний бой» или «Ближний бой / Дальний бой». */
+export function cardRowLabel(def: CardDef): string {
+  const rows = cardRows(def);
+  return rows.length ? rows.map((row) => ROW_INFO[row].name).join(" / ") : "—";
+}
+
+/** Куда ложится карта: ряд(ы) героя, ряд погоды или «все ряды» у ясной погоды. */
 export function cardScope(def: CardDef): string {
   if (def.kind === "clear") return `${SPECIAL_INFO.clear.icon} все ряды`;
+
+  const rows = cardRows(def);
+  if (rows.length > 1) {
+    return rows
+      .map((row) => `${ROW_INFO[row].icon} ${ROW_INFO[row].name}`)
+      .join(" / ");
+  }
   if (def.row) return `${ROW_INFO[def.row].icon} ${ROW_INFO[def.row].name}`;
   return "";
 }
