@@ -79,28 +79,31 @@ function sprite(width: number, height: number) {
   return canvas;
 }
 
-/** Капля: сужается к хвосту, ярче к голове, с мягким ореолом. */
+/** Капля: ярко-белая, толстая, со свечением. */
 function makeStreakSprite() {
-  const canvas = sprite(10, 64);
+  const canvas = sprite(12, 64);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   const gradient = ctx.createLinearGradient(0, 0, 0, 64);
-  gradient.addColorStop(0, "rgba(210, 238, 255, 0)");
-  gradient.addColorStop(0.16, "rgba(210, 238, 255, 0.35)");
-  gradient.addColorStop(0.62, "rgba(236, 248, 255, 0.92)");
-  gradient.addColorStop(1, "#fff");
+  gradient.addColorStop(0, "rgba(230, 248, 255, 0)");
+  gradient.addColorStop(0.1, "rgba(230, 248, 255, 0.85)");
+  gradient.addColorStop(0.5, "#ffffff");
+  gradient.addColorStop(1, "#ffffff");
   ctx.fillStyle = gradient;
+  ctx.shadowColor = "rgba(200, 240, 255, 0.95)";
+  ctx.shadowBlur = 5;
   ctx.beginPath();
-  ctx.moveTo(5, 0);
-  ctx.lineTo(7.2, 64);
-  ctx.lineTo(2.8, 64);
+  ctx.moveTo(6, 0);
+  ctx.lineTo(9.5, 64);
+  ctx.lineTo(2.5, 64);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-  ctx.lineWidth = 1.2;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(5, 7);
-  ctx.lineTo(5, 62);
+  ctx.moveTo(6, 4);
+  ctx.lineTo(6, 63);
   ctx.stroke();
   return canvas;
 }
@@ -112,8 +115,8 @@ function makeGlowSprite() {
   ctx.filter = "blur(6px)";
   const gradient = ctx.createLinearGradient(0, 0, 0, 96);
   gradient.addColorStop(0, "rgba(140, 200, 255, 0)");
-  gradient.addColorStop(0.3, "rgba(150, 208, 255, 0.28)");
-  gradient.addColorStop(0.8, "rgba(210, 238, 255, 0.45)");
+  gradient.addColorStop(0.3, "rgba(150, 208, 255, 0.34)");
+  gradient.addColorStop(0.8, "rgba(210, 238, 255, 0.55)");
   gradient.addColorStop(1, "rgba(220, 244, 255, 0)");
   ctx.fillStyle = gradient;
   ctx.fillRect(18, 0, 12, 96);
@@ -172,11 +175,8 @@ function makeSprites(): Sprites {
 }
 
 /**
- * Ливень на ряду осады: canvas-сцена с тремя планами капель, облаками,
- * мглой, брызгами, мокрым отблеском и редкой молнией.
- *
- * Частицы строятся детерминированным сидом, canvas учитывает DPR,
- * а при reduced motion рисуется один статичный кадр.
+ * Ливень на ряду осады: тёмный градиент/дымка/блик — фон, яркие капли
+ * и частая молния — поверх.
  */
 export function RainCanvas() {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -199,17 +199,15 @@ export function RainCanvas() {
     let clouds: Cloud[] = [];
     let mists: Mist[] = [];
     let bolt: Bolt | null = null;
-    let nextFlash = 3;
+    let nextFlash = 2;
     let flashStart = -100;
     let raf = 0;
     let last = 0;
     let elapsed = 0;
     let disposed = false;
 
-    // Ветер задаёт наклон явно: дальние капли почти отвесные (≈4–5°),
-    // ближние заметно круче (≈6–7°), средний план между ними — два читаемых слоя.
     const makeDrop = (depth: number): Drop => {
-      const dropWidth = lerp(0.5, 4, depth) * (0.85 + rng() * 0.4);
+      const dropWidth = lerp(0.8, 5.5, depth) * (0.85 + rng() * 0.4);
       const slant =
         depth < 0.32
           ? 0.075 + rng() * 0.013
@@ -219,13 +217,13 @@ export function RainCanvas() {
       const speed = lerp(210, 920, depth) * (0.85 + rng() * 0.35);
       const alpha =
         depth > 0.68
-          ? 0.86 + rng() * 0.14
-          : lerp(0.07, 0.6, depth) * (0.7 + rng() * 0.4);
+          ? 0.9 + rng() * 0.1
+          : lerp(0.1, 0.7, depth) * (0.7 + rng() * 0.4);
       return {
         x: rng() * (width + 80) - 40,
         y: rng() * height,
         depth,
-        len: lerp(7, 68, depth) * (0.8 + rng() * 0.55),
+        len: lerp(8, 72, depth) * (0.8 + rng() * 0.55),
         width: dropWidth,
         speed,
         drift: -speed * slant,
@@ -233,7 +231,6 @@ export function RainCanvas() {
       };
     };
 
-    // Брызги остаются у нижней кромки: подъём не выше десятой части ряда.
     const splashLift = () => rng() * Math.min(10, height * 0.1);
 
     const makeSplash = (initial: boolean): Splash => {
@@ -283,9 +280,9 @@ export function RainCanvas() {
     const seedScene = () => {
       rng = mulberry32(0x51ed270b);
       drops = [];
-      const far = Math.round(clamp(width / 16.5, 16, 100));
-      const mid = Math.round(clamp(width / 23, 14, 65));
-      const near = Math.round(clamp(width / 44, 8, 34));
+      const far = Math.round(clamp(width / 12, 20, 140));
+      const mid = Math.round(clamp(width / 18, 18, 80));
+      const near = Math.round(clamp(width / 34, 10, 42));
       for (let index = 0; index < far; index += 1) {
         drops.push(makeDrop(rng() * 0.3));
       }
@@ -297,7 +294,7 @@ export function RainCanvas() {
       }
       drops.sort((a, b) => a.depth - b.depth);
 
-      const splashCount = Math.round(clamp(width / 65, 6, 26));
+      const splashCount = Math.round(clamp(width / 55, 8, 32));
       splashes = Array.from({ length: splashCount }, () => makeSplash(true));
 
       clouds = [];
@@ -325,17 +322,18 @@ export function RainCanvas() {
         };
       });
 
-      nextFlash = 3 + rng() * 3;
+      nextFlash = 2 + rng() * 2;
       flashStart = -100;
       bolt = null;
     };
 
+    // Ослабленный тёмный градиент, чтобы не «съедал» дождь.
     const drawSky = (flash: number) => {
       const base = ctx.createLinearGradient(0, 0, 0, height);
-      base.addColorStop(0, "rgba(3, 7, 15, 0.78)");
-      base.addColorStop(0.48, "rgba(9, 20, 40, 0.48)");
-      base.addColorStop(0.82, "rgba(8, 18, 36, 0.34)");
-      base.addColorStop(1, "rgba(2, 6, 14, 0.64)");
+      base.addColorStop(0, "rgba(3, 7, 15, 0.55)");
+      base.addColorStop(0.48, "rgba(9, 20, 40, 0.32)");
+      base.addColorStop(0.82, "rgba(8, 18, 36, 0.22)");
+      base.addColorStop(1, "rgba(2, 6, 14, 0.45)");
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, width, height);
 
@@ -360,7 +358,7 @@ export function RainCanvas() {
         }
         ctx.globalCompositeOperation = cloud.dark ? "source-over" : "screen";
         ctx.globalAlpha = clamp(
-          cloud.alpha * (1 + flash * 1.6),
+          cloud.alpha * (1 + flash * 1.8),
           0,
           cloud.dark ? 0.85 : 1,
         );
@@ -371,45 +369,6 @@ export function RainCanvas() {
           cloud.size,
           cloud.size * 0.55,
         );
-      }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    };
-
-    const drawRain = (dt: number, animate: boolean) => {
-      const gust = animate ? 1 + Math.sin(elapsed * 0.8) * 0.12 : 1;
-      for (const drop of drops) {
-        if (animate) {
-          drop.y += drop.speed * gust * dt;
-          drop.x += drop.drift * gust * dt;
-          if (drop.y > height + drop.len) {
-            drop.y = -drop.len - rng() * height * 0.15;
-            drop.x = rng() * (width + 80) - 40;
-          }
-          if (drop.x < -40) drop.x += width + 80;
-          if (drop.x > width + 40) drop.x -= width + 80;
-        }
-        // Ближний план крупнее и ярче: золотистое свечение только у него.
-        const near = drop.depth > 0.66;
-        const angle = Math.atan2(-drop.drift, drop.speed);
-        ctx.save();
-        ctx.translate(drop.x, drop.y);
-        ctx.rotate(angle);
-        if (near) {
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = drop.alpha * 0.46;
-          ctx.drawImage(
-            sprites.glow,
-            -drop.width * 2.8,
-            -drop.len * 0.06,
-            drop.width * 5.6,
-            drop.len * 1.2,
-          );
-        }
-        ctx.globalCompositeOperation = near ? "lighter" : "source-over";
-        ctx.globalAlpha = drop.alpha;
-        ctx.drawImage(sprites.streak, -drop.width / 2, 0, drop.width, drop.len);
-        ctx.restore();
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
@@ -442,75 +401,6 @@ export function RainCanvas() {
       ctx.globalCompositeOperation = "source-over";
     };
 
-    const drawSplashes = (dt: number, animate: boolean) => {
-      ctx.globalCompositeOperation = "lighter";
-      for (const splash of splashes) {
-        if (animate) {
-          splash.age += dt;
-          if (splash.age > splash.life) resetSplash(splash);
-        }
-        const progress = clamp(splash.age / splash.life, 0, 1);
-        const y = height - 3 - splash.lift;
-        const fade = 1 - progress;
-        const radius = 2 + splash.size * (0.15 + progress * 0.85);
-
-        ctx.globalAlpha = fade * 0.7;
-        ctx.strokeStyle = "rgba(198, 236, 255, 0.9)";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(splash.x, y, radius, radius * 0.28, 0, 0, TAU);
-        ctx.stroke();
-
-        const second = clamp(
-          (splash.age - splash.life * 0.18) / splash.life,
-          0,
-          1,
-        );
-        if (second > 0 && second < 1) {
-          const secondRadius = 2 + splash.size * (0.1 + second * 0.55);
-          ctx.globalAlpha = (1 - second) * 0.32;
-          ctx.beginPath();
-          ctx.ellipse(
-            splash.x,
-            y,
-            secondRadius,
-            secondRadius * 0.26,
-            0,
-            0,
-            TAU,
-          );
-          ctx.stroke();
-        }
-
-        if (progress < 0.24) {
-          ctx.globalAlpha = (0.24 - progress) * 3;
-          ctx.fillStyle = "rgba(236, 250, 255, 0.95)";
-          ctx.beginPath();
-          ctx.ellipse(splash.x, y, radius * 0.24, radius * 0.1, 0, 0, TAU);
-          ctx.fill();
-        }
-
-        if (progress < 0.5) {
-          const spray = splash.size * 0.5 * (1 - progress * 2);
-          ctx.globalAlpha = (0.5 - progress) * 1.4;
-          ctx.strokeStyle = "rgba(222, 246, 255, 0.85)";
-          ctx.lineWidth = 1;
-          for (let index = 0; index < 3; index += 1) {
-            const angle = -Math.PI / 2 + (index - 1) * 0.5;
-            ctx.beginPath();
-            ctx.moveTo(splash.x, y);
-            ctx.lineTo(
-              splash.x + Math.cos(angle) * spray,
-              y + Math.sin(angle) * spray,
-            );
-            ctx.stroke();
-          }
-        }
-      }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    };
-
     const drawSheen = (t: number) => {
       ctx.globalCompositeOperation = "screen";
       const band = ctx.createLinearGradient(0, height * 0.72, 0, height);
@@ -534,30 +424,138 @@ export function RainCanvas() {
       ctx.globalCompositeOperation = "source-over";
     };
 
+    const drawSplashes = (dt: number, animate: boolean) => {
+      ctx.globalCompositeOperation = "lighter";
+      for (const splash of splashes) {
+        if (animate) {
+          splash.age += dt;
+          if (splash.age > splash.life) resetSplash(splash);
+        }
+        const progress = clamp(splash.age / splash.life, 0, 1);
+        const y = height - 3 - splash.lift;
+        const fade = 1 - progress;
+        const radius = 2 + splash.size * (0.15 + progress * 0.85);
+
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = "rgba(235, 250, 255, 1)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(splash.x, y, radius, radius * 0.28, 0, 0, TAU);
+        ctx.stroke();
+
+        const second = clamp(
+          (splash.age - splash.life * 0.18) / splash.life,
+          0,
+          1,
+        );
+        if (second > 0 && second < 1) {
+          const secondRadius = 2 + splash.size * (0.1 + second * 0.55);
+          ctx.globalAlpha = (1 - second) * 0.45;
+          ctx.beginPath();
+          ctx.ellipse(
+            splash.x,
+            y,
+            secondRadius,
+            secondRadius * 0.26,
+            0,
+            0,
+            TAU,
+          );
+          ctx.stroke();
+        }
+
+        if (progress < 0.24) {
+          ctx.globalAlpha = (0.24 - progress) * 3.2;
+          ctx.fillStyle = "rgba(245, 253, 255, 1)";
+          ctx.beginPath();
+          ctx.ellipse(splash.x, y, radius * 0.24, radius * 0.1, 0, 0, TAU);
+          ctx.fill();
+        }
+
+        if (progress < 0.5) {
+          const spray = splash.size * 0.5 * (1 - progress * 2);
+          ctx.globalAlpha = (0.5 - progress) * 1.8;
+          ctx.strokeStyle = "rgba(235, 250, 255, 0.95)";
+          ctx.lineWidth = 1.4;
+          for (let index = 0; index < 3; index += 1) {
+            const angle = -Math.PI / 2 + (index - 1) * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(splash.x, y);
+            ctx.lineTo(
+              splash.x + Math.cos(angle) * spray,
+              y + Math.sin(angle) * spray,
+            );
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    };
+
+    // Все капли через lighter, alpha выше.
+    const drawRain = (dt: number, animate: boolean) => {
+      const gust = animate ? 1 + Math.sin(elapsed * 0.8) * 0.12 : 1;
+      for (const drop of drops) {
+        if (animate) {
+          drop.y += drop.speed * gust * dt;
+          drop.x += drop.drift * gust * dt;
+          if (drop.y > height + drop.len) {
+            drop.y = -drop.len - rng() * height * 0.15;
+            drop.x = rng() * (width + 80) - 40;
+          }
+          if (drop.x < -40) drop.x += width + 80;
+          if (drop.x > width + 40) drop.x -= width + 80;
+        }
+        const near = drop.depth > 0.66;
+        const angle = Math.atan2(-drop.drift, drop.speed);
+        ctx.save();
+        ctx.translate(drop.x, drop.y);
+        ctx.rotate(angle);
+        if (near) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = drop.alpha * 0.85;
+          ctx.drawImage(
+            sprites.glow,
+            -drop.width * 2.8,
+            -drop.len * 0.06,
+            drop.width * 5.6,
+            drop.len * 1.2,
+          );
+        }
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.drawImage(sprites.streak, -drop.width / 2, 0, drop.width, drop.len);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    };
+
     const getFlash = (t: number, animate: boolean) => {
       if (animate && t >= nextFlash) {
         flashStart = t;
-        nextFlash = t + 6 + rng() * 5;
+        nextFlash = t + 0.5 + rng() * 0.8;
         bolt = makeBolt();
       }
       const age = t - flashStart;
-      if (age < 0 || age > 0.55) return 0;
+      if (age < 0 || age > 0.8) return 0;
       if (age < 0.08) return 1 - age / 0.08;
-      if (age < 0.18) return 0.3;
-      if (age < 0.32) return 0.85 * (1 - (age - 0.18) / 0.14);
-      return 0.25 * (1 - (age - 0.32) / 0.23);
+      if (age < 0.18) return 0.45;
+      if (age < 0.45) return 1 * (1 - (age - 0.18) / 0.27);
+      return 0.35 * (1 - (age - 0.45) / 0.35);
     };
 
     const drawLightning = (flash: number) => {
       if (flash <= 0) return;
       ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = `rgba(176, 216, 255, ${0.22 * flash})`;
+      ctx.fillStyle = `rgba(220, 240, 255, ${0.55 * flash})`;
       ctx.fillRect(0, 0, width, height);
       if (bolt) {
-        ctx.strokeStyle = `rgba(236, 248, 255, ${0.92 * flash})`;
-        ctx.lineWidth = 1.4;
-        ctx.shadowColor = "rgba(150, 210, 255, 0.9)";
-        ctx.shadowBlur = 10;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${1 * flash})`;
+        ctx.lineWidth = 4;
+        ctx.shadowColor = "rgba(220, 245, 255, 1)";
+        ctx.shadowBlur = 32;
         ctx.beginPath();
         const [first, ...rest] = bolt.points;
         if (first) {
@@ -572,8 +570,8 @@ export function RainCanvas() {
           ctx.stroke();
         }
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(140, 200, 255, ${0.22 * flash})`;
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = `rgba(170, 225, 255, ${0.4 * flash})`;
+        ctx.lineWidth = 10;
         ctx.beginPath();
         if (first) {
           ctx.moveTo(first[0], first[1]);
@@ -584,15 +582,16 @@ export function RainCanvas() {
       ctx.globalCompositeOperation = "source-over";
     };
 
+    // Фон → дождь → молния поверх.
     const draw = (t: number, dt: number, animate: boolean) => {
       ctx.clearRect(0, 0, width, height);
       const flash = getFlash(t, animate);
       drawSky(flash);
       drawClouds(dt, flash, animate);
-      drawRain(dt, animate);
       drawMist(t, dt, animate);
-      drawSplashes(dt, animate);
       drawSheen(t);
+      drawSplashes(dt, animate);
+      drawRain(dt, animate);
       drawLightning(flash);
     };
 

@@ -17,6 +17,7 @@
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "convex": "^1.51.2",
+    "framer-motion": "^15.0.3",
     "marked": "^18.4.2",
     "next": "16.5.2",
     "react": "19.3.1",

@@ -8118,6 +8118,158 @@ body {
   scrollbar-color: #7c5c32 transparent;
 }
 
+/* Фракции: две ограниченные по высоте карточки с прокруткой внутри .faction-cards. */
+.faction-cards {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+  gap: 0.9rem;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0.2rem 0.4rem 0.5rem 0.1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #7c5c32 transparent;
+}
+
+.faction-cards::-webkit-scrollbar {
+  width: 0.35rem;
+}
+
+.faction-cards::-webkit-scrollbar-thumb {
+  border-radius: 0.2rem;
+  background: #7c5c32;
+}
+
+.faction-cards .faction-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 1px solid #55442a;
+  border-radius: 0.28rem;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 24, 17, 0.9),
+    rgba(13, 11, 8, 0.94)
+  );
+  box-shadow: inset 0 0 0 1px rgba(7, 6, 5, 0.8);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  overflow: hidden;
+  transition: none;
+  transform: none;
+}
+
+.faction-cards .faction-card:hover {
+  transform: none;
+}
+
+.faction-cards .faction-card--radiant {
+  border-color: #48654f;
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      rgba(130, 170, 134, 0.16),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #1a2b21 0%, #0e1913 100%);
+  box-shadow:
+    inset 0 0 0 1px #070c09,
+    inset 0 0 0 2px rgba(130, 170, 134, 0.14);
+}
+
+.faction-cards .faction-card--dire {
+  border-color: #6f3f47;
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      rgba(190, 120, 128, 0.16),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #2c141a 0%, #160a0e 100%);
+  box-shadow:
+    inset 0 0 0 1px #0b0506,
+    inset 0 0 0 2px rgba(190, 120, 128, 0.14);
+}
+
+.faction-cards .faction-card-art {
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: clamp(7.5rem, 26vh, 20rem);
+  background: #0b0907;
+  overflow: hidden;
+}
+
+.faction-cards .faction-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.faction-cards .faction-card-name {
+  margin: 0.55rem 0.8rem 0;
+  color: #fdf3d4;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.faction-cards .faction-card--radiant .faction-card-name {
+  color: #a7f3d0;
+}
+
+.faction-cards .faction-card--dire .faction-card-name {
+  color: #fda4af;
+}
+
+.faction-cards .faction-card-latin {
+  margin-left: 0.35rem;
+  color: #8c8474;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+}
+
+.faction-cards .faction-card-buff {
+  margin: 0.3rem 0.8rem 0;
+  color: #f6df9a;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.faction-cards .faction-card-text,
+.faction-cards .faction-card-lore {
+  margin: 0.3rem 0.8rem 0;
+  color: #c6bba4;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.faction-cards .faction-card-lore {
+  margin-bottom: 0.7rem;
+  color: #9c9484;
+  font-style: italic;
+}
+
 .deck-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -9611,6 +9763,23 @@ body {
   .btn-fight {
     width: 100%;
     min-width: 0;
+  }
+
+  .faction-cards {
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 0.1rem 0.25rem 0.5rem 0.1rem;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .faction-cards .faction-card-art {
+    max-height: 7rem;
+  }
+
+  .faction-cards .faction-card-name {
+    font-size: 1rem;
   }
 }
 
@@ -14371,8 +14540,8 @@ html {
   .menu-page > header {
     min-height: calc(2.75rem + var(--safe-top));
     flex: 0 0 auto;
-    padding: calc(0.12rem + var(--safe-top)) calc(0.6rem + var(--safe-right))
-      0.12rem calc(0.6rem + var(--safe-left));
+    padding: var(--safe-top) calc(0.6rem + var(--safe-right)) 0
+      calc(0.6rem + var(--safe-left));
   }
 
   .menu-page .game-title {
@@ -14399,13 +14568,13 @@ html {
     align-items: stretch;
     min-height: 0;
     padding: 0 calc(0.5rem + var(--safe-right))
-      calc(0.25rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
+      calc(0.15rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
   }
 
   .menu-page .book-scene {
     height: 100%;
     min-height: 0;
-    perspective: 1800px;
+    perspective: none;
   }
 
   .menu-page .book-props {
@@ -14413,35 +14582,25 @@ html {
   }
 
   .menu-page .book-spread {
-    --left-page: clamp(190px, 24vw, 240px);
-    grid-template-columns: var(--left-page) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 2.85rem minmax(0, 1fr) 2.85rem;
     grid-template-areas:
-      "tabs tabs"
-      "left right"
-      "footer footer";
+      "tabs"
+      "right"
+      "footer";
     width: 100%;
     max-width: 100%;
     height: 100%;
     min-height: 0;
     padding: 0 14px;
     overflow: hidden;
-    transform: rotateX(3deg) !important;
-    transform-style: preserve-3d;
+    transform: none !important;
+    transform-style: flat;
   }
 
-  .menu-page .book-spine {
-    top: 2.85rem;
-    bottom: 2.85rem;
-    left: calc(14px + var(--left-page) - 11px);
-  }
-
+  .menu-page .book-spine,
   .menu-page .page-flipper {
     display: none;
-    top: 2.85rem;
-    right: 14px;
-    bottom: 2.85rem;
-    left: calc(14px + var(--left-page));
   }
 
   .menu-page .book-tabs {
@@ -14456,26 +14615,10 @@ html {
 
   .menu-page .book-tab {
     flex: 0 0 auto;
-    min-height: 2.85rem;
+    min-height: 2.75rem;
     padding: 0.2rem 0.62rem;
     font-size: 0.64rem;
     letter-spacing: 0.05em;
-  }
-
-  .menu-page .page-left {
-    border-right: 0;
-    border-bottom: 0;
-    border-radius: 0.15rem 0 0 0.38rem;
-  }
-
-  .menu-page .page-left .page-inner {
-    height: 100%;
-    min-height: 0;
-    gap: 0.24rem;
-    padding: 0.4rem 0.45rem 0.4rem 0.55rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   .menu-page .menu-kicker {
@@ -14493,91 +14636,127 @@ html {
     margin-top: 0.2rem;
   }
 
-  .menu-page .faction-list {
-    gap: 0.24rem;
-    margin-top: 0;
-  }
-
-  .menu-page .faction-card {
-    min-height: 2.85rem;
-    gap: 0.12rem;
-    padding: 0.26rem 0.38rem 0.3rem;
-  }
-
-  .menu-page .faction-head {
-    gap: 0.3rem;
-  }
-
-  .menu-page .faction-icon {
-    width: 1.45rem;
-    height: 1.45rem;
-    font-size: 0.78rem;
-  }
-
-  .menu-page .faction-name {
-    font-size: 0.86rem;
-  }
-
-  .menu-page .faction-latin {
-    font-size: 0.42rem;
-    letter-spacing: 0.1em;
-  }
-
-  .menu-page .faction-tag {
-    padding: 0.1rem 0.28rem;
-    font-size: 0.4rem;
-  }
-
-  .menu-page .faction-card .leader-name {
-    font-size: 0.68rem;
-  }
-
-  .menu-page .faction-card .leader-desc {
-    font-size: 0.58rem;
-    line-height: 1.25;
-  }
-
-  .menu-page .page-note {
-    margin-top: 0.1rem;
-    padding: 0.24rem 0.34rem;
-    font-size: 0.54rem;
-    line-height: 1.28;
-  }
-
-  .menu-page .left-footer {
-    gap: 0.3rem;
-    margin-top: auto;
-    padding-top: 0.15rem;
-  }
-
-  .menu-page .btn-reset {
-    min-height: 2.85rem;
-    padding: 0 0.55rem;
-    font-size: 0.58rem;
-  }
-
-  .menu-page .left-deck-note {
-    font-size: 0.52rem;
-    white-space: normal;
-    text-align: right;
-  }
-
   .menu-page .page-right {
-    border-left: 0;
-    border-bottom: 0;
-    border-radius: 0 0.15rem 0.38rem 0;
+    border-left: 1px solid rgba(201, 164, 95, 0.24);
+    border-bottom: 1px solid rgba(201, 164, 95, 0.24);
+    border-radius: 0.15rem 0.15rem 0.38rem 0.38rem;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.06);
   }
 
   .menu-page .page-right .page-inner {
     height: 100%;
     min-height: 0;
-    padding: 0.32rem 0.45rem 0.28rem 0.55rem;
+    padding: 0.22rem 0.45rem 0.22rem 0.5rem;
     overflow: hidden;
   }
 
   .menu-page .page-right .page-inner--scroll {
-    padding-bottom: 0.5rem;
+    padding-bottom: 0.45rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .menu-page .page-panel {
+    gap: 0.35rem;
+  }
+
+  .menu-page .panel-head {
+    gap: 0.05rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .menu-page .panel-kicker {
+    font-size: 0.48rem;
+    letter-spacing: 0.16em;
+  }
+
+  .menu-page .panel-title {
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .menu-page .rules-panel .rules-list {
+    margin-top: 0.1rem;
+    column-gap: 1.2rem;
+    font-size: 0.68rem;
+    line-height: 1.34;
+  }
+
+  .menu-page .rules-panel .rules-list li {
+    margin-bottom: 0.28rem;
+  }
+
+  .menu-page .settings-row {
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .menu-page .settings-row h3,
+  .menu-page .settings-block h3 {
+    font-size: 0.68rem;
+  }
+
+  .menu-page .settings-row p {
+    margin-top: 0.12rem;
+    font-size: 0.58rem;
+    line-height: 1.3;
+  }
+
+  .menu-page .settings-block {
+    padding: 0.4rem 0.5rem;
+  }
+
+  .menu-page .settings-keys {
+    gap: 0.25rem;
+    margin-top: 0.3rem;
+    font-size: 0.6rem;
+    line-height: 1.32;
+  }
+
+  .menu-page .settings-note {
+    font-size: 0.56rem;
+    line-height: 1.3;
+  }
+
+  .menu-page .faction-cards {
+    flex: 1 1 0;
+    gap: 0.45rem;
+    min-height: 0;
+    max-height: 100%;
+    padding: 0.08rem 0.25rem 0.35rem 0.1rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .menu-page .faction-cards .faction-card-art {
+    max-height: clamp(5.5rem, 24vh, 7rem);
+  }
+
+  .menu-page .faction-cards .faction-card-name {
+    margin: 0.35rem 0.5rem 0;
+    font-size: 0.88rem;
+  }
+
+  .menu-page .faction-cards .faction-card-latin {
+    font-size: 0.46rem;
+    letter-spacing: 0.1em;
+  }
+
+  .menu-page .faction-cards .faction-card-buff {
+    margin: 0.18rem 0.5rem 0;
+    font-size: 0.64rem;
+  }
+
+  .menu-page .faction-cards .faction-card-text,
+  .menu-page .faction-cards .faction-card-lore {
+    margin: 0.18rem 0.5rem 0;
+    font-size: 0.56rem;
+    line-height: 1.3;
+  }
+
+  .menu-page .faction-cards .faction-card-lore {
+    margin-bottom: 0.45rem;
   }
 
   .menu-page .deck-toolbar {
@@ -14661,11 +14840,13 @@ html {
   .menu-page .card-grid--heroes,
   .menu-page .card-grid--bestiary {
     flex: 1 1 0 !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 0.4rem;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 0.3rem;
     max-height: none !important;
     min-height: 0 !important;
-    padding: 0.12rem 0.35rem 0.3rem 0.1rem;
+    padding: 0.08rem 0.3rem 0.2rem 0.1rem;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
@@ -14679,79 +14860,202 @@ html {
     aspect-ratio: 3 / 4.2 !important;
   }
 
-  .menu-page .card-grid--heroes .pick-card--hero .pick-name,
-  .menu-page .card-grid--bestiary .beast-name {
-    font-size: 0.62rem;
+  .menu-page .card-grid--heroes .pick-card--hero .card-frame {
+    --card-frame-w: 6px;
   }
 
-  .menu-page .card-grid--heroes .pick-card--hero .pick-power,
+  .menu-page .card-grid--heroes .pick-card--hero .pick-name,
+  .menu-page .card-grid--bestiary .beast-name {
+    right: 0.28rem;
+    bottom: 0.26rem;
+    left: 0.28rem;
+    padding: 0.12rem 0.95rem 0.14rem 0.24rem;
+    font-size: 0.56rem;
+    line-height: 1.08;
+  }
+
+  .menu-page .card-grid--heroes .pick-card.pick-card--hero .pick-power,
   .menu-page .card-grid--bestiary .beast-power,
   .menu-page .card-grid--bestiary .beast-kind {
-    min-width: 1.45rem;
-    height: 1.45rem;
-    font-size: 0.64rem;
+    top: 0.3rem;
+    left: 0.3rem;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.2rem;
+    font-size: 0.58rem;
+  }
+
+  .menu-page .card-grid--heroes .pick-card--hero .pick-row-badge {
+    top: 0.3rem;
+    right: 0.3rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    font-size: 0.54rem;
+  }
+
+  .menu-page .card-grid--heroes .pick-card.pick-card--hero .pick-check,
+  .menu-page .card-grid--bestiary .beast-card .pick-check {
+    right: 0.3rem;
+    bottom: 0.3rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    font-size: 0.5rem;
   }
 
   .menu-page .special-strip {
     flex: 0 0 auto;
     flex-direction: row;
-    align-items: center;
-    gap: 0.35rem;
+    align-items: stretch;
+    gap: 0.32rem;
+    min-width: 0;
     min-height: 0;
     margin-top: 0;
-    padding-top: 0.2rem;
+    padding-top: 0.1rem;
   }
 
   .menu-page .strip-label {
     flex: 0 0 auto;
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.2rem;
-    font-size: 0.48rem;
-    letter-spacing: 0.08em;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.04rem;
+    width: 3.2rem;
+    font-size: 0.4rem;
+    letter-spacing: 0.06em;
+    line-height: 1.06;
+    white-space: normal;
   }
 
   .menu-page .strip-label span {
-    font-size: 0.58rem;
+    font-size: 0.52rem;
   }
 
   .menu-page .special-row {
+    display: flex;
     flex: 1 1 0;
-    gap: 0.3rem;
+    align-items: stretch;
+    gap: 0.28rem;
     min-width: 0;
-    padding: 0.08rem 0.1rem 0.2rem;
+    min-height: 0;
+    padding: 0.02rem 0.1rem 0.1rem;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .menu-page .special-row::-webkit-scrollbar {
+    height: 0;
   }
 
   .menu-page .pick-card--special {
-    width: auto !important;
-    height: 2.85rem !important;
-    min-height: 2.85rem !important;
-    aspect-ratio: auto !important;
-    gap: 0.3rem;
-    padding: 0.2rem 1.75rem 0.2rem 0.4rem;
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 0;
+    width: clamp(3.4rem, 6.7vw, 4.3rem) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 4.7 !important;
+    padding: 0;
+    border: 1px solid rgba(210, 176, 120, 0.32);
+    border-left: 2px solid var(--pick-accent);
+    border-radius: 0.16rem;
+    background:
+      radial-gradient(
+        90% 70% at 50% 30%,
+        rgba(240, 179, 74, 0.16),
+        transparent 70%
+      ),
+      linear-gradient(180deg, #1c1812 0%, #0e0c09 100%);
+    box-shadow: inset 0 0 0 1px #070605;
+    overflow: hidden;
   }
 
   .menu-page .pick-card--special.pick-card--art {
-    padding-right: 1.75rem;
+    padding: 0;
+    border: 1px solid rgba(210, 176, 120, 0.38);
+    background: #0d0b08;
+  }
+
+  .menu-page .pick-card--special .card-frame {
+    --card-frame-w: 4px;
+  }
+
+  .menu-page .pick-card--special .pick-media {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .menu-page .pick-card--special .pick-art-img {
+    object-position: 50% 35%;
+  }
+
+  .menu-page .pick-card--special .pick-art-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 5, 4, 0.08) 0%,
+      rgba(6, 5, 4, 0.18) 42%,
+      rgba(6, 5, 4, 0.82) 78%,
+      rgba(6, 5, 4, 0.94) 100%
+    );
   }
 
   .menu-page .pick-sigil {
-    width: 1.7rem;
-    height: 1.7rem;
-    font-size: 0.78rem;
+    position: absolute;
+    top: 10%;
+    right: 0;
+    bottom: 28%;
+    left: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: clamp(1.1rem, 3.6vw, 1.5rem);
+    text-shadow: 0 0 8px rgba(240, 179, 74, 0.35);
+  }
+
+  .menu-page .pick-special-body {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9;
+    display: flex;
+    min-width: 0;
+    padding: 0.14rem 0.2rem 0.16rem;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 5, 4, 0) 0%,
+      rgba(6, 5, 4, 0.84) 42%,
+      rgba(6, 5, 4, 0.96) 100%
+    );
   }
 
   .menu-page .pick-special-name {
-    font-size: 0.62rem;
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.43rem;
+    line-height: 1.06;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .menu-page .pick-card.pick-card--special .pick-check {
-    right: 0.35rem;
-    width: 1.1rem;
-    height: 1.1rem;
+    top: 0.18rem;
+    right: 0.18rem;
+    bottom: auto;
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.52rem;
+    transform: none;
   }
 
   .menu-page .book-footer {
@@ -15109,59 +15413,76 @@ html {
     border-radius: 0.18rem;
   }
 
-  .game-page--battle .battle-table .board-row .row-plank {
+  .game-page--battle .battle-table .board-row .row-plank,
+  .game-page--battle .battle-table .board-row.board-row--weather .row-plank,
+  .game-page--battle .battle-table .board-row.board-row--target .row-plank {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: auto clamp(5.9rem, 15.5%, 6.7rem) minmax(0, 1fr);
+    grid-template-columns: auto clamp(4.4rem, 13%, 5.4rem) minmax(0, 1fr);
     align-items: stretch;
     width: 100%;
     height: 100%;
     min-height: 0 !important;
-    padding: 0 0.18rem 0 0.12rem;
+    padding: 0 0.14rem 0 0.08rem;
     overflow: visible !important;
     border-radius: 0.18rem;
   }
 
   .game-page--battle .battle-table .board-row .row-score {
     align-self: center;
-    width: 1.7rem;
-    height: 1.7rem;
-    margin-right: 0.08rem;
-    font-size: 0.62rem;
+    width: 1.55rem;
+    height: 1.55rem;
+    margin-right: 0.06rem;
+    font-size: 0.58rem;
     border-width: 1.5px;
   }
 
   .game-page--battle .battle-table .board-row .row-emblem {
     flex-direction: row;
-    gap: 0.12rem;
-    padding: 0 0.16rem 0 0.08rem;
+    gap: 0.06rem;
+    padding: 0 0.1rem 0 0.06rem;
     overflow: hidden;
     border-right: 1px solid rgba(226, 178, 77, 0.14);
   }
 
   .game-page--battle .battle-table .board-row .row-icon {
-    width: 1.05rem;
-    height: 1.05rem;
-    font-size: 0.5rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    font-size: 0.46rem;
   }
 
-  .game-page--battle .battle-table .board-row .row-name {
-    font-size: 0.44rem;
-    letter-spacing: 0.02em;
+  .game-page--battle .battle-table .board-row .row-name,
+  .game-page--battle .battle-table .board-row:has(.row-frost-layer) .row-name,
+  .game-page--battle
+    .battle-table
+    .board-row:has(.row-weather--ranged)
+    .row-name,
+  .game-page--battle
+    .battle-table
+    .board-row:has(.row-weather--siege)
+    .row-name {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-size: 0.42rem;
+    letter-spacing: 0.01em;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .game-page--battle .battle-table .board-row .row-effects {
     flex-wrap: nowrap;
-    gap: 0.06rem;
+    gap: 0.04rem;
   }
 
   .game-page--battle .battle-table .board-row .row-badge {
-    min-width: 0.66rem;
-    height: 0.66rem;
-    padding: 0 0.08rem;
-    font-size: 0.34rem;
+    min-width: 0.6rem;
+    height: 0.6rem;
+    padding: 0 0.06rem;
+    font-size: 0.32rem;
   }
 
   .game-page--battle .battle-table .row-units {
@@ -15171,6 +15492,8 @@ html {
     justify-content: flex-start !important;
     gap: 0.1rem !important;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     height: 100%;
     min-height: 0 !important;
     padding: 0.03rem 0.12rem !important;
@@ -15185,15 +15508,16 @@ html {
   }
 
   .game-page--battle .battle-table .unit-card {
-    --ribbon-w: 0.38rem;
-    --power-size: 0.62rem;
-    --edge: 0.04rem;
+    --ribbon-w: 0.34rem;
+    --power-size: 0.66rem;
+    --edge: 0.03rem;
     flex: 0 0 auto;
     width: auto !important;
     height: calc(100% - 0.06rem) !important;
     max-height: calc(100% - 0.06rem) !important;
     min-height: 0;
     aspect-ratio: 3.8 / 5.4;
+    border-width: 1.5px;
     border-radius: 0.14rem;
     overflow: hidden !important;
     transform: none !important;
@@ -15208,36 +15532,43 @@ html {
   }
 
   .game-page--battle .battle-table .unit-card .unit-body {
-    padding: 0.04rem 0.03rem 0.03rem;
+    z-index: 5;
+    padding: 0.04rem 0.02rem 0.03rem;
+  }
+
+  /* Плашка имени лежит поверх ленты способности и занимает всю ширину карты. */
+  .game-page--battle .battle-table .unit-card--ability .unit-body {
+    padding-left: 0.02rem;
   }
 
   .game-page--battle .battle-table .unit-card .unit-name {
     min-height: 0;
     max-height: none;
     padding: 0 !important;
-    font-size: 0.32rem;
+    font-size: 0.35rem;
     line-height: 1.02;
+    letter-spacing: 0;
     text-align: left !important;
   }
 
   .game-page--battle .battle-table .unit-card .unit-power {
     padding: 0;
-    font-size: 0.4rem;
+    font-size: 0.36rem;
   }
 
   .game-page--battle .battle-table .unit-card .unit-ability {
-    top: calc(var(--edge) + var(--power-size) + 0.04rem);
+    top: calc(var(--edge) + var(--power-size) + 0.03rem);
   }
 
   .game-page--battle .battle-table .unit-card .unit-ability-icon {
-    font-size: 0.4rem;
+    font-size: 0.36rem;
   }
 
   .game-page--battle .battle-table .row-empty {
     font-size: 0.42rem;
   }
 
-  .game-page--battle .battle-table .row-pick {
+  .game-page--battle .battle-table .board-row .row-pick {
     height: 100%;
     min-height: 0;
     padding: 0 0.5rem;
@@ -15760,6 +16091,65 @@ html {
   }
 }
 
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 860px) {
+  .menu-page .page-right .page-inner {
+    padding-top: 0.1rem;
+    padding-bottom: 0.12rem;
+  }
+
+  .menu-page .deck-toolbar {
+    margin-bottom: 0.12rem;
+    padding-bottom: 0.12rem;
+  }
+
+  .menu-page .special-strip {
+    padding-top: 0.08rem;
+  }
+
+  .menu-page .pick-card--special {
+    width: 2.95rem !important;
+    aspect-ratio: 4 / 4.6 !important;
+  }
+
+  .menu-page .pick-card--special .pick-special-body {
+    padding: 0.1rem 0.14rem 0.12rem;
+  }
+
+  .menu-page .pick-special-name {
+    font-size: 0.35rem;
+  }
+
+  .menu-page .pick-card.pick-card--special .pick-check {
+    top: 0.14rem;
+    right: 0.14rem;
+    width: 0.86rem;
+    height: 0.86rem;
+    font-size: 0.44rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-emblem {
+    gap: 0.04rem;
+    padding: 0 0.06rem 0 0.04rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+    font-size: 0.42rem;
+  }
+
+  .game-page--battle .battle-table .board-row .row-badge {
+    min-width: 0.55rem;
+    height: 0.55rem;
+    padding: 0 0.04rem;
+    font-size: 0.3rem;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-name {
+    font-size: 0.33rem;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 560px) {
   .overlay .modal--rules .rules-list {
     grid-template-columns: minmax(0, 1fr);
@@ -15818,344 +16208,6 @@ html {
   .game-page--battle .battle-table .leader-kicker,
   .game-page--battle .battle-table .leader-text {
     display: none;
-  }
-}
-/* Компактный ландшафт: рука — только имя и сила, поле — крупнее, ряды — уже */
-@media (orientation: landscape) and (max-height: 520px) {
-  /* В руке скрываем всё лишнее */
-  .hand-card .hc-row,
-  .hand-card .hc-latin,
-  .hand-card .hc-text,
-  .hand-card .hc-ability,
-  .hand-card .hc-kind {
-    display: none !important;
-  }
-
-  .hand-card .hc-name {
-    font-size: 0.62rem !important;
-    line-height: 1.05 !important;
-    text-align: center !important;
-    padding: 0.08rem 0.04rem !important;
-    min-height: 0 !important;
-    max-height: 1.5rem !important;
-    overflow: hidden !important;
-    -webkit-line-clamp: 2 !important;
-  }
-
-  .hand-card .hc-art {
-    height: 5.4rem !important;
-  }
-
-  .hand-card .hc-body {
-    padding: 0.12rem 0.1rem 0.16rem !important;
-  }
-
-  .hand-card .hc-power {
-    width: 1.4rem !important;
-    height: 1.4rem !important;
-    font-size: 0.72rem !important;
-  }
-
-  /* Карты на поле — крупнее */
-  .battle-table .unit-card {
-    width: 4.2rem !important;
-    height: 5.4rem !important;
-  }
-
-  .battle-table .unit-card .unit-name {
-    font-size: 0.56rem !important;
-    line-height: 1.08 !important;
-  }
-
-  .battle-table .unit-card .unit-power {
-    width: 1.5rem !important;
-    height: 1.5rem !important;
-    font-size: 0.78rem !important;
-  }
-
-  /* Ряды — уже, по центру, чтобы карты не терялись в пустоте */
-  .battle-table .board-row {
-    max-width: 88vw !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-}
-/* Меню без левой панели: книга в одну колонку, сетка на всю ширину */
-.book-spread {
-  grid-template-columns: 1fr !important;
-  grid-template-areas:
-    "tabs"
-    "right"
-    "footer";
-}
-
-.book-page.page-left {
-  display: none !important;
-}
-
-/* Сетка героев/бестиария — больше колонок */
-.card-grid--heroes,
-.card-grid--bestiary {
-  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-}
-
-/* Компактный ландшафт: 2 ряда героев, всё выше, без лишних отступов */
-@media (orientation: landscape) and (max-height: 520px) {
-  .book-stage {
-    padding-top: 0.25rem !important;
-  }
-
-  .book-spread {
-    height: auto !important;
-    min-height: calc(100dvh - 1.5rem) !important;
-  }
-
-  .book-tabs {
-    position: static !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    gap: 0.25rem !important;
-    margin-bottom: 0.25rem !important;
-  }
-
-  .card-grid--heroes,
-  .card-grid--bestiary {
-    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-    gap: 0.35rem !important;
-  }
-
-  .pick-card--hero,
-  .beast-card {
-    aspect-ratio: 3 / 4.2 !important;
-    height: auto !important;
-  }
-
-  .pick-name,
-  .beast-name {
-    font-size: 0.6rem !important;
-    -webkit-line-clamp: 2 !important;
-  }
-}
-/* Вкладка «Фракции» */
-.faction-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-  padding: 0.8rem;
-  height: 100%;
-  overflow-y: auto;
-}
-
-.faction-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #6b5736;
-  border-radius: 0.2rem;
-  background: linear-gradient(180deg, #1b1813 0%, #0f0d0a 100%);
-  box-shadow: inset 0 0 0 1px #070605;
-  overflow: hidden;
-}
-
-.faction-card--radiant {
-  border-color: #4c6b54;
-  background: linear-gradient(180deg, #1a2c21 0%, #0e1913 100%);
-}
-
-.faction-card--dire {
-  border-color: #713f47;
-  background: linear-gradient(180deg, #2d141a 0%, #160a0e 100%);
-}
-
-.faction-card-art {
-  height: 9rem;
-  overflow: hidden;
-}
-
-.faction-card-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.faction-card-name {
-  margin: 0.6rem 0.8rem 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #fdf3d4;
-}
-
-.faction-card--radiant .faction-card-name {
-  color: #a7f3d0;
-}
-
-.faction-card--dire .faction-card-name {
-  color: #fda4af;
-}
-
-.faction-card-latin {
-  margin-left: 0.4rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.16em;
-  color: #8c8474;
-}
-
-.faction-card-buff {
-  margin: 0.3rem 0.8rem 0;
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #f6df9a;
-}
-
-.faction-card-text {
-  margin: 0.3rem 0.8rem 0;
-  font-size: 0.72rem;
-  line-height: 1.38;
-  color: #c6bba4;
-}
-
-.faction-card-lore {
-  margin: 0.5rem 0.8rem 0.8rem;
-  font-size: 0.72rem;
-  line-height: 1.38;
-  color: #9c9484;
-  font-style: italic;
-}
-
-@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
-  .faction-cards {
-    grid-template-columns: 1fr;
-    gap: 0.6rem;
-    padding: 0.5rem;
-  }
-
-  .faction-card-art {
-    height: 6rem;
-  }
-
-  .faction-card-name {
-    font-size: 1rem;
-  }
-}
-/* Фракции: компактные карточки, без корешка */
-.book-spine {
-  display: none !important;
-}
-
-.faction-cards {
-  align-content: start !important;
-  align-items: start !important;
-  height: auto !important;
-  max-height: none !important;
-  padding-top: 0.4rem;
-}
-
-.faction-card {
-  height: auto !important;
-  max-height: none !important;
-}
-
-.faction-card-art {
-  height: 7rem !important;
-}
-
-@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
-  .faction-card-art {
-    height: 5rem !important;
-  }
-}
-/* Фракции: компактные карточки, 2 в ряд, без растягивания */
-.faction-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-  padding: 0.6rem;
-  height: auto !important;
-  max-height: calc(100% - 1rem);
-  overflow-y: auto;
-  align-content: start;
-}
-
-.faction-card {
-  display: flex;
-  flex-direction: column;
-  height: auto !important;
-  max-height: 100%;
-  border: 1px solid #6b5736;
-  border-radius: 0.2rem;
-  background: linear-gradient(180deg, #1b1813 0%, #0f0d0a 100%);
-  box-shadow: inset 0 0 0 1px #070605;
-  overflow: hidden;
-}
-
-.faction-card--radiant {
-  border-color: #4c6b54;
-  background: linear-gradient(180deg, #1a2c21 0%, #0e1913 100%);
-}
-
-.faction-card--dire {
-  border-color: #713f47;
-  background: linear-gradient(180deg, #2d141a 0%, #160a0e 100%);
-}
-
-.faction-card-art {
-  height: auto !important;
-  aspect-ratio: 3 / 2;
-  background: #0b0907;
-  overflow: hidden;
-}
-
-.faction-card-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-
-.faction-card-name {
-  margin: 0.5rem 0.7rem 0;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #fdf3d4;
-}
-
-.faction-card-buff {
-  margin: 0.25rem 0.7rem 0;
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #f6df9a;
-}
-
-.faction-card-text {
-  margin: 0.25rem 0.7rem 0;
-  font-size: 0.68rem;
-  line-height: 1.35;
-  color: #c6bba4;
-}
-
-.faction-card-lore {
-  margin: 0.4rem 0.7rem 0.6rem;
-  font-size: 0.68rem;
-  line-height: 1.35;
-  color: #9c9484;
-  font-style: italic;
-}
-
-/* Компакт / мобильный: одна колонка, меньше отступы */
-@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
-  .faction-cards {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-    padding: 0.4rem;
-  }
-
-  .faction-card-art {
-    aspect-ratio: 16 / 9;
   }
 }
 /* ============================================================
@@ -16710,4 +16762,724 @@ html {
   .game-page--battle .table-rows .board-row[data-count="2"] .unit-card {
     transform: none;
   }
+}
+/* ============================================================
+   Финальная полировка: крупнее шрифт, живое дерево стола
+   ============================================================ */
+
+/* --- Базовая типографика --- */
+.game-page--battle {
+  font-family:
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0.01em;
+}
+
+/* --- Ряды: тёплое дерево, заметная фактура и чёткие границы --- */
+.game-page--battle .table-half .board-row .row-plank {
+  background:
+    /* блик сверху */
+    linear-gradient(
+      180deg,
+      rgba(255, 210, 140, 0.1) 0%,
+      rgba(255, 210, 140, 0) 18%
+    ),
+    /* мягкие доски */
+    repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.028) 0 2px,
+        rgba(0, 0, 0, 0.07) 2px 5px,
+        rgba(255, 255, 255, 0.014) 5px 9px,
+        rgba(0, 0, 0, 0.045) 9px 13px
+      ),
+    /* общий тёплый градиент */
+    linear-gradient(180deg, #4a2f18 0%, #3a2412 45%, #2b1a0c 100%) !important;
+  border: 1px solid #6b4a26 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 170, 0.18),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Тонкая золотая линия-разделитель между рядами */
+.game-page--battle .table-rows {
+  gap: 10px;
+}
+
+/* --- Эмблема ряда: иконка + название крупнее и контрастнее --- */
+.game-page--battle .table-half .board-row .row-name {
+  font-family: "Cinzel", "Georgia", serif;
+  font-size: clamp(0.82rem, 1.5vh, 1rem);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #ffe7bd;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.85),
+    0 0 12px rgba(255, 190, 100, 0.35);
+}
+
+.game-page--battle .table-half .board-row .row-icon {
+  font-size: clamp(0.95rem, 2vh, 1.3rem);
+  filter: drop-shadow(0 0 6px rgba(255, 190, 100, 0.5));
+}
+
+/* --- Счёт ряда: крупный медальон --- */
+.game-page--battle .table-half .board-row .row-score {
+  min-width: 40px;
+  min-height: 40px;
+  font-size: clamp(0.95rem, 2.1vh, 1.25rem);
+  font-weight: 900;
+  color: #fff3d6;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #7a5a2a 0%,
+    #4a3418 45%,
+    #26180a 100%
+  );
+  border: 2px solid #d8b46e;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 230, 170, 0.35),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.6),
+    0 0 14px rgba(216, 180, 110, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* --- Панель игрока: крупнее имя, статус и счёт --- */
+.game-page--battle .table-player .side-name {
+  font-family: "Cinzel", "Georgia", serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffe7bd;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.game-page--battle .table-player .side-latin {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: #b9a279;
+}
+
+.game-page--battle .table-player .table-status {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #8a6a3a;
+  color: #ffe7bd;
+}
+
+.game-page--battle .table-player .table-status--active {
+  border-color: #ffcf6e;
+  color: #fff1c9;
+  box-shadow: 0 0 12px rgba(255, 200, 100, 0.35);
+}
+
+.game-page--battle .table-player .table-hand-num,
+.game-page--battle .table-player .table-score-num {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #fff1c9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.game-page--battle .table-player .table-hand-label,
+.game-page--battle .table-player .table-score-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c8b089;
+}
+
+/* --- Карта лидера: теплее и контрастнее --- */
+.game-page--battle .leader-card {
+  border: 1px solid #6b4a26;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 170, 0.15),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.game-page--battle .leader-name {
+  font-family: "Cinzel", "Georgia", serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffe7bd;
+}
+
+.game-page--battle .leader-text {
+  font-size: 0.62rem;
+  color: #d8c39b;
+}
+
+/* --- Центральная полоса: статус и лог читаемее --- */
+.game-page--battle .center-strip .round-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d8c39b;
+}
+
+.game-page--battle .center-strip .round-status {
+  font-family: "Cinzel", "Georgia", serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff1c9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.game-page--battle .center-strip .center-hint {
+  font-size: 0.8rem;
+  color: #d8c39b;
+}
+
+/* --- Полоса погоды: чипы крупнее --- */
+.game-page--battle .weather-strip .weather-slot {
+  font-size: 0.68rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(216, 180, 110, 0.35);
+  color: #e6d3ad;
+}
+
+.game-page--battle .weather-strip .weather-slot--on {
+  border-color: #ffcf6e;
+  color: #fff1c9;
+  box-shadow: 0 0 12px rgba(255, 200, 100, 0.3);
+}
+
+/* --- Карта в руке: имя крупнее и читаемее --- */
+.game-page--battle .hand-card .hc-name {
+  font-family: "Cinzel", "Georgia", serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff3d6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.game-page--battle .hand-card .hc-power {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff6dc;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+/* ============================================================
+   Полировка: Russo One / Play, тёмное дерево, читаемые подписи
+   ============================================================ */
+
+.game-page--battle {
+  font-family: "Play", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0.01em;
+}
+
+/* --- Ряды: тёмное дерево, как раньше, но с лёгкой фактурой --- */
+.game-page--battle .table-half .board-row .row-plank {
+  background:
+    linear-gradient(180deg, rgba(255, 200, 120, 0.06) 0%, rgba(0, 0, 0, 0) 22%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.014) 0 2px,
+      rgba(0, 0, 0, 0.06) 2px 5px,
+      rgba(255, 255, 255, 0.008) 5px 9px,
+      rgba(0, 0, 0, 0.04) 9px 13px
+    ),
+    linear-gradient(180deg, #2c1b0d 0%, #22150a 48%, #1a0f06 100%) !important;
+  border: 1px solid #5a3f20 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 150, 0.12),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.6),
+    0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+.game-page--battle .table-rows {
+  gap: 8px;
+}
+
+/* --- Названия рядов: Russo One, но компактнее, без обрезки --- */
+.game-page--battle .table-half .board-row .row-name {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: clamp(0.62rem, 1.05vh, 0.74rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #ffe3b3;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(255, 190, 100, 0.25);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.game-page--battle .table-half .board-row .row-icon {
+  font-size: clamp(0.9rem, 1.9vh, 1.2rem);
+  filter: drop-shadow(0 0 6px rgba(255, 190, 100, 0.45));
+}
+
+/* --- Счёт ряда: медальон спокойнее --- */
+.game-page--battle .table-half .board-row .row-score {
+  min-width: 36px;
+  min-height: 36px;
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: clamp(0.85rem, 1.9vh, 1.1rem);
+  font-weight: 400;
+  color: #fff3d6;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #5c4220 0%,
+    #3a2812 48%,
+    #1e1308 100%
+  );
+  border: 2px solid #c39f5e;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 230, 170, 0.28),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.65),
+    0 0 10px rgba(195, 159, 94, 0.22);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* --- Панель игрока --- */
+.game-page--battle .table-player .side-name {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: #ffe3b3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.game-page--battle .table-player .side-latin {
+  font-family: "Play", sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: #b39a70;
+}
+
+.game-page--battle .table-player .table-status {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #7a5c32;
+  color: #ffe3b3;
+}
+
+.game-page--battle .table-player .table-status--active {
+  border-color: #e6b865;
+  color: #fff1c9;
+  box-shadow: 0 0 10px rgba(255, 200, 100, 0.3);
+}
+
+.game-page--battle .table-player .table-hand-num,
+.game-page--battle .table-player .table-score-num {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 1.25rem;
+  color: #fff1c9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.game-page--battle .table-player .table-hand-label,
+.game-page--battle .table-player .table-score-label {
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #bda57c;
+}
+
+/* --- Карта лидера --- */
+.game-page--battle .leader-card {
+  border: 1px solid #5a3f20;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 150, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.game-page--battle .leader-name {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: #ffe3b3;
+}
+
+.game-page--battle .leader-text {
+  font-size: 0.6rem;
+  color: #cdb690;
+}
+
+/* --- Центральная полоса --- */
+.game-page--battle .center-strip .round-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cdb690;
+}
+
+.game-page--battle .center-strip .round-status {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 1rem;
+  color: #fff1c9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.game-page--battle .center-strip .center-hint {
+  font-size: 0.78rem;
+  color: #cdb690;
+}
+
+/* --- Полоса погоды --- */
+.game-page--battle .weather-strip .weather-slot {
+  font-family: "Play", sans-serif;
+  font-size: 0.66rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(195, 159, 94, 0.35);
+  color: #e0cea6;
+}
+
+.game-page--battle .weather-strip .weather-slot--on {
+  border-color: #e6b865;
+  color: #fff1c9;
+  box-shadow: 0 0 10px rgba(255, 200, 100, 0.25);
+}
+
+/* --- Карта в руке --- */
+.game-page--battle .hand-card .hc-name {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: #fff3d6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.game-page--battle .hand-card .hc-power {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: 1.15rem;
+  color: #fff6dc;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+/* ============================================================
+   Текстура коры/дерева для рядов (Gwent-like)
+   ============================================================ */
+.game-page--battle .table-half .board-row .row-plank {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.45) 0%,
+      rgba(0, 0, 0, 0.14) 8%,
+      rgba(0, 0, 0, 0.1) 92%,
+      rgba(0, 0, 0, 0.45) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.45) 0%,
+      rgba(0, 0, 0, 0.22) 18%,
+      rgba(0, 0, 0, 0.28) 55%,
+      rgba(0, 0, 0, 0.6) 100%
+    ),
+    url("/table/wood.jpg") center / cover no-repeat !important;
+  border: 1px solid #4d3a20 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 150, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.55) !important;
+}
+
+.game-page--battle .table-half .board-row .row-plank::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  z-index: 0;
+}
+
+/* Имена в руке не рвутся посреди слова */
+.game-page--battle .hand-card .hc-name {
+  font-family: "Russo One", var(--font-display, sans-serif);
+  font-size: clamp(0.56rem, 0.72vw, 0.66rem);
+  line-height: 1.05;
+  color: #fff3d6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: center;
+  padding: 0 2px;
+}
+
+.game-page--battle .hand-card .hc-body {
+  padding: 6px 3px 4px;
+}
+
+/* Названия рядов не обрезаются */
+.game-page--battle .table-half .board-row .row-label,
+.game-page--battle .table-half .board-row .row-label-top {
+  overflow: visible;
+  white-space: normal;
+  min-width: 0;
+}
+
+.game-page--battle .table-half .board-row .row-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-align: center;
+  line-height: 1.1;
+}
+/* Погода должна доходить до самой границы ряда, включая рамку */
+.game-page--battle .row-weather {
+  inset: -1px;
+  border-radius: inherit;
+}
+
+.game-page--battle .row-weather--frost .row-weather__front {
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(215, 242, 255, 0.55),
+    inset 0 0 26px rgba(160, 220, 255, 0.35),
+    inset 0 -12px 24px rgba(200, 240, 255, 0.3) !important;
+}
+
+.game-page--battle .row-weather--fog .row-weather__front {
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(210, 232, 226, 0.28),
+    inset 0 0 28px rgba(190, 220, 214, 0.25) !important;
+}
+
+.game-page--battle .row-weather--rain .row-weather__front {
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(180, 210, 255, 0.25),
+    inset 0 0 26px rgba(140, 180, 240, 0.25) !important;
+}
+/* Мороз: мягкая ледяная кромка, без белого свечения */
+.game-page--battle .row-weather--frost .row-weather__front {
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 232, 255, 0.22),
+    inset 0 0 14px rgba(150, 205, 255, 0.14),
+    inset 0 -6px 12px rgba(190, 230, 255, 0.12) !important;
+}
+
+/* Имена в руке не рвутся посреди слова (усиленная версия) */
+.game-page--battle .hand-card .hc-name {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  font-family: "Russo One", var(--font-display, sans-serif) !important;
+  font-size: clamp(0.5rem, 0.62vw, 0.58rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: 0 !important;
+  color: #fff3d6 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: manual !important;
+  text-wrap: wrap !important;
+  text-align: center !important;
+  padding: 0 2px !important;
+  min-height: 0 !important;
+}
+/* Карты в рядах — по центру плашки */
+.battle-table .row-units {
+  justify-content: center;
+}
+/* Карты в рядах — по центру плашки (перебивает все предыдущие правила) */
+.battle-table .board-row .row-planks .row-units,
+.battle-table .board-row .row-plank .row-units,
+.battle-table .row-units {
+  justify-content: center !important;
+  margin-inline: auto;
+}
+/* Карты в рядах — по центру (перебивает flex-start !important из медиа-запроса) */
+.game-page--battle .battle-table .row-units {
+  justify-content: center !important;
+}
+/* Перебиваем flex-start !important из медиа-запроса */
+.game-page--battle .battle-table .row-units {
+  justify-content: center !important;
+}
+/* Карты в рядах — по центру (перебивает flex-start !important из медиа-запроса) */
+.game-page--battle .battle-table .table-half .board-row .row-units {
+  justify-content: center !important;
+}
+/* Центрируем карты в ряду: контейнер на всю ширину + flex-центр */
+.game-page--battle .battle-table .table-half .board-row .row-units {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  justify-content: center !important;
+}
+.game-page--battle .battle-table .table-half .board-row .row-plank {
+  width: 100% !important;
+}
+/* Карты на поле: по центру ряда, не прижаты к левому краю */
+.battle-table .row-units {
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+}
+
+/* Карта на поле — нормального размера */
+.battle-table .unit-card {
+  width: auto !important;
+  height: 5rem !important;
+  aspect-ratio: 4 / 5.4;
+  flex: 0 0 auto;
+}
+
+/* Если ряд пустой — текст «ПУСТО» по центру */
+.battle-table .row-empty {
+  margin: 0 auto !important;
+}
+/* Растягиваем контейнер карт на всю ширину плашки и центрируем */
+.game-page--battle .battle-table .table-half .board-row .row-plank {
+  display: flex !important;
+  width: 100% !important;
+}
+
+.game-page--battle .battle-table .table-half .board-row .row-plank .row-emblem {
+  flex: 0 0 auto !important;
+}
+
+.game-page--battle .battle-table .table-half .board-row .row-units {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+/* Карты на поле — крупные, почти во всю высоту ряда, стоят в ряд */
+.game-page--battle .battle-table .table-half .board-row .row-units {
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.game-page--battle .battle-table .table-half .board-row .row-units .unit-card {
+  width: auto !important;
+  height: calc(100% - 0.5rem) !important;
+  aspect-ratio: 4 / 5.4 !important;
+  flex: 0 0 auto !important;
+}
+
+/* Ряд выше, чтобы карты были крупнее */
+.game-page--battle .battle-table .table-half .board-row {
+  min-height: 6.2rem !important;
+}
+
+/* Если карт много — переносим на вторую строку или скроллим по горизонтали */
+.game-page--battle .battle-table .table-half .board-row .row-units {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+/* Дождь: убираем синюю дымку/свечение, оставляем капли */
+.row-weather--siege .row-weather-haze,
+.row-weather--siege .row-weather-glow,
+.row-weather--rain .row-weather-haze,
+.row-weather--rain .row-weather-glow {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+.game-page--battle .row-weather--rain .row-weather__front {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+/* Если синева идёт от самого фона ряда (row-plank) — убираем градиент/тень */
+.game-page--battle .table-half .board-row:has(.row-weather--siege) .row-plank,
+.game-page--battle .table-half .board-row:has(.row-weather--ranged) .row-plank {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* Дождь: убираем синюю заливку с контейнера .row-weather, оставляем капли */
+.row-weather--rain,
+.row-weather--rain.row-weather {
+  background: none !important;
+  opacity: 1 !important;
+}
+
+.row-weather--rain .row-weather__front,
+.row-weather--rain .row-weather-haze,
+.row-weather--rain .row-weather-glow {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+/* Если синева в псевдоэлементе .row-weather::before/::after */
+.row-weather--rain::before,
+.row-weather--rain::after {
+  background: none !important;
+  opacity: 0 !important;
+}
+.row-weather--rain .row-weather__canvas {
+  background: transparent !important;
+  opacity: 1 !important; /* ливень на дереве в полную яркость */
+}
+/* Молния: ярче и с лёгким свечением */
+.row-weather--siege .weather-flash,
+.row-weather--rain .weather-flash {
+  background: linear-gradient(
+    180deg,
+    rgba(220, 245, 255, 0.95),
+    rgba(160, 220, 255, 0.6)
+  ) !important;
+  filter: drop-shadow(0 0 8px rgba(180, 230, 255, 0.9)) !important;
+  opacity: 1 !important;
+}
+
+/* Капли/линии дождя: светлее и чуть толще (если это CSS-слои, а не канвас) */
+.row-weather--siege .weather-fx--near,
+.row-weather--rain .weather-fx--near {
+  opacity: 0.9 !important;
+  filter: brightness(1.4) contrast(1.2) !important;
+}
+
+.row-weather--siege .weather-fx--far,
+.row-weather--rain .weather-fx--far {
+  opacity: 0.7 !important;
+  filter: brightness(1.3) !important;
+}
+.row-weather--rain {
+  background: transparent !important;
+}
+.row-weather--rain .row-rain-canvas {
+  position: relative !important;
+  z-index: 5 !important;
 }
