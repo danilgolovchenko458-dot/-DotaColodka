@@ -199,27 +199,8 @@ function buildFrostOverlay(
   g.scale(dpr, dpr);
   const rnd = mulberry32(seed);
 
-  const veil = g.createLinearGradient(0, 0, 0, height);
-  veil.addColorStop(0, "rgba(205, 240, 255, 0.22)");
-  veil.addColorStop(0.2, "rgba(190, 232, 255, 0.07)");
-  veil.addColorStop(0.5, "rgba(180, 226, 255, 0.03)");
-  veil.addColorStop(0.8, "rgba(195, 236, 255, 0.08)");
-  veil.addColorStop(1, "rgba(215, 246, 255, 0.26)");
-  g.fillStyle = veil;
-  g.fillRect(0, 0, width, height);
-
-  for (const left of [true, false]) {
-    const x0 = left ? 0 : width;
-    const x1 = left
-      ? Math.min(width * 0.07, 90)
-      : width - Math.min(width * 0.07, 90);
-    const lg = g.createLinearGradient(x0, 0, x1, 0);
-    lg.addColorStop(0, "rgba(210, 242, 255, 0.2)");
-    lg.addColorStop(1, "rgba(210, 242, 255, 0)");
-    g.fillStyle = lg;
-    g.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), height);
-  }
-
+  // Погода на ряду — только наложение: сплошной вуали поверх дерева нет,
+  // остаются локальные кристаллы, прожилки, осколки и снежинки.
   const drawVein = (sx: number, sy: number, steps: number, stepLen: number) => {
     let x = sx;
     let y = sy;
@@ -725,12 +706,12 @@ export function RowWeather({
 
       wisps = [];
       if (kind === "fog") {
-        const count = 36;
+        const count = 18;
         for (let i = 0; i < count; i++) {
           const layer = i % 3;
           const depth = layer === 0 ? 0.7 : layer === 1 ? 0.95 : 1.25;
-          const wh = height * (0.55 + Math.random() * 0.5) * depth;
-          const ww = wh * 2.2;
+          const wh = height * (0.34 + Math.random() * 0.26) * depth;
+          const ww = wh * 2.4;
           const yy =
             layer === 0
               ? height * (0.62 + Math.random() * 0.3)
@@ -747,8 +728,8 @@ export function RowWeather({
               depth,
             alpha:
               layer === 0
-                ? 0.2 + Math.random() * 0.12
-                : 0.24 + Math.random() * 0.14,
+                ? 0.1 + Math.random() * 0.07
+                : 0.12 + Math.random() * 0.08,
             phase: Math.random() * Math.PI * 2,
             sprite: i % cloudSprites.length,
             layer,
@@ -775,30 +756,6 @@ export function RowWeather({
       init();
     };
 
-    const drawAtmosphere = () => {
-      ctx.save();
-      const top = ctx.createLinearGradient(0, 0, 0, height * 0.28);
-      top.addColorStop(0, theme.glow);
-      top.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha =
-        kind === "frost"
-          ? 0.35
-          : kind === "fog"
-            ? 0.85
-            : kind === "rain"
-              ? 0.95
-              : 0.65;
-      ctx.fillStyle = top;
-      ctx.fillRect(0, 0, width, height * 0.28);
-
-      const bottom = ctx.createLinearGradient(0, height, 0, height * 0.72);
-      bottom.addColorStop(0, theme.glow);
-      bottom.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = bottom;
-      ctx.fillRect(0, height * 0.72, width, height * 0.28);
-      ctx.restore();
-    };
-
     const updateAndDrawFrost = (dt: number) => {
       const density = 0.45 + 0.55 * (0.5 + 0.5 * densityNoise(elapsed * 0.16));
       const windBase = windNoise(elapsed * 0.22);
@@ -822,13 +779,13 @@ export function RowWeather({
         const mxTop =
           ((elapsed * (12 + i * 5) + i * width * 0.33) % (width + mw)) -
           mw * 0.5;
-        ctx.globalAlpha = 0.07 * density;
+        ctx.globalAlpha = 0.05 * density;
         ctx.drawImage(sprite, mxTop, -mh * 0.1, mw, mh);
 
         const mxBot =
           ((elapsed * (9 + i * 6) + i * width * 0.41 + 300) % (width + mw)) -
           mw * 0.5;
-        ctx.globalAlpha = 0.09 * density;
+        ctx.globalAlpha = 0.06 * density;
         ctx.drawImage(sprite, mxBot, height - mh * 0.85, mw, mh);
       }
       ctx.restore();
@@ -946,31 +903,7 @@ export function RowWeather({
       const windBase = windNoise(elapsed * 0.15);
       const windFactor = 0.55 + 0.75 * Math.abs(windBase);
 
-      ctx.save();
-      const base = ctx.createLinearGradient(0, 0, 0, height);
-      if (source === "dire") {
-        base.addColorStop(0, "rgba(140, 205, 195, 0.34)");
-        base.addColorStop(0.45, "rgba(165, 218, 208, 0.26)");
-        base.addColorStop(0.55, "rgba(165, 218, 208, 0.26)");
-        base.addColorStop(1, "rgba(140, 205, 195, 0.38)");
-      } else {
-        base.addColorStop(0, "rgba(215, 228, 222, 0.34)");
-        base.addColorStop(0.45, "rgba(228, 238, 232, 0.26)");
-        base.addColorStop(0.55, "rgba(228, 238, 232, 0.26)");
-        base.addColorStop(1, "rgba(215, 228, 222, 0.38)");
-      }
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, width, height);
-
-      const edge = ctx.createLinearGradient(0, 0, width, 0);
-      edge.addColorStop(0, "rgba(12, 18, 20, 0.42)");
-      edge.addColorStop(0.12, "rgba(0,0,0,0)");
-      edge.addColorStop(0.88, "rgba(0,0,0,0)");
-      edge.addColorStop(1, "rgba(12, 18, 20, 0.42)");
-      ctx.fillStyle = edge;
-      ctx.fillRect(0, 0, width, height);
-      ctx.restore();
-
+      // Только полупрозрачные клочья дымки: дерево ряда остаётся видимым.
       ctx.save();
       ctx.globalCompositeOperation = "source-over";
       for (const w of wisps) {
@@ -981,16 +914,7 @@ export function RowWeather({
         const pulse = 0.78 + 0.22 * Math.sin(w.phase * 0.7 + w.layer);
         const alpha = w.alpha * (0.7 + 0.3 * density) * pulse;
 
-        ctx.globalAlpha = alpha * 0.55;
-        ctx.drawImage(
-          cloudSprites[(w.sprite + 1) % cloudSprites.length],
-          w.x - w.w * 0.5,
-          w.y + bob - w.h * 0.5 + w.h * 0.05,
-          w.w,
-          w.h,
-        );
-
-        ctx.globalAlpha = alpha * 0.52;
+        ctx.globalAlpha = alpha * 0.7;
         ctx.drawImage(
           cloudSprites[w.sprite],
           w.x - w.w * 0.5,
@@ -1028,29 +952,8 @@ export function RowWeather({
         0.16 + 0.45 * windBase + 0.45 * gust * (windBase >= 0 ? 1 : -1);
       curTilt = Math.max(-0.85, Math.min(0.85, rawTilt));
 
-      ctx.save();
-      const sheen = ctx.createLinearGradient(0, height * 0.55, 0, height);
-      sheen.addColorStop(0, "rgba(0,0,0,0)");
-      sheen.addColorStop(0.7, "rgba(170, 215, 255, 0.17)");
-      sheen.addColorStop(1, "rgba(210, 238, 255, 0.3)");
-      ctx.fillStyle = sheen;
-      ctx.fillRect(0, height * 0.55, width, height * 0.45);
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalCompositeOperation = "screen";
-      for (let i = 0; i < 3; i++) {
-        const sprite = cloudSprites[i % cloudSprites.length];
-        const mw = height * 2.6;
-        const mh = height * 0.5;
-        const mx =
-          ((elapsed * (20 + i * 12) + i * width * 0.35) % (width + mw)) -
-          mw * 0.5;
-        ctx.globalAlpha = 0.16 * density;
-        ctx.drawImage(sprite, mx, height - mh * 0.8, mw, mh);
-      }
-      ctx.restore();
-
+      // Ливень — только поток капель, брызги, молния и краткая вспышка:
+      // без нижней заливки-отблеска и облачной дымки, дерево ряда не замывается.
       const target = Math.round(MAX_DROPS * clamp01(density));
       let budget = Math.min(8, target - activeDrops);
       while (budget-- > 0 && activeDrops < target) spawnDrop();
@@ -1242,7 +1145,6 @@ export function RowWeather({
       elapsed += dt;
 
       ctx.clearRect(0, 0, width, height);
-      drawAtmosphere();
 
       if (kind === "frost") updateAndDrawFrost(dt);
       else if (kind === "fog") updateAndDrawFog(dt);
@@ -1257,7 +1159,6 @@ export function RowWeather({
 
     if (reduceMotion) {
       ctx.clearRect(0, 0, width, height);
-      drawAtmosphere();
       if (kind === "frost") updateAndDrawFrost(0);
       else if (kind === "fog") updateAndDrawFog(0);
       else updateAndDrawRain(0);
