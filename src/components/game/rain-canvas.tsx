@@ -512,7 +512,7 @@ export function RainCanvas() {
         ctx.save();
         ctx.translate(drop.x, drop.y);
         ctx.rotate(angle);
-                if (near) {
+        if (near) {
           ctx.globalCompositeOperation = "lighter";
           ctx.globalAlpha = drop.alpha * 0.85;
           ctx.drawImage(

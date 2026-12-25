@@ -9,6 +9,7 @@ import {
   DECK_SPECIAL_COUNT,
   SIDE_BUFF_INFO,
   SPECIAL_INFO,
+  TOKEN_CARDS,
   cardArt,
   cardById,
   cardRule,
@@ -49,7 +50,7 @@ function seededRng(seed: number): Rng {
   };
 }
 
-/** Р С™Р В»Р В°Р Т‘РЎвЂРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎС“ Р С‘Р В· Р С”Р С•Р В»Р С•Р Т‘РЎвЂ№ (Р С‘Р В»Р С‘ Р С‘Р В· РЎР‚РЎС“Р С”Р С‘) Р С—Р ВµРЎР‚Р Р†Р С•Р в„– Р Р† РЎР‚РЎС“Р С”РЎС“ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…РЎвЂ№. */
+/** Кладёт карту из колоды (или из руки) первой в руку стороны. */
 function giveCard(state: GameState, side: Side, defId: string): Unit {
   const player = state.players[side];
   const deckIndex = player.deck.findIndex((u) => u.defId === defId);
@@ -59,17 +60,14 @@ function giveCard(state: GameState, side: Side, defId: string): Unit {
     return unit;
   }
   const inHand = player.hand.find((u) => u.defId === defId);
-  if (!inHand)
-    throw new Error(
-      `Р С™Р В°РЎР‚РЎвЂљР В° ${defId} Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…Р В° РЎС“ ${side}`,
-    );
+  if (!inHand) throw new Error(`Карта ${defId} не найдена у ${side}`);
   player.hand = [inHand, ...player.hand.filter((u) => u.uid !== inHand.uid)];
   return inHand;
 }
 
 let testUid = 0;
 
-/** Р В Р В°Р В·Р СР ВµРЎР‚РЎвЂ№ JPEG Р С‘Р В· Р СР В°РЎР‚Р С”Р ВµРЎР‚Р В° SOF; null, Р ВµРЎРѓР В»Р С‘ РЎвЂћР В°Р в„–Р В» Р Р…Р Вµ JPEG. */
+/** Размеры JPEG из маркера SOF; null, если файл не JPEG. */
 function jpegSize(bytes: Buffer): [number, number] | null {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
   let offset = 2;
@@ -94,7 +92,21 @@ function jpegSize(bytes: Buffer): [number, number] | null {
   return null;
 }
 
-/** Р С™Р В»Р В°Р Т‘РЎвЂРЎвЂљ Р Р…Р В° Р С—Р С•Р В»Р Вµ РЎвЂљР ВµРЎРѓРЎвЂљР С•Р Р†Р С•Р С–Р С• Р С–Р ВµРЎР‚Р С•РЎРЏ Р Р…РЎС“Р В¶Р Р…Р С•Р в„– РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…РЎвЂ№, Р Р…Р Вµ РЎвЂљРЎР‚Р С•Р С–Р В°РЎРЏ РЎР‚РЎС“Р С”РЎС“ Р С‘ Р С”Р С•Р В»Р С•Р Т‘РЎС“. */
+function giveNewCard(state: GameState, side: Side, defId: string): Unit {
+  const def = cardById(defId);
+  testUid += 1;
+  const unit: Unit = {
+    uid: `new-${testUid}`,
+    defId: def.id,
+    power: def.power,
+    row: def.row,
+    ability: def.ability,
+  };
+  state.players[side].hand.unshift(unit);
+  return unit;
+}
+
+/** Кладёт на поле тестового героя нужной стороны, не трогая руку и колоду. */
 function placeUnit(
   state: GameState,
   side: Side,
@@ -106,10 +118,7 @@ function placeUnit(
   );
   testUid += 1;
   const def = heroes[testUid % heroes.length];
-  if (!def)
-    throw new Error(
-      "Р СњР ВµРЎвЂљ Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р Т‘Р В»РЎРЏ РЎвЂљР ВµРЎРѓРЎвЂљР В°",
-    );
+  if (!def) throw new Error("Нет героев для теста");
   const unit: Unit = {
     uid: `test-${testUid}`,
     defId: def.id,
@@ -121,8 +130,8 @@ function placeUnit(
   return unit;
 }
 
-describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘РЎРЏ, Р С”Р С•Р В»Р С•Р Т‘Р В° Р С‘ РЎРѓРЎвЂљР В°РЎР‚РЎвЂљ Р С—Р В°РЎР‚РЎвЂљР С‘Р С‘", () => {
-  it("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘РЎРЏ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…РЎвЂ№ РІР‚вЂќ 31 Р С”Р В°РЎР‚РЎвЂљР В° РЎС“ Р РЋР Р†Р ВµРЎвЂљР В° Р С‘ 30 РЎС“ Р СћРЎРЉР СРЎвЂ№, Р В° Р Р…Р В° Р СР В°РЎвЂљРЎвЂЎ Р С‘Р Т‘РЎвЂРЎвЂљ Р С”Р С•Р В»Р С•Р Т‘Р В° Р С‘Р В· 20: 16 Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р С‘ 4 Р С•РЎРѓР С•Р В±РЎвЂ№Р Вµ", () => {
+describe("коллекция, колода и старт партии", () => {
+  it("коллекция стороны — 31 карта у Света и 30 у Тьмы, а на матч идёт колода из 20: 16 героев и 4 особые", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     expect(heroes).toHaveLength(53);
     expect(CARDS).toHaveLength(61);
@@ -131,7 +140,7 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
     for (const side of ["radiant", "dire"] as Side[]) {
       const pool = poolIds(side).map(cardById);
       expect(pool).toHaveLength(side === "radiant" ? 31 : 30);
-      const rowCounts = { melee: 0, ranged: 0, siege: 0 };
+      const rowCounts = { melee: 0, ranged: 0 };
       const kindCounts = {
         hero: 0,
         weather: 0,
@@ -145,15 +154,15 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
       }
       expect(rowCounts).toEqual(
         side === "radiant"
-          ? { melee: 11, ranged: 10, siege: 6 }
-          : { melee: 10, ranged: 10, siege: 6 },
+          ? { melee: 11, ranged: 16 }
+          : { melee: 11, ranged: 15 },
       );
       expect(kindCounts).toEqual({
         hero: side === "radiant" ? 27 : 26,
         weather: 3,
         clear: 1,
       });
-      expect([...weatherRows].sort()).toEqual(["melee", "ranged", "ranged"]);
+      expect([...weatherRows].sort()).toEqual(["melee", "ranged"]);
 
       const deck = defaultDeckIds(side);
       expect(deck).toHaveLength(DECK_SIZE);
@@ -165,11 +174,11 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
       expect(deckHeroes).toHaveLength(DECK_HERO_COUNT);
       expect(deckDefs.length - deckHeroes.length).toBe(DECK_SPECIAL_COUNT);
       expect(deckDefs.every((def) => def.side === side)).toBe(true);
-      const deckRows = { melee: 0, ranged: 0, siege: 0 };
+      const deckRows = { melee: 0, ranged: 0 };
       for (const def of deckHeroes) {
         if (def.row) deckRows[def.row] += 1;
       }
-      expect(deckRows).toEqual({ melee: 6, ranged: 6, siege: 4 });
+      expect(deckRows).toEqual({ melee: 6, ranged: 10 });
       const specialKinds = deckDefs
         .filter((def) => def.kind !== "hero")
         .map((def) => def.kind)
@@ -194,14 +203,15 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
     expect(game.phase).toBe("playing");
     expect(game.players.radiant.roundWins).toBe(0);
     expect(game.players.dire.roundWins).toBe(0);
-    expect(game.weather).toEqual({ melee: false, ranged: false, siege: false });
-    expect(game.weatherBy).toEqual({ melee: null, ranged: null, siege: null });
+    expect(game.weather).toEqual({ melee: false, ranged: false });
+    expect(game.weatherBy).toEqual({ melee: null, ranged: null });
+    expect(game.weatherCard).toEqual({ melee: null, ranged: null });
   });
 
-  it("Р Р…Р С•Р Р†РЎвЂ№Р Вµ Р С–Р ВµРЎР‚Р С•Р С‘ Р’В«Р С’Р Т‘Р В°Р С Р СћРЎС“Р СР В°Р Р…Р Р…РЎвЂ№Р в„– РЎР‚РЎвЂ№РЎвЂ Р В°РЎР‚РЎРЉР’В» Р С‘ Р’В«Р С™Р С•РЎР‚Р С•Р В»Р ВµР Р†Р В° Р РЋРЎвЂљРЎР‚Р В°РЎРѓРЎвЂљР С‘Р’В» Р Р†РЎвЂ¦Р С•Р Т‘РЎРЏРЎвЂљ Р Р† Р С—РЎС“Р В»РЎвЂ№ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…, Р Р…Р С• Р Р…Р Вµ Р Р† Р Р…Р В°Р В±Р С•РЎР‚РЎвЂ№ Р С—Р С• РЎС“Р СР С•Р В»РЎвЂЎР В°Р Р…Р С‘РЎР‹", () => {
+  it("новые герои «Адам Туманный рыцарь» и «Королева Страсти» входят в пулы сторон, но не в наборы по умолчанию", () => {
     expect(cardById("adam")).toMatchObject({
-      name: "Р С’Р Т‘Р В°Р С Р СћРЎС“Р СР В°Р Р…Р Р…РЎвЂ№Р в„– РЎР‚РЎвЂ№РЎвЂ Р В°РЎР‚РЎРЉ",
-      shortName: "Р С’Р Т‘Р В°Р С",
+      name: "Адам Туманный рыцарь",
+      shortName: "Адам",
       latin: "Adam, the Mist Knight",
       side: "dire",
       kind: "hero",
@@ -210,8 +220,8 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
       ability: "heal",
     });
     expect(cardById("queen-of-passion")).toMatchObject({
-      name: "Р С™Р С•РЎР‚Р С•Р В»Р ВµР Р†Р В° Р РЋРЎвЂљРЎР‚Р В°РЎРѓРЎвЂљР С‘",
-      shortName: "Р С™Р С•РЎР‚Р С•Р В»Р ВµР Р†Р В°",
+      name: "Королева Страсти",
+      shortName: "Королева",
       latin: "Queen of Passion",
       side: "radiant",
       kind: "hero",
@@ -225,68 +235,75 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
     expect(defaultDeckIds("radiant")).not.toContain("queen-of-passion");
   });
 
-  it("РЎРѓР ВµР СРЎРЉ Р Р…Р С•Р Р†РЎвЂ№РЎвЂ¦ Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р Р†Р В»Р В°Р Т‘Р ВµР В»РЎРЉРЎвЂ Р В° Р С‘Р Т‘РЎС“РЎвЂљ Р С—Р С•Р Т‘РЎР‚РЎРЏР Т‘ Р Р† Р С—РЎР‚Р С‘РЎРѓР В»Р В°Р Р…Р Р…Р С•Р С Р С—Р С•РЎР‚РЎРЏР Т‘Р С”Р Вµ Р С‘ Р Р…Р Вµ Р Р†РЎвЂ¦Р С•Р Т‘РЎРЏРЎвЂљ Р Р† Р Р…Р В°Р В±Р С•РЎР‚РЎвЂ№ Р С—Р С• РЎС“Р СР С•Р В»РЎвЂЎР В°Р Р…Р С‘РЎР‹", () => {
+  it("семь новых героев владельца идут подряд в присланном порядке и не входят в наборы по умолчанию", () => {
     const expected = [
       {
         id: "anti-mage",
-        name: "Р С’Р Р…РЎвЂљР С‘Р СР В°Р С–",
+        name: "Антимаг",
         latin: "Anti-Mage",
         side: "radiant",
         row: "melee",
+        altRow: null,
         power: 7,
         ability: "volley",
       },
       {
         id: "faceless-void",
-        name: "Р вЂР ВµР В·Р В»Р С‘Р С”Р С‘Р в„– Р С‘Р В· Р СџРЎС“РЎРѓРЎвЂљР С•РЎвЂљРЎвЂ№",
+        name: "Безликий из Пустоты",
         latin: "Faceless Void",
         side: "dire",
         row: "melee",
+        altRow: null,
         power: 7,
         ability: "volley",
       },
       {
         id: "child-of-aisrak",
-        name: "Р вЂќР С‘РЎвЂљРЎРЏ Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
+        name: "Дитя Айсрака",
         latin: "Child of Aisrak",
         side: "radiant",
         row: "ranged",
+        altRow: null,
         power: 7,
         ability: "volley",
       },
       {
         id: "rebel-knight",
-        name: "Р СљРЎРЏРЎвЂљР ВµР В¶Р Р…РЎвЂ№Р в„– Р В РЎвЂ№РЎвЂ Р В°РЎР‚РЎРЉ",
+        name: "Мятежный Рыцарь",
         latin: "Rebel Knight",
         side: "radiant",
         row: "melee",
+        altRow: null,
         power: 7,
         ability: "morale",
       },
       {
         id: "demon-of-shadow",
-        name: "Р вЂќР ВµР СР С•Р Р… Р С‘Р В· Р СћР ВµР Р…Р С‘",
+        name: "Демон из Тени",
         latin: "Demon of Shadow",
         side: "dire",
         row: "ranged",
+        altRow: null,
         power: 6,
         ability: "heal",
       },
       {
         id: "terrorblade",
-        name: "Р СћР ВµРЎР‚Р С•РЎР‚Р вЂР В»Р ВµР в„–Р Т‘",
+        name: "ТерорБлейд",
         latin: "Terrorblade",
         side: "dire",
-        row: "ranged",
+        row: "melee",
+        altRow: "ranged",
         power: 8,
-        ability: "none",
+        ability: "mirror",
       },
       {
         id: "magnotaur",
-        name: "Р СљР В°Р С–Р Р…Р С•РЎвЂљР В°Р Р†РЎР‚",
+        name: "Магнотавр",
         latin: "Magnotaur",
         side: "radiant",
         row: "melee",
+        altRow: null,
         power: 8,
         ability: "none",
       },
@@ -299,25 +316,22 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
         latin: card.latin,
         side: card.side,
         row: card.row,
+        altRow: card.altRow ?? null,
         power: card.power,
         ability: card.ability,
       })),
     ).toEqual(expected);
-    expect(cardById("faceless-void").shortName).toBe(
-      "Р вЂР ВµР В·Р В»Р С‘Р С”Р С‘Р в„–",
-    );
-    expect(cardById("child-of-aisrak").shortName).toBe("Р вЂќР С‘РЎвЂљРЎРЏ");
-    expect(cardById("rebel-knight").shortName).toBe(
-      "Р СљРЎРЏРЎвЂљР ВµР В¶Р Р…Р С‘Р С”",
-    );
-    expect(cardById("demon-of-shadow").shortName).toBe("Р вЂќР ВµР СР С•Р Р…");
+    expect(cardById("faceless-void").shortName).toBe("Безликий");
+    expect(cardById("child-of-aisrak").shortName).toBe("Дитя");
+    expect(cardById("rebel-knight").shortName).toBe("Мятежник");
+    expect(cardById("demon-of-shadow").shortName).toBe("Демон");
     for (const hero of expected) {
       expect(poolIds(hero.side)).toContain(hero.id);
       expect(defaultDeckIds(hero.side)).not.toContain(hero.id);
     }
   });
 
-  it("Р С”Р С•Р В»Р С•Р Т‘Р В° Р С‘Р С–РЎР‚Р С•Р С”Р В° Р С‘Р В· Р СР ВµР Р…РЎР‹ Р С—Р С•Р С—Р В°Р Т‘Р В°Р ВµРЎвЂљ Р Р† Р СР В°РЎвЂљРЎвЂЎ, Р В±Р С•РЎвЂљ Р В±Р ВµРЎР‚РЎвЂРЎвЂљ Р Р…Р В°Р В±Р С•РЎР‚ Р С—Р С• РЎС“Р СР С•Р В»РЎвЂЎР В°Р Р…Р С‘РЎР‹", () => {
+  it("колода игрока из меню попадает в матч, бот берёт набор по умолчанию", () => {
     const direDeck = defaultDeckIds("dire").map((id) =>
       id === "doom" ? "lycan" : id,
     );
@@ -341,16 +355,12 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
     expect(radiantCards).toEqual([...defaultDeckIds("radiant")].sort());
   });
 
-  it("deckProblem Р С•РЎвЂљР С”Р В»Р С•Р Р…РЎРЏР ВµРЎвЂљ Р Р…Р ВµР С—Р С•Р В»Р Р…РЎС“РЎР‹, РЎвЂЎРЎС“Р В¶РЎС“РЎР‹, Р С—Р С•Р Р†РЎвЂљР С•РЎР‚Р Р…РЎС“РЎР‹ Р С‘ Р Р…Р ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…РЎС“РЎР‹ Р С”Р В°РЎР‚РЎвЂљРЎС“", () => {
+  it("deckProblem отклоняет неполную, чужую, повторную и неизвестную карту", () => {
     const deck = defaultDeckIds("radiant");
     const noHero = deck.filter((id) => id !== "juggernaut");
-    expect(deckProblem("radiant", noHero)).toContain(
-      "16 Р С–Р ВµРЎР‚Р С•Р ВµР Р†",
-    );
+    expect(deckProblem("radiant", noHero)).toContain("16 героев");
     const noSpecial = deck.filter((id) => id !== "radiant-frost");
-    expect(deckProblem("radiant", noSpecial)).toContain(
-      "4 Р С•РЎРѓР С•Р В±РЎвЂ№РЎвЂ¦",
-    );
+    expect(deckProblem("radiant", noSpecial)).toContain("4 особых");
     const spareHero = poolIds("radiant").find(
       (id) =>
         cardById(id).kind === "hero" &&
@@ -361,12 +371,12 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
     expect(deckProblem("radiant", [...noHero, spareHero!])).toBeNull();
     expect(
       deckProblem("radiant", [...deck.slice(0, 20), "juggernaut"]),
-    ).toContain("Р Т‘Р Р†Р В°Р В¶Р Т‘РЎвЂ№");
+    ).toContain("дважды");
     expect(deckProblem("radiant", [...noHero, "pudge"])).toContain(
-      "Р Р…Р Вµ Р С‘Р В· Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘Р С‘",
+      "не из коллекции",
     );
     expect(deckProblem("radiant", [...deck.slice(0, 20), "nope"])).toContain(
-      "Р СњР ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…Р В°РЎРЏ",
+      "Неизвестная",
     );
     expect(() =>
       createGame(seededRng(51), { playerSide: "radiant", playerDeck: noHero }),
@@ -374,29 +384,42 @@ describe("Р С”Р С•Р В»Р В»Р ВµР С”РЎвЂ Р С‘
   });
 });
 
-describe("Р С—Р С•РЎР‚РЎвЂљРЎР‚Р ВµРЎвЂљРЎвЂ№ Р С–Р ВµРЎР‚Р С•Р ВµР Р†", () => {
-  it("РЎС“ Р С”Р В°Р В¶Р Т‘Р С•Р в„– Р С”Р В°РЎР‚РЎвЂљРЎвЂ№-Р С–Р ВµРЎР‚Р С•РЎРЏ Р ВµРЎРѓРЎвЂљРЎРЉ Р Р†Р ВµРЎР‚РЎвЂљР С‘Р С”Р В°Р В»РЎРЉР Р…Р В°РЎРЏ Р С‘Р В»Р В»РЎР‹РЎРѓРЎвЂљРЎР‚Р В°РЎвЂ Р С‘РЎРЏ 720Р“вЂ”1008 (5:7) Р С‘Р В· public/heroes", () => {
+describe("портреты героев", () => {
+  it("у каждой карты-героя есть вертикальная иллюстрация из public/heroes, а у зеркала Терора — свой отдельный арт", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     expect(heroes).toHaveLength(53);
-    expect(readdirSync(join(process.cwd(), "public", "heroes")).sort()).toEqual(
-      heroes.map((card) => `${card.id}.jpg`).sort(),
+    expect(TOKEN_CARDS.map((card) => card.id)).toEqual(["terrorblade-mirror"]);
+    // Токен зеркала не входит в коллекцию, пул и наборы по умолчанию, но
+    // картинка у него своя — не копия портрета ТерорБлейда.
+    expect(CARDS.some((card) => card.id === "terrorblade-mirror")).toBe(false);
+    expect(poolIds("dire")).not.toContain("terrorblade-mirror");
+    expect(defaultDeckIds("dire")).not.toContain("terrorblade-mirror");
+    expect(cardArt("terrorblade-mirror")).toBe(
+      "/heroes/terrorblade-mirror.jpg",
     );
+    expect(readdirSync(join(process.cwd(), "public", "heroes")).sort()).toEqual(
+      [
+        ...heroes.map((card) => `${card.id}.jpg`),
+        "terrorblade-mirror.jpg",
+      ].sort(),
+    );
+    for (const card of [...heroes, ...TOKEN_CARDS]) {
+      const file = join(process.cwd(), "public", "heroes", `${card.id}.jpg`);
+      expect(existsSync(file), `нет иллюстрации для ${card.id}`).toBe(true);
+      const bytes = readFileSync(file);
+      const ownerArt =
+        card.id === "terrorblade" || card.id === "terrorblade-mirror";
+      // 52 героя — 720×1008 (5:7); присланный арт ТерорБлейда и его зеркала — 1248×2048.
+      expect(jpegSize(bytes), `не разобрана картинка ${card.id}`).toEqual(
+        ownerArt ? [1248, 2048] : [720, 1008],
+      );
+      expect(ownerArt || 720 * 7 === 1008 * 5).toBe(true);
+    }
     for (const card of heroes) {
       expect(cardArt(card.id)).toBe(`/heroes/${card.id}.jpg`);
-      const file = join(process.cwd(), "public", "heroes", `${card.id}.jpg`);
-      expect(
-        existsSync(file),
-        `Р Р…Р ВµРЎвЂљ Р С‘Р В»Р В»РЎР‹РЎРѓРЎвЂљРЎР‚Р В°РЎвЂ Р С‘Р С‘ Р Т‘Р В»РЎРЏ ${card.id}`,
-      ).toBe(true);
-      const bytes = readFileSync(file);
-      expect(
-        jpegSize(bytes),
-        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${card.id}`,
-      ).toEqual([720, 1008]);
-      expect(720 * 7).toBe(1008 * 5);
     }
   });
-  it("Р Р†РЎРѓР Вµ 53 Р В°РЎР‚РЎвЂљР В° РЎР‚Р В°Р В·Р В»Р С‘РЎвЂЎР Р…РЎвЂ№, Р В° Р Р…Р С•Р Р†РЎвЂ№Р Вµ Р С–Р ВµРЎР‚Р С•Р С‘, Р С™РЎР‚Р С•Р Р†Р С•Р С‘РЎРѓР С”Р В°РЎвЂљР ВµР В»РЎРЉ, Р вЂ™Р В°РЎР‚Р В»Р С•Р С” Р С‘ Р РЃР В°Р СР В°Р Р… РЎвЂљР ВµР Р…Р ВµР в„– РЎРѓР С•Р Р†Р С—Р В°Р Т‘Р В°РЎР‹РЎвЂљ РЎРѓ Р С—РЎР‚Р С‘РЎРѓР В»Р В°Р Р…Р Р…РЎвЂ№Р СР С‘ РЎвЂћР В°Р в„–Р В»Р В°Р СР С‘ Р Р†Р В»Р В°Р Т‘Р ВµР В»РЎРЉРЎвЂ Р В°", () => {
+  it("все 53 арта различны, а новые герои, Кровоискатель, Варлок, Шаман теней и зеркало Терора совпадают с присланными файлами владельца", () => {
     const heroes = CARDS.filter((card) => card.kind === "hero");
     const hashes = new Map<string, string>();
     for (const card of heroes) {
@@ -429,7 +452,21 @@ describe("Р С—Р С•РЎР‚РЎвЂљРЎР‚Р ВµРЎвЂљРЎв
       "b684db2764e93d593bda049793a799cd5b3f9be26ac665fcf732f1efbfff5b93",
     );
     expect(hashes.get("terrorblade")).toBe(
-      "108a440278b1dab3602b391ee74ffbd4d1a5ff84376a7ba8d4c59d8c230050de",
+      "ac5240fbdbe7c3dca4f8604c9599c8a05eb121266f4abf997f9f44d3c0ea8401",
+    );
+    const mirrorHash = createHash("sha256")
+      .update(
+        readFileSync(
+          join(process.cwd(), "public", "heroes", "terrorblade-mirror.jpg"),
+        ),
+      )
+      .digest("hex");
+    expect(mirrorHash).toBe(
+      "ffffa04868cd5cf9b442d6cd4bebc3963c40d4f6e45df0b8478ab16ace3c2383",
+    );
+    expect(hashes.has("terrorblade-mirror")).toBe(false);
+    expect(new Set([...hashes.values(), mirrorHash]).size).toBe(
+      heroes.length + 1,
     );
     expect(hashes.get("magnotaur")).toBe(
       "19619aab05c6f5f6228b387fec6d51a5355e8fffd81f4c7894ba6a98d12ff96d",
@@ -446,8 +483,8 @@ describe("Р С—Р С•РЎР‚РЎвЂљРЎР‚Р ВµРЎвЂљРЎв
   });
 });
 
-describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р С•РЎРѓР С•Р В±Р Р…Р С•РЎРѓРЎвЂљР С‘", () => {
-  it("Р С”Р В°РЎР‚РЎвЂљР В° Р В»Р С•Р В¶Р С‘РЎвЂљРЎРѓРЎРЏ Р Р† РЎРѓР Р†Р С•Р в„– РЎР‚РЎРЏР Т‘, Р С—Р ВµРЎР‚Р Р†РЎвЂ№Р в„– Р С–Р ВµРЎР‚Р С•Р в„– Р РЋР Р†Р ВµРЎвЂљР В° Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ, РЎвЂ¦Р С•Р Т‘ Р С—Р ВµРЎР‚Р ВµРЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ РЎРѓР С•Р С—Р ВµРЎР‚Р Р…Р С‘Р С”РЎС“", () => {
+describe("ходы и способности", () => {
+  it("карта ложится в свой ряд, первый герой Света получает благословение, ход переходит сопернику", () => {
     const game = createGame(seededRng(3));
     const jug = giveCard(game, "radiant", "juggernaut");
     const afterPlay = playCard(game, "radiant", jug.uid);
@@ -469,7 +506,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(playerPower(next, "dire")).toBeGreaterThan(0);
   });
 
-  it("РЎвЂЎРЎС“Р В¶Р С•Р в„– РЎвЂ¦Р С•Р Т‘ Р С‘ Р С—Р С•Р Р†РЎвЂљР С•РЎР‚Р Р…Р В°РЎРЏ Р С”Р В°РЎР‚РЎвЂљР В° Р С•РЎвЂљР С”Р В»Р С•Р Р…РЎРЏРЎР‹РЎвЂљРЎРѓРЎРЏ", () => {
+  it("чужой ход и повторная карта отклоняются", () => {
     const game = createGame(seededRng(3));
     const jug = giveCard(game, "radiant", "juggernaut");
     const direCard = game.players.dire.hand[0];
@@ -478,7 +515,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(playCard(once, "radiant", jug.uid)).toBe(once);
   });
 
-  it("Р В±Р С•Р ВµР Р†Р С•Р в„– Р Т‘РЎС“РЎвЂ¦ Р Т‘Р В°РЎвЂРЎвЂљ +1 Р С•РЎРѓРЎвЂљР В°Р В»РЎРЉР Р…РЎвЂ№Р С РЎРѓР Р†Р С•Р С‘Р С Р С”Р В°РЎР‚РЎвЂљР В°Р С РЎвЂљР С•Р В»РЎРЉР С”Р С• Р Р† РЎРЊРЎвЂљР С•Р С РЎР‚РЎРЏР Т‘РЎС“", () => {
+  it("боевой дух даёт +1 остальным своим картам только в этом ряду", () => {
     const game = createGame(seededRng(11));
     placeUnit(game, "radiant", "ranged", 5);
     placeUnit(game, "radiant", "melee", 4);
@@ -486,13 +523,13 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     const next = playCard(game, "radiant", cm.uid);
 
     const ranged = next.players.radiant.board.ranged;
-    // Р С™РЎР‚Р С‘РЎРѓРЎвЂљР В°Р В»РЎРЉР Р…Р В°РЎРЏ Р Т‘Р ВµР Р†Р В° РІР‚вЂќ Р С—Р ВµРЎР‚Р Р†РЎвЂ№Р в„– Р С–Р ВµРЎР‚Р С•Р в„– Р РЋР Р†Р ВµРЎвЂљР В°: 3 + 1 Р С•РЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘РЎРЏ Р В·Р В°РЎР‚Р С‘.
+    // Кристальная дева — первый герой Света: 3 + 1 от благословения зари.
     expect(ranged.map((u) => u.power)).toEqual([6, 3 + DAWN_BONUS]);
     expect(rowPower(next, "radiant", "melee")).toBe(4);
     expect(rowPower(next, "radiant", "ranged")).toBe(5 + 4 + 1);
   });
 
-  it("Р С—Р С•Р В»Р С”Р С•Р Р†Р С•Р Т‘Р ВµРЎвЂ  РЎС“Р Т‘Р Р†Р В°Р С‘Р Р†Р В°Р ВµРЎвЂљ РЎРѓР С‘Р В»РЎС“ Р С•РЎРѓРЎвЂљР В°Р В»РЎРЉР Р…РЎвЂ№РЎвЂ¦ РЎРѓР Р†Р С•Р С‘РЎвЂ¦ Р С”Р В°РЎР‚РЎвЂљ Р Р† РЎР‚РЎРЏР Т‘РЎС“", () => {
+  it("полководец удваивает силу остальных своих карт в ряду", () => {
     const game = createGame(seededRng(12));
     placeUnit(game, "radiant", "melee", 5);
     placeUnit(game, "radiant", "melee", 3);
@@ -500,11 +537,11 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     const next = playCard(game, "radiant", kunkka.uid);
 
     const powers = next.players.radiant.board.melee.map((u) => u.power);
-    // Р С™РЎС“Р Р…Р С”Р В° Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ +1 Р С•РЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘РЎРЏ Р В·Р В°РЎР‚Р С‘, РЎРѓР С•РЎР‹Р В·Р Р…Р С‘Р С”Р С‘ РЎС“Р Т‘Р Р†Р С•Р ВµР Р…РЎвЂ№.
+    // Кунка получает +1 от благословения зари, союзники удвоены.
     expect(powers).toEqual([10, 6, 7 + DAWN_BONUS]);
   });
 
-  it("Р В·Р В°Р В»Р С— Р В±РЎРЉРЎвЂРЎвЂљ РЎРѓР С‘Р В»РЎРЉР Р…Р ВµР в„–РЎв‚¬РЎС“РЎР‹ Р С”Р В°РЎР‚РЎвЂљРЎС“ Р Р†РЎР‚Р В°Р С–Р В° Р Р† РЎвЂљР С•Р С Р В¶Р Вµ РЎР‚РЎРЏР Т‘РЎС“", () => {
+  it("залп бьёт сильнейшую карту врага в том же ряду", () => {
     const game = createGame(seededRng(13));
     const strong = placeUnit(game, "dire", "melee", 5);
     const weak = placeUnit(game, "dire", "melee", 3);
@@ -517,7 +554,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(next.players.dire.discard).toHaveLength(0);
   });
 
-  it("Р В·Р В°Р В»Р С— Р Т‘Р С•Р В±Р С‘Р Р†Р В°Р ВµРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎС“ РЎРѓ РЎРѓР С‘Р В»Р С•Р в„– 0 Р С‘ Р СР ВµР Р…РЎРЉРЎв‚¬Р Вµ, Р С•Р Р…Р В° РЎС“РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ Р Р† РЎРѓР В±РЎР‚Р С•РЎРѓ", () => {
+  it("залп добивает карту с силой 0 и меньше, она уходит в сброс", () => {
     const game = createGame(seededRng(14));
     const victim = placeUnit(game, "dire", "melee", 2);
     const shaker = giveCard(game, "radiant", "earthshaker");
@@ -529,7 +566,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(rowPower(next, "radiant", "melee")).toBe(6 + DAWN_BONUS);
   });
 
-  it("Р В»Р ВµР С”Р В°РЎР‚РЎРЉ Р Р†Р С•Р В·Р Р†РЎР‚Р В°РЎвЂ°Р В°Р ВµРЎвЂљ РЎРѓР С‘Р В»РЎРЉР Р…Р ВµР в„–РЎв‚¬РЎС“РЎР‹ Р С”Р В°РЎР‚РЎвЂљРЎС“ Р С‘Р В· РЎРѓР В±РЎР‚Р С•РЎРѓР В° Р Р† РЎРѓР Р†Р С•Р в„– РЎР‚РЎРЏР Т‘", () => {
+  it("лекарь возвращает сильнейшую карту из сброса в свой ряд", () => {
     const game = createGame(seededRng(15));
     const player = game.players.radiant;
     const weak = giveCard(game, "radiant", "dragon-knight");
@@ -547,7 +584,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(ranged.map((u) => u.uid)).not.toContain(weak.uid);
     expect(next.players.radiant.discard.map((u) => u.uid)).toEqual([weak.uid]);
     expect(ranged.find((u) => u.uid === strong.uid)?.row).toBe("ranged");
-    // Р вЂќР В°Р В·Р В·Р В» Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ Р В·Р В°РЎР‚Р С‘, Р В° Р Р†Р ВµРЎР‚Р Р…РЎС“Р Р†РЎв‚¬Р В°РЎРЏРЎРѓРЎРЏ Р СљР С‘РЎР‚Р В°Р Р…Р В° РІР‚вЂќ Р Р…Р ВµРЎвЂљ.
+    // Даззл получает благословение зари, а вернувшаяся Мирана — нет.
     expect(ranged.find((u) => u.uid === strong.uid)?.power).toBe(8);
     expect(ranged.find((u) => u.uid === dazzle.uid)?.power).toBe(
       3 + DAWN_BONUS,
@@ -555,7 +592,7 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(rowPower(next, "radiant", "ranged")).toBe(8 + 3 + DAWN_BONUS);
   });
 
-  it("РЎв‚¬Р С—Р С‘Р С•Р Р… Р Р†РЎРѓРЎвЂљР В°РЎвЂРЎвЂљ Р С” Р Р†РЎР‚Р В°Р С–РЎС“, Р В° РЎРѓРЎвЂ№Р С–РЎР‚Р В°Р Р†РЎв‚¬Р С‘Р в„– Р В±Р ВµРЎР‚РЎвЂРЎвЂљ 2 Р С”Р В°РЎР‚РЎвЂљРЎвЂ№", () => {
+  it("шпион встаёт к врагу, а сыгравший берёт 2 карты", () => {
     const game = createGame(seededRng(16));
     const spy = giveCard(game, "radiant", "bounty-hunter");
     const handBefore = game.players.radiant.hand.length;
@@ -567,14 +604,73 @@ describe("РЎвЂ¦Р С•Р Т‘РЎвЂ№ Р С‘ РЎРѓР С—Р�
     expect(next.players.radiant.hand).toHaveLength(handBefore - 1 + 2);
     expect(next.players.radiant.deck).toHaveLength(deckBefore - 2);
     expect(playerPower(next, "dire")).toBe(2);
-    // Р РЃР С—Р С‘Р С•Р Р… Р Р…Р Вµ Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ Р С‘ Р Р…Р Вµ РЎР‚Р В°РЎРѓРЎвЂ¦Р С•Р Т‘РЎС“Р ВµРЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ Р В·Р В°РЎР‚Р С‘.
+    // Шпион не получает и не расходует благословение зари.
     expect(next.players.radiant.dawnReady).toBe(true);
     expect(next.turn).toBe("dire");
   });
+
+  it("ТерорБлейд ставит зеркала по бокам в выбранном ряду — и в ближнем, и в дальнем", () => {
+    const game = createGame(seededRng(17));
+    game.turn = "dire";
+    const tb = giveNewCard(game, "dire", "terrorblade");
+    const melee = playCard(game, "dire", tb.uid);
+    const meleeRow = melee.players.dire.board.melee;
+    expect(meleeRow.map((u) => u.defId)).toEqual([
+      "terrorblade-mirror",
+      "terrorblade",
+      "terrorblade-mirror",
+    ]);
+    expect(meleeRow[1].uid).toBe(tb.uid);
+    expect(meleeRow.map((u) => u.power)).toEqual([1, 8, 1]);
+    for (const clone of [meleeRow[0], meleeRow[2]]) {
+      expect(clone.row).toBe("melee");
+      expect(clone.ability).toBe("none");
+      expect(cardById(clone.defId).token).toBe(true);
+    }
+    expect(melee.players.dire.board.ranged).toHaveLength(0);
+    expect(rowPower(melee, "dire", "melee")).toBe(10);
+    expect(
+      melee.log.some((entry) => entry.text.includes("зеркальный раскол")),
+    ).toBe(true);
+
+    const alt = createGame(seededRng(18));
+    alt.turn = "dire";
+    const tbAlt = giveNewCard(alt, "dire", "terrorblade");
+    const ranged = playCard(alt, "dire", tbAlt.uid, "ranged");
+    expect(ranged.players.dire.board.melee).toHaveLength(0);
+    const rangedRow = ranged.players.dire.board.ranged;
+    expect(rangedRow.map((u) => u.defId)).toEqual([
+      "terrorblade-mirror",
+      "terrorblade",
+      "terrorblade-mirror",
+    ]);
+    expect(rangedRow[1].uid).toBe(tbAlt.uid);
+    expect(rangedRow.every((u) => u.row === "ranged")).toBe(true);
+    expect(rowPower(ranged, "dire", "ranged")).toBe(10);
+  });
+
+  it("Зеркала Терора исчезают с поля в новом раунде и не попадают в сброс", () => {
+    let state = createGame(seededRng(19));
+    state.turn = "dire";
+    const tb = giveNewCard(state, "dire", "terrorblade");
+    state = playCard(state, "dire", tb.uid);
+    state = pass(state, "radiant");
+    state = pass(state, "dire");
+    expect(state.phase).toBe("roundEnd");
+    state = startNextRound(state);
+    expect(state.players.dire.board.melee).toHaveLength(0);
+    expect(state.players.dire.board.ranged).toHaveLength(0);
+    const discardIds = state.players.dire.discard.map((u) => u.defId);
+    expect(discardIds).toContain("terrorblade");
+    expect(discardIds).not.toContain("terrorblade-mirror");
+    expect(
+      state.players.dire.discard.some((u) => cardById(u.defId).token),
+    ).toBe(false);
+  });
 });
 
-describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎРЏРЎРѓР Р…Р В°РЎРЏ Р С—Р С•Р С–Р С•Р Т‘Р В°", () => {
-  it("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С•Р С—РЎС“РЎРѓР С”Р В°Р ВµРЎвЂљ РЎРѓР С‘Р В»РЎС“ Р С”Р В°РЎР‚РЎвЂљ РЎР‚РЎРЏР Т‘Р В° РЎС“ Р С•Р В±Р ВµР С‘РЎвЂ¦ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р… Р Т‘Р С• 1, Р Р†Р С”Р В»РЎР‹РЎвЂЎР В°РЎРЏ Р Р†РЎвЂ№РЎв‚¬Р ВµР Т‘РЎв‚¬Р С‘РЎвЂ¦ Р С—Р С•Р В·Р В¶Р Вµ", () => {
+describe("погода и ясная погода", () => {
+  it("погода опускает силу карт ряда у обеих сторон до 1, включая вышедших позже", () => {
     const game = createGame(seededRng(30));
     placeUnit(game, "radiant", "melee", 6);
     placeUnit(game, "dire", "melee", 8);
@@ -599,7 +695,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(rowPower(later, "radiant", "melee")).toBe(1);
   });
 
-  it("РЎРЏРЎРѓР Р…Р В°РЎРЏ Р С—Р С•Р С–Р С•Р Т‘Р В° РЎРѓР Р…Р С‘Р СР В°Р ВµРЎвЂљ Р Р†РЎРѓРЎР‹ Р С—Р С•Р С–Р С•Р Т‘РЎС“ РЎРѓР С• Р Р†РЎРѓР ВµРЎвЂ¦ РЎР‚РЎРЏР Т‘Р С•Р Р† Р С‘ Р Р†Р С•Р В·Р Р†РЎР‚Р В°РЎвЂ°Р В°Р ВµРЎвЂљ Р С—Р С•Р В»Р Р…РЎС“РЎР‹ РЎРѓР С‘Р В»РЎС“", () => {
+  it("ясная погода снимает всю погоду со всех рядов и возвращает полную силу", () => {
     const game = createGame(seededRng(31));
     placeUnit(game, "radiant", "melee", 6);
     placeUnit(game, "dire", "melee", 8);
@@ -610,29 +706,23 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
       giveCard(game, "radiant", "radiant-frost").uid,
     );
     state = playCard(state, "dire", giveCard(state, "dire", "dire-fog").uid);
-    expect(state.weather).toEqual({ melee: true, ranged: true, siege: false });
-    expect(state.weatherBy).toEqual({
-      melee: "radiant",
-      ranged: "dire",
-      siege: null,
+    expect(state.weather).toEqual({ melee: true, ranged: true });
+    expect(state.weatherBy).toEqual({ melee: "radiant", ranged: "dire" });
+    expect(state.weatherCard).toEqual({
+      melee: "radiant-frost",
+      ranged: "dire-fog",
     });
     expect(rowPower(state, "radiant", "melee")).toBe(1);
-    expect(rowPower(state, "dire", "ranged")).toBe(2);
+    expect(rowPower(state, "dire", "melee")).toBe(1);
+    expect(rowPower(state, "dire", "ranged")).toBe(1);
 
     state = pass(state, "dire");
     const clear = giveCard(state, "radiant", "radiant-clear");
     const cleared = playCard(state, "radiant", clear.uid);
 
-    expect(cleared.weather).toEqual({
-      melee: false,
-      ranged: false,
-      siege: false,
-    });
-    expect(cleared.weatherBy).toEqual({
-      melee: null,
-      ranged: null,
-      siege: null,
-    });
+    expect(cleared.weather).toEqual({ melee: false, ranged: false });
+    expect(cleared.weatherBy).toEqual({ melee: null, ranged: null });
+    expect(cleared.weatherCard).toEqual({ melee: null, ranged: null });
     expect(rowPower(cleared, "radiant", "melee")).toBe(6);
     expect(rowPower(cleared, "dire", "melee")).toBe(8);
     expect(rowPower(cleared, "dire", "ranged")).toBe(7);
@@ -641,7 +731,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     );
   });
 
-  it("Р В·Р В°Р В»Р С— Р С—Р С•Р Т‘ Р С—Р С•Р С–Р С•Р Т‘Р С•Р в„– Р В±РЎРЉРЎвЂРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎС“ РЎРѓ Р Р…Р В°Р С‘Р В±Р С•Р В»РЎРЉРЎв‚¬Р С‘Р С Р В·Р В°Р С—Р В°РЎРѓР С•Р С РЎРѓР С‘Р В»РЎвЂ№", () => {
+  it("залп под погодой бьёт карту с наибольшим запасом силы", () => {
     const game = createGame(seededRng(34));
     const weak = placeUnit(game, "dire", "melee", 5);
     const strong = placeUnit(game, "dire", "melee", 8);
@@ -660,7 +750,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(rowPower(state, "dire", "melee")).toBe(2);
   });
 
-  it("Р В»Р ВµР С”Р В°РЎР‚РЎРЉ Р Р…Р Вµ Р С—Р С•Р Т‘Р Р…Р С‘Р СР В°Р ВµРЎвЂљ Р С•РЎРѓР С•Р В±РЎвЂ№Р Вµ Р С”Р В°РЎР‚РЎвЂљРЎвЂ№ Р С‘Р В· РЎРѓР В±РЎР‚Р С•РЎРѓР В°", () => {
+  it("лекарь не поднимает особые карты из сброса", () => {
     const game = createGame(seededRng(35));
     const player = game.players.radiant;
     const special = player.deck.find((u) => cardById(u.defId).kind !== "hero")!;
@@ -693,7 +783,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     );
   });
 
-  it("РЎРЊРЎвЂћРЎвЂћР ВµР С”РЎвЂљРЎвЂ№ РЎР‚РЎРЏР Т‘Р В° РЎРѓР В±РЎР‚Р В°РЎРѓРЎвЂ№Р Р†Р В°РЎР‹РЎвЂљРЎРѓРЎРЏ РЎРѓ Р С—Р С•Р В»Р ВµР С Р С—Р ВµРЎР‚Р ВµР Т‘ Р Р…Р С•Р Р†РЎвЂ№Р С РЎР‚Р В°РЎС“Р Р…Р Т‘Р С•Р С", () => {
+  it("эффекты ряда сбрасываются с полем перед новым раундом", () => {
     let state = createGame(seededRng(37));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);
@@ -707,7 +797,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(state.weatherBy.melee).toBe("radiant");
     expect(isRowWeathered(state, "radiant", "melee")).toBe(true);
     expect(isRowWeathered(state, "dire", "melee")).toBe(true);
-    // Р СџР С•Р С–Р С•Р Т‘Р В° Р РЋР Р†Р ВµРЎвЂљР В° Р Р…Р Вµ РЎРѓР С—Р В°РЎРѓР В°Р ВµРЎвЂљ Р ВµР С–Р С• Р В±Р В»Р С‘Р В¶Р Р…Р С‘Р в„– РЎР‚РЎРЏР Т‘ (1), Р В° Р Т‘Р В°Р В»РЎРЉР Р…Р С‘Р в„– РЎР‚РЎРЏР Т‘ Р СћРЎРЉР СРЎвЂ№ Р Р…Р Вµ РЎвЂљРЎР‚Р С•Р Р…РЎС“РЎвЂљ (7).
+    // Погода Света не спасает его ближний ряд (1), а дальний ряд Тьмы не тронут (7).
     expect(rowPower(state, "radiant", "melee")).toBe(1);
     expect(rowPower(state, "dire", "melee")).toBe(1);
     expect(rowPower(state, "dire", "ranged")).toBe(7);
@@ -719,124 +809,110 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
 
     state = startNextRound(state);
     expect(state.round).toBe(2);
-    expect(state.weather).toEqual({
-      melee: false,
-      ranged: false,
-      siege: false,
-    });
-    expect(state.weatherBy).toEqual({
-      melee: null,
-      ranged: null,
-      siege: null,
-    });
+    expect(state.weather).toEqual({ melee: false, ranged: false });
+    expect(state.weatherBy).toEqual({ melee: null, ranged: null });
+    expect(state.weatherCard).toEqual({ melee: null, ranged: null });
     expect(isRowWeathered(state, "radiant", "melee")).toBe(false);
     expect(isRowWeathered(state, "dire", "melee")).toBe(false);
     for (const side of ["radiant", "dire"] as Side[]) {
       expect(state.players[side].dawnReady).toBe(true);
     }
-    // Р В Р В°РЎС“Р Р…Р Т‘ 2 Р Р…Р В°РЎвЂЎР С‘Р Р…Р В°Р ВµРЎвЂљ Р СћРЎРЉР СР В°; Р С•Р Р…Р В° Р С—Р В°РЎРѓРЎС“Р ВµРЎвЂљ, Р С‘ Р РЋР Р†Р ВµРЎвЂљ Р С‘Р С–РЎР‚Р В°Р ВµРЎвЂљ Р С–Р ВµРЎР‚Р С•РЎРЏ РЎРѓ РЎвЂЎР С‘РЎРѓРЎвЂљРЎвЂ№Р С Р С—Р С•Р В»Р ВµР С.
+    // Раунд 2 начинает Тьма; она пасует, и Свет играет героя с чистым полем.
     state = pass(state, "dire");
     const jug = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", jug.uid);
     expect(rowPower(state, "radiant", "melee")).toBe(7 + DAWN_BONUS);
   });
 
-  it("РЎС“ Р Р†РЎРѓР ВµРЎвЂ¦ Р Р†Р С•РЎРѓРЎРЉР СР С‘ Р С•РЎРѓР С•Р В±РЎвЂ№РЎвЂ¦ Р С”Р В°РЎР‚РЎвЂљ РЎРѓР Р†Р С•Р С‘ Р С‘Р СР ВµР Р…Р В°, Р С—РЎР‚Р В°Р Р†Р С‘Р В»Р В°, РЎР‚Р В°Р СР С•РЎвЂЎР Р…РЎвЂ№Р Вµ Р В°РЎР‚РЎвЂљРЎвЂ№ 1120Р“вЂ”1568 Р С‘ РЎвЂЎР С‘РЎРѓРЎвЂљРЎвЂ№Р Вµ Р С—Р С•Р В»Р Р…Р С•РЎвЂћР С•РЎР‚Р СР В°РЎвЂљР Р…РЎвЂ№Р Вµ Р В°РЎР‚РЎвЂљРЎвЂ№ Р Р†Р В»Р В°Р Т‘Р ВµР В»РЎРЉРЎвЂ Р В°", () => {
+  it("у всех восьми особых карт свои имена, правила, рамочные арты 1120×1568 и чистые полноформатные арты владельца", () => {
     expect(cardById("dire-fog")).toMatchObject({
-      name: "Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
+      name: "Туман Айсрака",
       latin: "Aisrak's Fog",
     });
     expect(cardById("dire-rain")).toMatchObject({
-      name: "Р С™Р В°РЎР‚Р В° Р СљР ВµР в„–Р Т‘Р ВµР Р…",
+      name: "Кара Мейден",
       latin: "Maiden's Bane",
     });
     expect(cardById("radiant-fog")).toMatchObject({
-      name: "Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…",
+      name: "Кромешный туман",
       latin: "Impenetrable Fog",
     });
     expect(cardById("radiant-rain")).toMatchObject({
-      name: "Р РЋР В»Р ВµР Т‘ Р вЂњРЎР‚Р С•Р СР С•Р Р†Р ВµРЎР‚Р В¶РЎвЂ Р В°",
+      name: "След Громовержца",
       latin: "Thunderer's Trail",
     });
     expect(cardById("radiant-frost")).toMatchObject({
-      name: "Р вЂєР ВµР Т‘РЎРЏР Р…Р С•Р в„– Р РЃР С‘Р С—",
+      name: "Ледяной Шип",
       latin: "Ice Spike",
     });
     expect(cardById("dire-frost")).toMatchObject({
-      name: "Р вЂРЎС“РЎР‚РЎРЏ Р С’Р в„–РЎРѓРЎР‚Р С•Р С”Р В°",
+      name: "Буря Айсрока",
       latin: "Aisrok's Storm",
     });
     expect(cardById("radiant-clear")).toMatchObject({
-      name: "Р РЋР Р†Р ВµРЎвЂљ Р СџР В°Р Т‘РЎв‚¬Р ВµР С–Р С•",
+      name: "Свет Падшего",
       latin: "Light of the Fallen",
       kind: "clear",
       row: null,
       fullArt: "/weather/radiant-clear-full.jpeg",
     });
     expect(cardById("dire-clear")).toMatchObject({
-      name: "Р вЂ™Р В·Р С–Р В»РЎРЏР Т‘ Р РЋР ВµР В»Р ВµР СР С‘Р Р…РЎвЂ№",
+      name: "Взгляд Селемины",
       latin: "Selemine's Gaze",
       kind: "clear",
       row: null,
       fullArt: "/weather/dire-clear-full.jpeg",
     });
 
-    expect(weatherName("ranged", "dire")).toBe(
-      "Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
+    expect(weatherName("ranged", "dire")).toBe("Туман Айсрака");
+    expect(weatherName("ranged", "radiant")).toBe("Кромешный туман");
+    expect(weatherName("melee", "dire")).toBe("Буря Айсрока");
+    expect(weatherName("melee", "radiant")).toBe("Ледяной Шип");
+    expect(weatherName("melee", null)).toBe("Мороз");
+    expect(weatherName("ranged", null)).toBe("Туман");
+    // Глобальный ливень называется по своей карте в любом ряду.
+    expect(weatherName("melee", "dire", "dire-rain")).toBe("Кара Мейден");
+    expect(weatherName("ranged", "dire", "dire-rain")).toBe("Кара Мейден");
+    expect(weatherName("melee", "radiant", "radiant-rain")).toBe(
+      "След Громовержца",
     );
-    expect(weatherName("ranged", "radiant")).toBe(
-      "Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…",
-    );
-    expect(weatherName("ranged", "dire")).toBe(
-      "Р С™Р В°РЎР‚Р В° Р СљР ВµР в„–Р Т‘Р ВµР Р…",
-    );
-    expect(weatherName("ranged", "radiant")).toBe(
-      "Р РЋР В»Р ВµР Т‘ Р вЂњРЎР‚Р С•Р СР С•Р Р†Р ВµРЎР‚Р В¶РЎвЂ Р В°",
-    );
-    expect(weatherName("melee", "dire")).toBe(
-      "Р вЂРЎС“РЎР‚РЎРЏ Р С’Р в„–РЎРѓРЎР‚Р С•Р С”Р В°",
-    );
-    expect(weatherName("melee", "radiant")).toBe(
-      "Р вЂєР ВµР Т‘РЎРЏР Р…Р С•Р в„– Р РЃР С‘Р С—",
-    );
-    expect(weatherName("melee", null)).toBe("Р СљР С•РЎР‚Р С•Р В·");
-    expect(weatherName("ranged", null)).toBe(
-      "Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…",
+    expect(weatherName("ranged", "radiant", "radiant-rain")).toBe(
+      "След Громовержца",
     );
 
-    expect(cardRule(cardById("dire-fog"))).toBe(
-      "Р СћРЎРЉР СР В°: РЎРѓР С‘Р В»Р В° Р С”Р В°РЎР‚РЎвЂљ Р СћРЎРЉР СРЎвЂ№ Р Р† РЎРЊРЎвЂљР С•Р С РЎР‚РЎРЏР Т‘РЎС“ 2, Р Р†РЎР‚Р В°Р С–Р В° РІР‚вЂќ 1",
-    );
-    expect(cardRule(cardById("dire-rain"))).toBe(
-      "Р СћРЎРЉР СР В°: РЎРѓР С‘Р В»Р В° Р С”Р В°РЎР‚РЎвЂљ Р СћРЎРЉР СРЎвЂ№ Р Р† РЎРЊРЎвЂљР С•Р С РЎР‚РЎРЏР Т‘РЎС“ 1, Р Р†РЎР‚Р В°Р С–Р В° РІР‚вЂќ 0",
-    );
+    expect(cardRule(cardById("dire-fog"))).toBe(SPECIAL_INFO.weather.text);
+    expect(cardRule(cardById("dire-rain"))).toBe(SPECIAL_INFO.weather.text);
     for (const id of [
       "radiant-frost",
       "dire-frost",
       "radiant-fog",
+      "dire-fog",
       "radiant-rain",
+      "dire-rain",
     ]) {
       expect(cardRule(cardById(id))).toBe(SPECIAL_INFO.weather.text);
     }
-    expect(weatherRule("ranged", "dire")).toBe(cardRule(cardById("dire-fog")));
-    expect(weatherRule("ranged", "dire")).toBe(cardRule(cardById("dire-rain")));
+    expect(cardRule(cardById("radiant-clear"))).toBe(SPECIAL_INFO.clear.text);
+    expect(cardRule(cardById("dire-clear"))).toBe(SPECIAL_INFO.clear.text);
+    expect(weatherRule("ranged", "dire")).toBe(SPECIAL_INFO.weather.text);
+    expect(weatherRule("melee", "dire", "dire-rain")).toBe(
+      SPECIAL_INFO.weather.text,
+    );
     expect(weatherRule("ranged", null)).toBe(SPECIAL_INFO.weather.text);
 
-    for (const [side, source, row, expected] of [
-      ["dire", "dire", "ranged", 2],
-      ["radiant", "dire", "ranged", 1],
-      ["dire", "dire", "ranged", 1],
-      ["radiant", "dire", "ranged", 0],
-      ["dire", "dire", "melee", 1],
-      ["radiant", "dire", "melee", 1],
-      ["dire", "radiant", "ranged", 1],
-      ["radiant", "radiant", "ranged", 1],
-      ["dire", "radiant", "ranged", 1],
-      ["radiant", "radiant", "ranged", 1],
-      ["dire", null, "ranged", 1],
-      ["radiant", null, "ranged", 1],
+    for (const [side, source, row] of [
+      ["dire", "dire", "ranged"],
+      ["radiant", "dire", "ranged"],
+      ["dire", "dire", "melee"],
+      ["radiant", "dire", "melee"],
+      ["dire", "radiant", "ranged"],
+      ["radiant", "radiant", "ranged"],
+      ["dire", "radiant", "melee"],
+      ["radiant", "radiant", "melee"],
+      ["dire", null, "ranged"],
+      ["radiant", null, "melee"],
     ] as const) {
-      expect(weatherPower(side, source, row)).toBe(expected);
+      expect(weatherPower(side, source, row)).toBe(1);
     }
 
     const artIds = [
@@ -852,47 +928,32 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     for (const id of artIds) {
       expect(weatherArt(id)).toBe(`/weather/${id}.jpg`);
       const file = join(process.cwd(), "public", "weather", `${id}.jpg`);
-      expect(existsSync(file), `Р Р…Р ВµРЎвЂљ Р В°РЎР‚РЎвЂљР В° ${id}`).toBe(
-        true,
-      );
+      expect(existsSync(file), `нет арта ${id}`).toBe(true);
       const bytes = readFileSync(file);
-      expect(
-        jpegSize(bytes),
-        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР С‘Р Р…Р С”Р В° ${id}`,
-      ).toEqual([1120, 1568]);
+      expect(jpegSize(bytes), `не разобрана картинка ${id}`).toEqual([
+        1120, 1568,
+      ]);
       expect(1120 * 7).toBe(1568 * 5);
     }
     for (const id of artIds) {
       const fullArt = cardById(id).fullArt;
-      expect(
-        fullArt,
-        `Р Р…Р ВµРЎвЂљ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
-      ).toBe(`/weather/${id}-full.jpeg`);
+      expect(fullArt, `нет чистого арта ${id}`).toBe(
+        `/weather/${id}-full.jpeg`,
+      );
       expect(zoomArt(id)).toBe(fullArt);
       const file = join(process.cwd(), "public", "weather", `${id}-full.jpeg`);
-      expect(
-        existsSync(file),
-        `Р Р…Р ВµРЎвЂљ РЎвЂћР В°Р в„–Р В»Р В° ${id}-full`,
-      ).toBe(true);
+      expect(existsSync(file), `нет файла ${id}-full`).toBe(true);
       const fullSize = jpegSize(readFileSync(file));
-      expect(
-        fullSize,
-        `Р Р…Р Вµ РЎР‚Р В°Р В·Р С•Р В±РЎР‚Р В°Р Р… РЎвЂЎР С‘РЎРѓРЎвЂљРЎвЂ№Р в„– Р В°РЎР‚РЎвЂљ ${id}`,
-      ).not.toBeNull();
+      expect(fullSize, `не разобран чистый арт ${id}`).not.toBeNull();
       const [fullWidth, fullHeight] = fullSize!;
-      expect(
+      expect(fullWidth, `нулевая ширина чистого арта ${id}`).toBeGreaterThan(0);
+      expect(fullHeight, `нулевая высота чистого арта ${id}`).toBeGreaterThan(
         fullWidth,
-        `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ РЎв‚¬Р С‘РЎР‚Р С‘Р Р…Р В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
-      ).toBeGreaterThan(0);
-      expect(
-        fullHeight,
-        `Р Р…РЎС“Р В»Р ВµР Р†Р В°РЎРЏ Р Р†РЎвЂ№РЎРѓР С•РЎвЂљР В° РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
-      ).toBeGreaterThan(fullWidth);
+      );
       if (id.endsWith("-clear")) {
-        expect(
-          fullSize,
-          `Р Р…Р Вµ РЎвЂљР С•РЎвЂљ РЎР‚Р В°Р В·Р СР ВµРЎР‚ РЎвЂЎР С‘РЎРѓРЎвЂљР С•Р С–Р С• Р В°РЎР‚РЎвЂљР В° ${id}`,
-        ).toEqual([1120, 1568]);
+        expect(fullSize, `не тот размер чистого арта ${id}`).toEqual([
+          1120, 1568,
+        ]);
       }
     }
     expect(zoomArt("axe")).toBe("/heroes/axe.jpg");
@@ -903,7 +964,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(weatherArt("juggernaut")).toBeNull();
   });
 
-  it("Р’В«Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°Р’В» Р СћРЎРЉР СРЎвЂ№ Р Т‘Р В°РЎвЂРЎвЂљ Р С”Р В°РЎР‚РЎвЂљР В°Р С Р СћРЎРЉР СРЎвЂ№ 2, Р В° Р С”Р В°РЎР‚РЎвЂљР В°Р С Р РЋР Р†Р ВµРЎвЂљР В° 1 Р Р† Р Т‘Р В°Р В»РЎРЉР Р…Р ВµР С РЎР‚РЎРЏР Т‘РЎС“ РІР‚вЂќ Р С‘ Р Р†РЎвЂ№РЎв‚¬Р ВµР Т‘РЎв‚¬Р С‘Р С Р С—Р С•Р В·Р В¶Р Вµ", () => {
+  it("«Туман Айсрака» Тьмы опускает карты обеих сторон в дальнем ряду до 1 — и вышедших позже", () => {
     const game = createGame(seededRng(70));
     placeUnit(game, "radiant", "ranged", 5);
     placeUnit(game, "dire", "ranged", 6);
@@ -912,17 +973,15 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     const next = playCard(game, "dire", giveCard(game, "dire", "dire-fog").uid);
 
     expect(next.weather.ranged).toBe(true);
+    expect(next.weather.melee).toBe(false);
     expect(next.weatherBy.ranged).toBe("dire");
-    expect(rowPower(next, "dire", "ranged")).toBe(2);
+    expect(next.weatherCard.ranged).toBe("dire-fog");
+    expect(rowPower(next, "dire", "ranged")).toBe(1);
     expect(rowPower(next, "radiant", "ranged")).toBe(1);
     expect(rowPower(next, "dire", "melee")).toBe(7);
-    expect(
-      next.log.some((entry) =>
-        entry.text.includes(
-          "Р СћРЎС“Р СР В°Р Р… Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°",
-        ),
-      ),
-    ).toBe(true);
+    expect(next.log.some((entry) => entry.text.includes("Туман Айсрака"))).toBe(
+      true,
+    );
 
     const ready = pass(next, "radiant");
     expect(ready.turn).toBe("dire");
@@ -932,16 +991,17 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
       (unit) => unit.uid === later.uid,
     );
     expect(newcomer).toBeDefined();
-    expect(unitPower(after, "dire", newcomer!)).toBe(2);
-    expect(rowPower(after, "dire", "ranged")).toBe(4);
+    expect(unitPower(after, "dire", newcomer!)).toBe(1);
+    expect(rowPower(after, "dire", "ranged")).toBe(2);
     expect(rowPower(after, "radiant", "ranged")).toBe(1);
   });
 
-  it("Р’В«Р С™Р В°РЎР‚Р В° Р СљР ВµР в„–Р Т‘Р ВµР Р…Р’В» Р СћРЎРЉР СРЎвЂ№ Р Т‘Р В°РЎвЂРЎвЂљ Р С”Р В°РЎР‚РЎвЂљР В°Р С Р СћРЎРЉР СРЎвЂ№ 1, Р В° Р С”Р В°РЎР‚РЎвЂљР В°Р С Р РЋР Р†Р ВµРЎвЂљР В° 0 Р Р† Р С•РЎРѓР В°Р Т‘Р Р…Р С•Р С РЎР‚РЎРЏР Т‘РЎС“", () => {
+  it("«Кара Мейден» Тьмы — ливень на всё поле: все карты обоих рядов бьют на 1", () => {
     const game = createGame(seededRng(72));
-    placeUnit(game, "radiant", "ranged", 5);
-    placeUnit(game, "dire", "ranged", 6);
+    placeUnit(game, "radiant", "melee", 5);
+    placeUnit(game, "dire", "melee", 6);
     placeUnit(game, "radiant", "ranged", 4);
+    placeUnit(game, "dire", "ranged", 3);
     game.turn = "dire";
     const next = playCard(
       game,
@@ -949,15 +1009,24 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
       giveCard(game, "dire", "dire-rain").uid,
     );
 
-    expect(next.weather.ranged).toBe(true);
-    expect(next.weatherBy.ranged).toBe("dire");
+    expect(next.weather).toEqual({ melee: true, ranged: true });
+    expect(next.weatherBy).toEqual({ melee: "dire", ranged: "dire" });
+    expect(next.weatherCard).toEqual({
+      melee: "dire-rain",
+      ranged: "dire-rain",
+    });
+    expect(rowPower(next, "dire", "melee")).toBe(1);
+    expect(rowPower(next, "radiant", "melee")).toBe(1);
     expect(rowPower(next, "dire", "ranged")).toBe(1);
-    expect(rowPower(next, "radiant", "ranged")).toBe(0);
-    expect(rowPower(next, "radiant", "ranged")).toBe(4);
-    expect(playerPower(next, "dire")).toBe(1);
-    expect(playerPower(next, "radiant")).toBe(4);
+    expect(rowPower(next, "radiant", "ranged")).toBe(1);
+    expect(playerPower(next, "dire")).toBe(2);
+    expect(playerPower(next, "radiant")).toBe(2);
+    expect(
+      next.log.some((entry) => entry.text.includes("ливень на всё поле")),
+    ).toBe(true);
 
     const ready = pass(next, "radiant");
+    expect(ready.turn).toBe("dire");
     const later = giveCard(ready, "dire", "pugna");
     const after = playCard(ready, "dire", later.uid);
     const newcomer = after.players.dire.board.ranged.find(
@@ -966,14 +1035,14 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(newcomer).toBeDefined();
     expect(unitPower(after, "dire", newcomer!)).toBe(1);
     expect(rowPower(after, "dire", "ranged")).toBe(2);
-    expect(rowPower(after, "radiant", "ranged")).toBe(0);
+    expect(rowPower(after, "radiant", "melee")).toBe(1);
+    expect(rowPower(after, "radiant", "ranged")).toBe(1);
   });
 
-  it("Р С—Р С•Р С–Р С•Р Т‘Р В° Р РЋР Р†Р ВµРЎвЂљР В° РЎРѓР С‘Р СР СР ВµРЎвЂљРЎР‚Р С‘РЎвЂЎР Р…Р В°: Р’В«Р вЂєР ВµР Т‘РЎРЏР Р…Р С•Р в„– Р РЃР С‘Р С—Р’В», Р’В«Р С™РЎР‚Р С•Р СР ВµРЎв‚¬Р Р…РЎвЂ№Р в„– РЎвЂљРЎС“Р СР В°Р Р…Р’В» Р С‘ Р’В«Р РЋР В»Р ВµР Т‘ Р вЂњРЎР‚Р С•Р СР С•Р Р†Р ВµРЎР‚Р В¶РЎвЂ Р В°Р’В» Р Т‘Р В°РЎР‹РЎвЂљ 1 Р Р†РЎРѓР ВµР С Р С”Р В°РЎР‚РЎвЂљР В°Р С РЎР‚РЎРЏР Т‘Р В°", () => {
-    for (const [cardId, row] of [
-      ["radiant-frost", "melee"],
-      ["radiant-fog", "ranged"],
-      ["radiant-rain", "ranged"],
+  it("погода Света симметрична: «Ледяной Шип» и «Кромешный туман» бьют по 1 в своём ряду, а «След Громовержца» — ливень на всё поле", () => {
+    for (const [cardId, row, otherRow] of [
+      ["radiant-frost", "melee", "ranged"],
+      ["radiant-fog", "ranged", "melee"],
     ] as const) {
       const state = createGame(seededRng(73));
       placeUnit(state, "radiant", row, 6);
@@ -984,13 +1053,36 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
         giveCard(state, "radiant", cardId).uid,
       );
       expect(next.weather[row]).toBe(true);
+      expect(next.weather[otherRow]).toBe(false);
       expect(next.weatherBy[row]).toBe("radiant");
+      expect(next.weatherCard[row]).toBe(cardId);
+      expect(rowPower(next, "radiant", row)).toBe(1);
+      expect(rowPower(next, "dire", row)).toBe(1);
+    }
+
+    const state = createGame(seededRng(76));
+    placeUnit(state, "radiant", "melee", 6);
+    placeUnit(state, "dire", "melee", 8);
+    placeUnit(state, "radiant", "ranged", 4);
+    placeUnit(state, "dire", "ranged", 3);
+    const next = playCard(
+      state,
+      "radiant",
+      giveCard(state, "radiant", "radiant-rain").uid,
+    );
+    expect(next.weather).toEqual({ melee: true, ranged: true });
+    expect(next.weatherBy).toEqual({ melee: "radiant", ranged: "radiant" });
+    expect(next.weatherCard).toEqual({
+      melee: "radiant-rain",
+      ranged: "radiant-rain",
+    });
+    for (const row of ["melee", "ranged"] as const) {
       expect(rowPower(next, "radiant", row)).toBe(1);
       expect(rowPower(next, "dire", row)).toBe(1);
     }
   });
 
-  it("Р’В«Р вЂРЎС“РЎР‚РЎРЏ Р С’Р в„–РЎРѓРЎР‚Р С•Р С”Р В°Р’В» Р СћРЎРЉР СРЎвЂ№ Р С•РЎРѓРЎвЂљР В°РЎвЂРЎвЂљРЎРѓРЎРЏ Р С•Р В±РЎвЂ°Р ВµР в„–: Р Р† Р В±Р В»Р С‘Р В¶Р Р…Р ВµР С РЎР‚РЎРЏР Т‘РЎС“ РЎС“ Р С•Р В±Р ВµР С‘РЎвЂ¦ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р… 1", () => {
+  it("«Буря Айсрока» Тьмы остаётся общей: в ближнем ряду у обеих сторон 1", () => {
     const state = createGame(seededRng(74));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);
@@ -1005,7 +1097,7 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(rowPower(next, "dire", "melee")).toBe(1);
   });
 
-  it("Р В±Р С•РЎвЂљ Р СћРЎРЉР СРЎвЂ№ Р Р†Р С‘Р Т‘Р С‘РЎвЂљ Р Р†РЎвЂ№Р С–Р С•Р Т‘РЎС“ Р’В«Р СћРЎС“Р СР В°Р Р…Р В° Р С’Р в„–РЎРѓРЎР‚Р В°Р С”Р В°Р’В» Р С‘ Р С—Р С•РЎРѓР В»Р Вµ Р Р…Р ВµР С–Р С• Р Т‘Р С•Р В±Р С‘Р Р†Р В°Р ВµРЎвЂљ Р Т‘Р В°Р В»РЎРЉР Р…Р С‘Р в„– РЎР‚РЎРЏР Т‘ РЎРѓ РЎРѓР С‘Р В»Р С•Р в„– 2", () => {
+  it("бот Тьмы видит выгоду «Тумана Айсрака» и опускает дальний ряд обеих сторон до 1", () => {
     const state = createGame(seededRng(75));
     placeUnit(state, "dire", "ranged", 6);
     placeUnit(state, "radiant", "ranged", 8);
@@ -1016,13 +1108,14 @@ describe("Р С—Р С•Р С–Р С•Р Т‘Р В° Р С‘ РЎР
     expect(action).toEqual({ type: "play", uid: fog.uid });
     const next = applyAiAction(state, "dire", action!);
     expect(next.weatherBy.ranged).toBe("dire");
-    expect(rowPower(next, "dire", "ranged")).toBe(2);
+    expect(next.weatherCard.ranged).toBe("dire-fog");
+    expect(rowPower(next, "dire", "ranged")).toBe(1);
     expect(rowPower(next, "radiant", "ranged")).toBe(1);
   });
 });
 
-describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…", () => {
-  it("Р РЋР Р†Р ВµРЎвЂљ: Р С—Р ВµРЎР‚Р Р†РЎвЂ№Р в„– Р С–Р ВµРЎР‚Р С•Р в„– Р С‘Р В· РЎР‚РЎС“Р С”Р С‘ Р В·Р В° РЎР‚Р В°РЎС“Р Р…Р Т‘ Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ +1, Р Р†РЎвЂљР С•РЎР‚Р С•Р в„– РІР‚вЂќ Р Р…Р ВµРЎвЂљ; Р Р† Р Р…Р С•Р Р†Р С•Р С РЎР‚Р В°РЎС“Р Р…Р Т‘Р Вµ Р В±Р В°РЎвЂћРЎвЂћ Р Р†Р С•Р В·Р Р†РЎР‚Р В°РЎвЂ°Р В°Р ВµРЎвЂљРЎРѓРЎРЏ", () => {
+describe("баффы сторон", () => {
+  it("Свет: первый герой из руки за раунд получает +1, второй — нет; в новом раунде бафф возвращается", () => {
     let state = createGame(seededRng(60));
     const jug = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", jug.uid);
@@ -1062,7 +1155,7 @@ describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР 
     ).toBe(7 + DAWN_BONUS);
   });
 
-  it("Р РЋР Р†Р ВµРЎвЂљ: РЎв‚¬Р С—Р С‘Р С•Р Р… Р Р…Р Вµ РЎР‚Р В°РЎРѓРЎвЂ¦Р С•Р Т‘РЎС“Р ВµРЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ Р С‘ Р Р…Р Вµ Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ Р ВµР С–Р С•", () => {
+  it("Свет: шпион не расходует благословение и не получает его", () => {
     let state = createGame(seededRng(61));
     const spy = giveCard(state, "radiant", "bounty-hunter");
     state = playCard(state, "radiant", spy.uid);
@@ -1082,7 +1175,7 @@ describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР 
     expect(state.players.radiant.dawnReady).toBe(false);
   });
 
-  it("Р РЋР Р†Р ВµРЎвЂљ: Р С–Р ВµРЎР‚Р С•Р в„–, Р Р†Р С•Р В·Р Р†РЎР‚Р В°РЎвЂ°РЎвЂР Р…Р Р…РЎвЂ№Р в„– Р вЂєР ВµР С”Р В°РЎР‚Р ВµР С, Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ Р Р…Р Вµ Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ", () => {
+  it("Свет: герой, возвращённый Лекарем, благословение не получает", () => {
     const game = createGame(seededRng(62));
     const player = game.players.radiant;
     const fallen = giveCard(game, "radiant", "mirana");
@@ -1098,7 +1191,7 @@ describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР 
     expect(ranged.find((u) => u.uid === fallen.uid)?.power).toBe(7);
   });
 
-  it("Р СћРЎРЉР СР В°: Р В·Р В°Р В»Р С—, РЎС“Р Р…Р С‘РЎвЂЎРЎвЂљР С•Р В¶Р С‘Р Р†РЎв‚¬Р С‘Р в„– Р Р†РЎР‚Р В°Р В¶Р ВµРЎРѓР С”РЎС“РЎР‹ Р С”Р В°РЎР‚РЎвЂљРЎС“, Р Т‘Р В°РЎвЂРЎвЂљ Р С–Р ВµРЎР‚Р С•РЎР‹ +1 Р С” РЎРѓР С‘Р В»Р Вµ", () => {
+  it("Тьма: залп, уничтоживший вражескую карту, даёт герою +1 к силе", () => {
     let state = createGame(seededRng(63));
     placeUnit(state, "radiant", "melee", 2);
     state = pass(state, "radiant");
@@ -1117,7 +1210,7 @@ describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР 
     ).toBe(true);
   });
 
-  it("Р СћРЎРЉР СР В°: Р Р…Р ВµР Т‘Р С•Р В±Р С‘РЎвЂљРЎвЂ№Р в„– Р Р†РЎР‚Р В°Р С– Р С‘ Р С—РЎС“РЎРѓРЎвЂљР С•Р в„– РЎР‚РЎРЏР Т‘ Р В¶Р В°РЎвЂљР Р†РЎС“ Р Р…Р Вµ Р Т‘Р В°РЎР‹РЎвЂљ, Р В° Р РЋР Р†Р ВµРЎвЂљРЎС“ РЎС“Р В±Р С‘Р в„–РЎРѓРЎвЂљР Р†Р С• Р В·Р В°Р В»Р С—Р С•Р С +1 Р Р…Р Вµ Р Т‘Р В°РЎвЂРЎвЂљ", () => {
+  it("Тьма: недобитый враг и пустой ряд жатву не дают, а Свету убийство залпом +1 не даёт", () => {
     let state = createGame(seededRng(64));
     placeUnit(state, "radiant", "melee", 5);
     state = pass(state, "radiant");
@@ -1149,8 +1242,8 @@ describe("Р В±Р В°РЎвЂћРЎвЂћРЎвЂ№ РЎРѓРЎвЂљР 
   });
 });
 
-describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р…Р Т‘РЎвЂ№", () => {
-  it("Р С—Р С•РЎРѓР В»Р Вµ Р С—Р В°РЎРѓР В° РЎРѓР С•Р С—Р ВµРЎР‚Р Р…Р С‘Р С” РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ Р С—Р С•Р Т‘РЎР‚РЎРЏР Т‘, РЎР‚Р В°РЎС“Р Р…Р Т‘ Р С”Р С•Р Р…РЎвЂЎР В°Р ВµРЎвЂљРЎРѓРЎРЏ Р С—Р С• Р Т‘Р Р†РЎС“Р С Р С—Р В°РЎРѓР В°Р С", () => {
+describe("пас и раунды", () => {
+  it("после паса соперник ходит подряд, раунд кончается по двум пасам", () => {
     const game = createGame(seededRng(4));
     const first = giveCard(game, "radiant", "juggernaut");
     let state = playCard(game, "radiant", first.uid);
@@ -1170,16 +1263,16 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     expect(state.roundWinner).toBe("radiant");
     expect(state.players.radiant.roundWins).toBe(1);
     expect(state.players.dire.roundWins).toBe(0);
-    // Р вЂќР В¶Р В°Р С–Р С–Р ВµРЎР‚Р Р…Р В°РЎС“РЎвЂљ РЎРѓ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р ВµР С Р В·Р В°РЎР‚Р С‘ (8) + Р вЂєР ВµРЎРѓР С•РЎР‚РЎС“Р В± (8).
+    // Джаггернаут с благословением зари (8) + Лесоруб (8).
     expect(playerPower(state, "radiant")).toBe(16);
   });
 
-  it("Р С—Р В°РЎРѓ Р Р…Р Вµ Р Р† РЎРѓР Р†Р С•Р в„– РЎвЂ¦Р С•Р Т‘ Р Р…Р С‘РЎвЂЎР ВµР С–Р С• Р Р…Р Вµ Р СР ВµР Р…РЎРЏР ВµРЎвЂљ", () => {
+  it("пас не в свой ход ничего не меняет", () => {
     const game = createGame(seededRng(4));
     expect(pass(game, "dire")).toBe(game);
   });
 
-  it("Р С—РЎС“РЎРѓРЎвЂљР В°РЎРЏ РЎР‚РЎС“Р С”Р В° РІР‚вЂќ Р В°Р Р†РЎвЂљР С•Р СР В°РЎвЂљР С‘РЎвЂЎР ВµРЎРѓР С”Р С‘Р в„– Р С—Р В°РЎРѓ", () => {
+  it("пустая рука — автоматический пас", () => {
     const game = createGame(seededRng(5));
     const only = giveCard(game, "radiant", "juggernaut");
     game.players.radiant.hand = [only];
@@ -1191,7 +1284,7 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     expect(next.turn).toBe("dire");
   });
 
-  it("Р Р…Р С‘РЎвЂЎРЎРЉРЎРЏ Р Р† РЎР‚Р В°РЎС“Р Р…Р Т‘Р Вµ Р Р…Р Вµ Р Т‘Р В°РЎвЂРЎвЂљ Р С”РЎР‚Р С‘РЎРѓРЎвЂљР В°Р В»Р В»Р С•Р Р†, РЎРѓР В»Р ВµР Т‘РЎС“РЎР‹РЎвЂ°Р С‘Р в„– РЎР‚Р В°РЎС“Р Р…Р Т‘ Р Р…Р В°РЎвЂЎР С‘Р Р…Р В°Р ВµРЎвЂљ Р Т‘РЎР‚РЎС“Р С–Р В°РЎРЏ РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…Р В°", () => {
+  it("ничья в раунде не даёт кристаллов, следующий раунд начинает другая сторона", () => {
     const game = createGame(seededRng(6));
     let state = pass(game, "radiant");
     state = pass(state, "dire");
@@ -1210,7 +1303,7 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     expect(state.players.dire.hand).toHaveLength(12);
   });
 
-  it("Р Р…Р С•Р Р†РЎвЂ№Р в„– РЎР‚Р В°РЎС“Р Р…Р Т‘ Р С•РЎвЂЎР С‘РЎвЂ°Р В°Р ВµРЎвЂљ Р С—Р С•Р В»Р Вµ, Р Т‘Р С•Р В±Р С‘РЎР‚Р В°Р ВµРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎвЂ№ Р С‘ Р Р…Р В°РЎвЂЎР С‘Р Р…Р В°Р ВµРЎвЂљ Р С—Р С•Р В±Р ВµР Т‘Р С‘РЎвЂљР ВµР В»РЎРЉ РЎР‚Р В°РЎС“Р Р…Р Т‘Р В°", () => {
+  it("новый раунд очищает поле, добирает карты и начинает победитель раунда", () => {
     const game = createGame(seededRng(7));
     const jug = giveCard(game, "radiant", "juggernaut");
     let state = playCard(game, "radiant", jug.uid);
@@ -1238,7 +1331,7 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     expect(next.players.dire.passed).toBe(false);
   });
 
-  it("Р СР В°РЎвЂљРЎвЂЎ Р С‘Р Т‘РЎвЂРЎвЂљ Р Т‘Р С• Р Т‘Р Р†РЎС“РЎвЂ¦ Р С—Р С•Р В±Р ВµР Т‘ Р С‘ Р В·Р В°Р С”Р В°Р Р…РЎвЂЎР С‘Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р Т‘Р С•РЎРѓРЎР‚Р С•РЎвЂЎР Р…Р С•", () => {
+  it("матч идёт до двух побед и заканчивается досрочно", () => {
     let state = createGame(seededRng(8));
     const cards = ["juggernaut", "timbersaw"];
 
@@ -1260,15 +1353,15 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     expect(startNextRound(state)).toBe(state);
   });
 
-  it("Р С—Р С•РЎРѓР В»Р Вµ РЎвЂљРЎР‚Р ВµРЎвЂљРЎРЉР ВµР С–Р С• РЎР‚Р В°РЎС“Р Р…Р Т‘Р В° Р В±Р ВµР В· Р Т‘Р Р†РЎС“РЎвЂ¦ Р С—Р С•Р В±Р ВµР Т‘ Р СР В°РЎвЂљРЎвЂЎ Р В·Р В°Р С”Р В°Р Р…РЎвЂЎР С‘Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р С—Р С• РЎРѓРЎвЂЎРЎвЂРЎвЂљРЎС“ РЎР‚Р В°РЎС“Р Р…Р Т‘Р С•Р Р†", () => {
+  it("после третьего раунда без двух побед матч заканчивается по счёту раундов", () => {
     let state = createGame(seededRng(9));
-    // Р В Р В°РЎС“Р Р…Р Т‘ 1 РІР‚вЂќ Р В·Р В° Р РЋР Р†Р ВµРЎвЂљР С•Р С.
+    // Раунд 1 — за Светом.
     let card = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", card.uid);
     state = pass(state, "dire");
     state = pass(state, "radiant");
     state = startNextRound(state);
-    // Р В Р В°РЎС“Р Р…Р Т‘ 2 Р Р…Р В°РЎвЂЎР С‘Р Р…Р В°Р ВµРЎвЂљ Р С—Р С•Р В±Р ВµР Т‘Р С‘РЎвЂљР ВµР В»РЎРЉ Р С—Р ВµРЎР‚Р Р†Р С•Р С–Р С• РІР‚вЂќ Р РЋР Р†Р ВµРЎвЂљ; Р РЋР Р†Р ВµРЎвЂљ Р С—Р В°РЎРѓРЎС“Р ВµРЎвЂљ, Р СћРЎРЉР СР В° Р В·Р В°Р В±Р С‘РЎР‚Р В°Р ВµРЎвЂљ РЎР‚Р В°РЎС“Р Р…Р Т‘.
+    // Раунд 2 начинает победитель первого — Свет; Свет пасует, Тьма забирает раунд.
     expect(state.starter).toBe("radiant");
     state = pass(state, "radiant");
     card = giveCard(state, "dire", "pudge");
@@ -1278,7 +1371,7 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
     state = startNextRound(state);
     expect(state.round).toBe(3);
     expect(state.starter).toBe("dire");
-    // Р В Р В°РЎС“Р Р…Р Т‘ 3 РІР‚вЂќ Р Р…Р С‘РЎвЂЎРЎРЉРЎРЏ, РЎРѓРЎвЂЎРЎвЂРЎвЂљ РЎР‚Р В°РЎС“Р Р…Р Т‘Р С•Р Р† 1:1, Р СР В°РЎвЂљРЎвЂЎ РІР‚вЂќ Р Р…Р С‘РЎвЂЎРЎРЉРЎРЏ.
+    // Раунд 3 — ничья, счёт раундов 1:1, матч — ничья.
     state = pass(state, "dire");
     state = pass(state, "radiant");
     expect(state.phase).toBe("gameOver");
@@ -1288,13 +1381,13 @@ describe("Р С—Р В°РЎРѓ Р С‘ РЎР‚Р В°РЎС“Р Р�
   });
 });
 
-describe("Р В±Р С•РЎвЂљ", () => {
-  it("Р Р…Р Вµ РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ, Р С”Р С•Р С–Р Т‘Р В° Р Р…Р Вµ Р ВµР С–Р С• РЎвЂ¦Р С•Р Т‘", () => {
+describe("бот", () => {
+  it("не ходит, когда не его ход", () => {
     const game = createGame(seededRng(20));
     expect(chooseAiAction(game, "dire")).toBeNull();
   });
 
-  it("Р Т‘Р С•Р С–Р С•Р Р…РЎРЏР ВµРЎвЂљ Р С—Р С•РЎРѓР В»Р Вµ Р С—Р В°РЎРѓР В° Р С‘Р С–РЎР‚Р С•Р С”Р В°, Р ВµРЎРѓР В»Р С‘ РЎРЊРЎвЂљР С• РЎС“Р С”Р В»Р В°Р Т‘РЎвЂ№Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р Р† Р Т‘Р Р†Р Вµ Р С”Р В°РЎР‚РЎвЂљРЎвЂ№", () => {
+  it("догоняет после паса игрока, если это укладывается в две карты", () => {
     let state = createGame(seededRng(21));
     placeUnit(state, "radiant", "melee", 1);
     state.players.radiant.passed = true;
@@ -1311,10 +1404,10 @@ describe("Р В±Р С•РЎвЂљ", () => {
     expect(state.players.dire.hand.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("Р С—Р В°РЎРѓРЎС“Р ВµРЎвЂљ, Р С”Р С•Р С–Р Т‘Р В° Р Т‘Р С•Р С–Р Р…Р В°РЎвЂљРЎРЉ Р Т‘Р С•РЎР‚Р С•Р С–Р С•, Р С‘ Р В±Р ВµРЎР‚Р ВµР В¶РЎвЂРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎвЂ№", () => {
+  it("пасует, когда догнать дорого, и бережёт карты", () => {
     let state = createGame(seededRng(22));
-    // Р вЂ™ РЎРЊРЎвЂљР С•Р в„– РЎР‚Р В°Р В·Р Т‘Р В°РЎвЂЎР Вµ Р В±Р С•РЎвЂљРЎС“ Р С—РЎР‚Р С‘РЎв‚¬Р В»Р С‘ Р СР С•РЎР‚Р С•Р В· Р С‘ РЎРЏРЎРѓР Р…Р В°РЎРЏ Р С—Р С•Р С–Р С•Р Т‘Р В°: Р СР С•РЎР‚Р С•Р В· РЎС“Р Т‘Р ВµРЎв‚¬Р ВµР Р†Р В»РЎРЏР ВµРЎвЂљ Р Т‘Р С•Р С–Р С•Р Р…
-    // (40 РІвЂ вЂ™ 1 Р С‘ Р С•Р Т‘Р Р…Р В° Р С”Р В°РЎР‚РЎвЂљР В°), Р С—Р С•РЎРЊРЎвЂљР С•Р СРЎС“ Р В·Р В°Р СР ВµР Р…РЎРЏР ВµР С Р С•РЎРѓР С•Р В±РЎвЂ№Р Вµ Р Р…Р В° Р С–Р ВµРЎР‚Р С•Р ВµР Р† Р С‘Р В· Р С”Р С•Р В»Р С•Р Т‘РЎвЂ№.
+    // В этой раздаче боту пришли мороз и ясная погода: мороз удешевляет догон
+    // (40 → 1 и одна карта), поэтому заменяем особые на героев из колоды.
     state.players.dire.hand = state.players.dire.hand.map((unit) => {
       if (cardById(unit.defId).kind === "hero") return unit;
       const index = state.players.dire.deck.findIndex(
@@ -1334,14 +1427,14 @@ describe("Р В±Р С•РЎвЂљ", () => {
     expect(state.players.dire.hand).toHaveLength(10);
   });
 
-  it("Р С—Р В°РЎРѓРЎС“Р ВµРЎвЂљ РЎРѓ Р В±Р С•Р В»РЎРЉРЎв‚¬Р С‘Р С Р В·Р В°Р С—Р В°РЎРѓР С•Р С, Р С—Р С•Р С”Р В° Р С‘Р С–РЎР‚Р С•Р С” Р ВµРЎвЂ°РЎвЂ Р Р…Р Вµ Р С—Р В°РЎРѓР С•Р Р†Р В°Р В»", () => {
+  it("пасует с большим запасом, пока игрок ещё не пасовал", () => {
     const state = createGame(seededRng(23));
     placeUnit(state, "dire", "melee", 20);
     state.turn = "dire";
     expect(chooseAiAction(state, "dire")).toEqual({ type: "pass" });
   });
 
-  it("Р С‘Р С–РЎР‚Р В°Р ВµРЎвЂљ Р С”Р В°РЎР‚РЎвЂљРЎС“, Р С”Р С•Р С–Р Т‘Р В° Р С‘Р С–РЎР‚Р С•Р С” Р Р…Р Вµ Р С—Р В°РЎРѓР С•Р Р†Р В°Р В» Р С‘ Р В·Р В°Р С—Р В°РЎРѓР В° Р Р…Р ВµРЎвЂљ", () => {
+  it("играет карту, когда игрок не пасовал и запаса нет", () => {
     const state = createGame(seededRng(24));
     state.turn = "dire";
     const action = chooseAiAction(state, "dire");
@@ -1353,7 +1446,7 @@ describe("Р В±Р С•РЎвЂљ", () => {
     expect(next.turn).toBe("radiant");
   });
 
-  it("Р Р† РЎвЂљРЎР‚Р ВµРЎвЂљРЎРЉР ВµР С РЎР‚Р В°РЎС“Р Р…Р Т‘Р Вµ Р Т‘Р С•Р С–Р С•Р Р…РЎРЏР ВµРЎвЂљ, Р Т‘Р В°Р В¶Р Вµ Р ВµРЎРѓР В»Р С‘ Р Р…РЎС“Р В¶Р Р…Р С• Р В±Р С•Р В»РЎРЉРЎв‚¬Р Вµ Р Т‘Р Р†РЎС“РЎвЂ¦ Р С”Р В°РЎР‚РЎвЂљ", () => {
+  it("в третьем раунде догоняет, даже если нужно больше двух карт", () => {
     let state = createGame(seededRng(25));
     state.round = 3;
     placeUnit(state, "radiant", "melee", 12);
@@ -1373,7 +1466,7 @@ describe("Р В±Р С•РЎвЂљ", () => {
     );
   });
 
-  it("Р С‘Р С–РЎР‚Р В°Р ВµРЎвЂљ Р С—Р С•Р С–Р С•Р Т‘РЎС“, Р С”Р С•Р С–Р Т‘Р В° Р С•Р Р…Р В° Р С—Р ВµРЎР‚Р ВµР Р†Р С•РЎР‚Р В°РЎвЂЎР С‘Р Р†Р В°Р ВµРЎвЂљ РЎР‚РЎРЏР Т‘", () => {
+  it("играет погоду, когда она переворачивает ряд", () => {
     const state = createGame(seededRng(40));
     placeUnit(state, "radiant", "melee", 8);
     placeUnit(state, "radiant", "melee", 7);
@@ -1388,7 +1481,7 @@ describe("Р В±Р С•РЎвЂљ", () => {
     expect(rowPower(next, "radiant", "melee")).toBe(2);
   });
 
-  it("Р В±Р С•РЎвЂљ Р В·Р В° Р РЋР Р†Р ВµРЎвЂљ Р С—Р С•Р В»РЎС“РЎвЂЎР В°Р ВµРЎвЂљ Р В±Р В»Р В°Р С–Р С•РЎРѓР В»Р С•Р Р†Р ВµР Р…Р С‘Р Вµ Р В·Р В°РЎР‚Р С‘ Р С‘ РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ Р С—Р ВµРЎР‚Р Р†РЎвЂ№Р С Р Р† Р С—Р ВµРЎР‚Р Р†Р С•Р С РЎР‚Р В°РЎС“Р Р…Р Т‘Р Вµ", () => {
+  it("бот за Свет получает благословение зари и ходит первым в первом раунде", () => {
     let state = createGame(seededRng(43), { playerSide: "dire" });
     expect(state.turn).toBe("radiant");
     const jug = giveCard(state, "radiant", "juggernaut");

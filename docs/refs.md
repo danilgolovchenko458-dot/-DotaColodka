@@ -4,11 +4,11 @@
 
 ## Правила карточной партии
 
-- [Gwent (The Witcher 3)](https://www.playgwent.com/) — три ряда (ближний бой, дальний бой, осада), ход по одной карте, пас, лучший из трёх раундов, шпионы и лекари.
+- [Gwent (The Witcher 3)](https://www.playgwent.com/) — три ряда (ближний бой, дальний бой, осада), ход по одной карте, пас, лучший из трёх раундов, шпионы и лекари; в «Game 1» сейчас два ряда (`melee`, `ranged`) без осады, ход по одной карте, пас, матч до двух побед, шпионы и лекари.
 - [Gwent: погодные карты](https://gwent.fandom.com/wiki/Biting_Frost) — погода привязана к ряду (у Gwent — «Трескучий мороз» и другие), «Ясная погода» снимает эффект, а карты под погодой теряют силу.
 - [Gwent: Commander's Horn](https://gwent.fandom.com/wiki/Commander%27s_Horn) — особая карта усиливает целый ряд, а не одну карту; в «Ведьмаке 3» удваивала силу ряда.
-- [Gwent: Thronebreaker — Lyrian Banner](<https://gwent.fandom.com/wiki/Lyrian_Banner_(Thronebreaker)>) и [Dun Banner](https://gwent.fandom.com/wiki/Dun_Banner) — знамя как карта-защита ряда и иммунитет к погоде (Dun Banner Light Cavalry: immune to weather).
-- [Gwent: камни-руны (Morana Runestone)](https://gwent.fandom.com/wiki/Morana_Runestone) — руны как отдельный вид особых карт.
+- [Gwent: Thronebreaker — Lyrian Banner](<https://gwent.fandom.com/wiki/Lyrian_Banner_(Thronebreaker)>) и [Dun Banner](https://gwent.fandom.com/wiki/Dun_Banner) — знамя как карта-защита ряда и иммунитет к погоде (Dun Banner Light Cavalry: immune to weather). В «Game 1» знамёна убраны из игры записью ⚖️ clear-weather-owner-arts-and-no-banners.
+- [Gwent: камни-руны (Morana Runestone)](https://gwent.fandom.com/wiki/Morana_Runestone) — руны как отдельный вид особых карт. В «Game 1» руны убраны записью ⚖️ no-rune-cards.
 - [Hearthstone](https://hearthstone.blizzard.com/) — рука веером внизу экрана: карта растёт и раскрывается при наведении, выбранная карта приподнята, состояния «можно сыграть» и «нельзя» читаются сразу.
 
 ## Меню, стороны и сборка колоды
@@ -70,7 +70,7 @@
 - [MDN: rotateY()](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/rotateY) — боковые торцы стола: грань поворачивается вокруг края столешницы и уходит в глубину.
 - [MDN: transform-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-origin) — петли торцов по краю столешницы: передняя грань вращается вокруг верхней кромки, боковые — вокруг боковых.
 - [Intro to CSS 3D transforms (David DeSandro)](https://3dtransforms.desandro.com/) — приём «коробка из граней»: передняя и боковые грани стола собираются из отдельных слоёв, а не рисуются тенями.
-- [Gwent (Witcher Wiki)](https://witcher.fandom.com/wiki/Gwent) — стол с двумя половинами, тремя рядами у каждой стороны, погодой и рукой; отсюда композиция доски как физического предмета и глубокая камера.
+- [Gwent (Witcher Wiki)](https://witcher.fandom.com/wiki/Gwent) — стол с двумя половинами, тремя рядами у каждой стороны, погодой и рукой; отсюда композиция доски как физического предмета и глубокая камера. В текущей «Game 1» рядов четыре (2+2: `melee` и `ranged`), а вид строго сверху без перспективы (⚖️ fullscreen-topdown-table).
 - [Gwent: The Witcher Card Game](https://www.playgwent.com/) — экран партии: ряды-лотки, карточки сторон, стопки и рука; отсюда деревянно-бронзовая рама, световое пятно и стоящие карты.
 - [Perspective (graphical)](<https://en.wikipedia.org/wiki/Perspective_(graphical)>) — точка схода и сокращение дальних рядов; отсюда глубина камеры и разная подача половин.
 - [Diorama (Wikipedia)](https://en.wikipedia.org/wiki/Diorama) — второй прогон: наклонная плоскость и ложная перспектива в компактной сцене; отсюда наклон стола и тёплое световое пятно.
@@ -86,7 +86,7 @@
 - [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза шейдера на скрытой вкладке.
 - [web.dev: prefers-reduced-motion](https://web.dev/articles/prefers-reduced-motion) — уважение к уменьшенному движению статичным кадром `u_time`.
 
-Рефы выше задают объёмный туман на ряду дальнего боя (`FogCanvas`) и снимают прежние запреты WebGL для тумана из записей ⚖️ gwent-unreal-rain-canvas, ⚖️ gwent-row-weather-fields, ⚖️ gwent-hand-fan-and-weather-3d и ⚖️ top-view-table; на дождь, снег и остальные слои они не переносятся.
+Рефы выше описывают прежний объёмный WebGL-туман на ряду дальнего боя (`FogCanvas`): он снял прежние запреты WebGL для тумана (записи ⚖️ gwent-unreal-rain-canvas, ⚖️ gwent-row-weather-fields, ⚖️ gwent-hand-fan-and-weather-3d); сейчас `FogCanvas` не импортируется, а активный туман, мороз и ливень рядов рисует 2D canvas `RowWeather` (см. «Веер карт, canvas-погода и ливень» и ⚖️ rain-bright-on-wood). На дождь, снег и остальные слои эти рефы не переносятся.
 
 ## Живой фон и атмосфера
 
@@ -94,7 +94,7 @@
 - [MDN: `<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video) — `muted`, `loop`, `playsinline`, `autoplay` и `poster` для фонового видео без звука и с мгновенным первым кадром.
 - [FFmpeg: xfade](https://ffmpeg.org/ffmpeg-filters.html#xfade) — перекрытие первых секунд ролика с его концом, из которого получается бесшовная петля без прыжка на стыке.
 - [Gwent: The Witcher Card Game — конструктор колоды (референс владельца)](https://www.playgwent.com/) — тёмная антикварная бронза и глубокий сине-зелёный, кожаная фактура старого фона, приглушённый свет и золотая оплётка панелей; фон поддерживает фракцию и не спорит с картами.
-- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — тёмно-коричневый деревянный стол на весь экран: шесть горизонтальных рядов с эмбоссированными иконками и круглыми медальонами силы, тёмные панели сторон с портретом, именем, счётчиками, крупным круглым счётом и статусом «Пас», крупная карта лидера под панелью, зелёная колода и красный сброс с числами справа, крестик закрытия, вертикальные карты поля во всю высоту ряда с силой в маленьком гранёном ромбе в углу, который не закрывает арт, и нижняя полоса погоды.
+- [Gwent: The Witcher Card Game — экран партии (референс владельца)](https://www.playgwent.com/) — тёмно-коричневый деревянный стол на весь экран: горизонтальные ряды с эмбоссированными иконками и круглыми медальонами силы, тёмные панели сторон с портретом, именем, счётчиками, крупным круглым счётом и статусом «Пас», крупная карта лидера под панелью, зелёная колода и красный сброс с числами справа, крестик закрытия, вертикальные карты поля во всю высоту ряда с силой в маленьком гранёном ромбе в углу, который не закрывает арт, и нижняя полоса погоды. В «Game 1» сейчас четыре ряда (2+2: `melee`/`ranged`) с текстурой дерева `public/table/wood.jpg`, canvas-погодой `RowWeather` и чистыми лицами карт руки и поля.
 - [Codrops: Creative CSS & Canvas experiments](https://tympanus.net/codrops/) — каталог приёмов с canvas-частицами, туманом и интерактивом на `requestAnimationFrame`.
 - [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-контекст, `requestAnimationFrame`, `devicePixelRatio` и очистка слушателей.
 - [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) — пауза анимации, когда вкладка скрыта.
@@ -105,7 +105,7 @@
 
 ## Просмотр карты, голоса и горячие клавиши
 
-- [Gwent: The Witcher Card Game — карта Хеймдалля (референс владельца)](https://www.playgwent.com/) — вертикальная карта `5 / 7`: сила в круглом медальоне слева сверху, вертикальная лента способности вдоль левого края, крупный арт на всю карту и пергаментная плашка с именем и правилом внизу; отсюда единая анатомия карт руки и поля, широкие ряды с крупными картами и подъём карты при наведении.
+- [Gwent: The Witcher Card Game — карта Хеймдалля (референс владельца)](https://www.playgwent.com/) — вертикальная карта `5 / 7`: сила в гранёном самоцвете слева сверху, узкая вертикальная лента способности вдоль левого края, крупный арт на всю карту и компактная плашка с именем внизу; в активной «Game 1» карта руки — чистое лицо (крупный арт, медальон силы у героя и имя внизу, без правила, латиницы, ленты способности и плашек ряда/вида), а карта поля — `5:7` во всю высоту ряда с силой в самоцвете в углу, лентой способности и именем; полные правила и лор остаются в крупном просмотре по Q.
 - [Hearthstone](https://hearthstone.blizzard.com/) — карта в руке раскрывается целиком при наведении и осмотре; отсюда рука веером и крупный просмотр карты.
 - [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — модальный просмотр карты: `role="dialog"`, `aria-modal`, фокус внутрь, закрытие по Esc и клику по фону.
 - [MDN: KeyboardEvent.key](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key) — горячая клавиша Q по `event.key`, без модификаторов и не в полях ввода.
@@ -143,7 +143,26 @@
 - [MDN: aria-pressed](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed) — переключатель музыки меню остаётся кнопкой с состоянием и доступным именем, даже когда показывает только компактную иконку-ноту `♪` с диагональной чертой в выключенном виде.
 - [Hearthstone](https://hearthstone.blizzard.com/) и [Gwent](https://www.playgwent.com/) — музыка меню как отдельная спокойная тема, не звучащая в партии: после «В БОЙ!» остаются только реплики героев, чтобы чтение карт не спорило со звуком.
 
-## Веер карт и 3D-погода
+## Короткие SFX карт
+
+- [MDN: HTMLAudioElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement) и [Audio()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement/Audio) — `playSfx` в `src/lib/sfx.ts` держит кэш готовых `public/sound/card-draw.mp3`, `card-place.mp3` и `page-flip.wav`, сбрасывает `currentTime` перед повтором, глушит ошибки и ограничивает частоту анти-спамом 25–70 мс.
+- [MDN: Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) и [OscillatorNode](https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode) — тихий синтез паса и запасной сигнал, если `HTMLAudioElement.play()` отклонён: `AudioContext`, `createOscillator()`, `createGain()`, короткая огибающая и `resume()` после жеста пользователя.
+
+## Анимации карт и `framer-motion`
+
+- [Motion for React (framer-motion)](https://motion.dev/) — `motion.div` с `whileTap` и `transition` для карт руки и `AnimatePresence` для коротких эффектов: отсюда `HandFan`, `BoardRowWave` в `game-board.tsx` и пресеты `src/lib/motion.ts` (`duration`, `ease`, `spring`).
+- [Motion: Layout animations](https://motion.dev/docs/react-layout-animations) — общий `layoutId` карты в руке и на поле для плавного перехода при выходе карты; `prefers-reduced-motion: reduce` отключает анимации, а расчёт силы остаётся мгновенным.
+- [web.dev: prefers-reduced-motion](https://web.dev/articles/prefers-reduced-motion) — `useReducedMotion`/`matchMedia` в картах, листе книги и canvas-погоде: при уменьшенном движении только статичные кадры и короткие переходы.
+
+## Веер карт, canvas-погода и ливень
+
+- [MDN: CanvasRenderingContext2D](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D) — 2D-контекст `RowWeather` и запасной `WeatherScene`: `save()`/`restore()`, `globalAlpha`, `globalCompositeOperation = "screen"`, `lineWidth`, `shadowBlur`, `ellipse()` для кругов на воде и дуг ряби.
+- [MDN: CanvasRenderingContext2D.createLinearGradient()](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/createLinearGradient) и [createRadialGradient()](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/createRadialGradient) — мокрый отблеск внизу ряда, вспышка молнии, свечение струй и мягкие спрайты облаков/капель.
+- [MDN: ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) — пересчёт размеров canvas-сцены ряда и DPR при изменении раскладки; [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) ставит анимацию на паузу на скрытой вкладке.
+- [MDN: Window.matchMedia()](https://developer.mozilla.org/en-US/docs/Web/API/Window/matchMedia) — `prefers-reduced-motion: reduce` рисует один статичный кадр `RowWeather`/`WeatherScene` и отключает анимации карт.
+- [MDN: strokeStyle](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/strokeStyle), [shadowBlur](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/shadowBlur) и [globalCompositeOperation](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation) — яркий ливень на дереве (запись ⚖️ rain-bright-on-wood): белые ядра струй, свечение шириной 6 под `screen`, брызги-короны, мокрый отблеск и ветвящаяся молния с усиленным `flashEnergy`; палитра ливня подменяется только локально в `RowWeather`, `themeFor` не менялся.
+
+**История рефов.** Прежние 3D/CSS-слои погоды (`translateZ`, `perspective-origin`, `repeating-conic-gradient`, `@keyframes`), слой `.row-frost-layer` и WebGL-туман `FogCanvas` заменены 2D canvas-сценой `RowWeather`; строки ниже о них оставлены как история и в активном экране не используются.
 
 - [Gwent: The Witcher Card Game — рука веером (референс владельца)](https://www.playgwent.com/) — карты в руке слегка перекрывают друг друга и стоят большим наклоном веера; карта под мышкой поднимается и подсвечивается, остальные остаются на месте.
 - [Gwent: погодные карты (Biting Frost)](https://gwent.fandom.com/wiki/Biting_Frost) — погодные карты живут атмосферным эффектом в самом арте: мороз, туман и дождь читаются как погода, а не только как значок и подпись.
@@ -157,8 +176,9 @@
 - [Gwent: погодные эффекты поверх рядов](https://gwent.fandom.com/wiki/Biting_Frost) — в бою погода — это не только значок и синяя накидка, а туман, дождь или мороз, проходящие по всей линии ряда поверх карт; отсюда поля погоды `.row-weather` на рядах и слой ледяной кромки `.row-frost-layer` у замороженного ряда ближнего боя.
 - [MDN: mix-blend-mode](https://developer.mozilla.org/en-US/docs/Web/CSS/mix-blend-mode) — наложение `screen` растворяет чёрный фон панорамы инея и складывает ледяную кромку с деревом ряда.
 - [MDN: background-size](https://developer.mozilla.org/en-US/docs/Web/CSS/background-size) — `auto 100%` с `repeat-x` повторяет широкую панораму кристаллов по ряду, сохраняя их пропорции, а `100% 100%` растягивает кромку инея на всю доску.
-- [Unreal Engine: Niagara Visual Effects System](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-visual-effects-system-in-unreal-engine) — объёмный дождь из частиц: несколько планов капель с глубиной резкости, брызги у поверхности, мгла и вспышка молнии; отсюда сцена `RainCanvas` вместо плоских полос, а по записи ⚖️ battle-polish-music-return струи косые (4–7°): дальние тонкие, короткие и медленные, ближние крупные, длинные и быстрые, брызги только в нижней трети.
-- [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-canvas с циклом кадров, `devicePixelRatio` и `requestAnimationFrame`: на нём рисуется ливень на ряду осады.
+- [Unreal Engine: Niagara Visual Effects System](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-visual-effects-system-in-unreal-engine) — объёмный дождь из частиц: несколько планов капель с глубиной резкости, брызги у поверхности, мгла и вспышка молнии; отсюда сцена `RainCanvas` вместо плоских полос (сейчас её роль в активном экране выполняет `RowWeather`), а по записи ⚖️ battle-polish-music-return струи косые (4–7°): дальние тонкие, короткие и медленные, ближние крупные, длинные и быстрые, брызги только в нижней трети.
+- [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) — 2D-canvas с циклом кадров, `devicePixelRatio` и `requestAnimationFrame`: на нём работают `RowWeather` и запасная `WeatherScene` (прежний `RainCanvas` не импортируется).
+- [Gwent: погодные карты (Biting Frost)](https://gwent.fandom.com/wiki/Biting_Frost) — погодные карты читаются как погода в самом арте: у восьми особых карт готовый полноформатный арт, а на ряду активную погоду рисует canvas-сцена `RowWeather` (мороз, туман, глобальный ливень).
 
 ## Карты поля как в Gwent
 
@@ -168,7 +188,7 @@
 
 ## Содержание
 
-- [Dota 2](https://www.dota2.com/) — герои и две стороны, Radiant и Dire; герои делятся по роли на ближний бой, дальний бой и осаду.
+- [Dota 2](https://www.dota2.com/) — герои и две стороны, Radiant и Dire; в текущей «Game 1» герои делятся на два ряда — ближний бой (`melee`) и дальний бой (`ranged`), осада убрана записью `9c759e6` вместе с двумя рядами на столе.
 
 ## Рука и счёт за пределами софта
 
@@ -187,4 +207,4 @@
 - [MDN: touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action) и [MDN: pointer](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer) — `touch-action: manipulation` убирает задержку 300 мс и случайный зум двойным тапом, а `@media (hover: none), (pointer: coarse)` заменяет залипающий hover на `:active`-отдачу.
 - [MDN: viewport-percentage lengths](https://developer.mozilla.org/en-US/docs/Web/CSS/length#dvh) — `100dvh` вместо `100vh` в компактном ландшафте, чтобы высота следовала видимой области WebView при появлении и скрытии системных баров.
 
-Что общего у сильных: каждый донор решает одну задачу и не тащит лишнего. Gwent даёт решение «играть или пасовать», погоду, особые карты ряда, сборку колоды из выбранной фракции, флавор в карточке, а карты поля — вертикальными во всю высоту ряда, плотно и по центру, с силой в маленьком гранёном самоцвете-ромбе в углу, который не закрывает арт, Hearthstone — руку, которая физически лежит перед игроком, выбор героя-класса, колоду из предложенных карт, крупный осмотр карты с отдельной строкой флавора, резную раму и музыку, которая уступает голосам, Dota 2 — узнаваемых героев, две стороны, строгие металлические панели, реплики героев и их истории, веер карт — форму руки, счёт по сетам — отдельную шкалу раундов, плотные текстуры и рамки — ощущение старинной фэнтезийной колоды, игровые шрифты с кириллицей — характер заголовков при читаемом тексте, WAI-ARIA — поведение модального просмотра по Q, а живой фон, как циклорама, задаёт настроение сцены и следует за выбранной стороной; Gwent, диорама и сцена-коробка дают физический стол с рамой, торцами и врезными рядами, который держит взгляд на картах, а не на фоне; цифровые карточные столы (Runeterra, Marvel Snap) и настольный вид сверху (Tabletop Simulator) дают полноэкранную раскладку без перспективы, где ряды и карты читаются сразу, а рука лежит поверх нижнего края; HTMLAudioElement, гайд по автозапуску, ducking и aria-pressed дают музыку меню из присланного трека, которая стартует только в меню, уступает репликам героев и молчит в бою; WebGL, Book of Shaders и ResizeObserver дают объёмный fBm-туман на ряду дальнего боя, который остаётся лёгким и уважает reduced motion.
+Что общего у сильных: каждый донор решает одну задачу и не тащит лишнего. Gwent даёт решение «играть или пасовать», погоду, особые карты ряда, сборку колоды из выбранной фракции, флавор в карточке, а карты поля — вертикальными во всю высоту ряда, плотно и по центру, с силой в маленьком гранёном самоцвете-ромбе в углу, который не закрывает арт, Hearthstone — руку, которая физически лежит перед игроком, выбор героя-класса, колоду из предложенных карт, крупный осмотр карты с отдельной строкой флавора, резную раму и музыку, которая уступает голосам, Dota 2 — узнаваемых героев, две стороны, строгие металлические панели, реплики героев и их истории, веер карт — форму руки, счёт по сетам — отдельную шкалу раундов, плотные текстуры и рамки — ощущение старинной фэнтезийной колоды, игровые шрифты с кириллицей — характер заголовков при читаемом тексте, WAI-ARIA — поведение модального просмотра по Q, а живой фон, как циклорама, задаёт настроение сцены и следует за выбранной стороной; Gwent, диорама и сцена-коробка дают физический стол с рамой, торцами и врезными рядами, который держит взгляд на картах, а не на фоне; цифровые карточные столы (Runeterra, Marvel Snap) и настольный вид сверху (Tabletop Simulator) дают полноэкранную раскладку без перспективы, где ряды и карты читаются сразу, а рука лежит поверх нижнего края; HTMLAudioElement, гайд по автозапуску, ducking и aria-pressed дают музыку меню из присланного трека, которая стартует только в меню, уступает репликам героев и молчит в бою; WebGL, Book of Shaders и ResizeObserver дают объёмный fBm-туман на ряду дальнего боя, который остаётся лёгким и уважает reduced motion. Сейчас активная погода ряда — 2D canvas `RowWeather` (мороз, туман и более яркий ливень на дереве по записи ⚖️ rain-bright-on-wood), карта руки имеет чистое лицо, а `framer-motion` и Web Audio отвечают за анимации карт и короткие SFX; история WebGL-тумана и 3D-погоды остаётся в рефах выше.

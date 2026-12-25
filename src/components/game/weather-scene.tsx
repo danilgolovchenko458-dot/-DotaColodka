@@ -421,7 +421,31 @@ export function RowWeather({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const theme = themeFor(kind, source);
+    const baseTheme = themeFor(kind, source);
+    // Ливень на столе заметно ярче: светлее палитра и сильнее свечение.
+    // Остальные погоды используют прежнюю палитру без изменений.
+    const theme: Theme =
+      kind === "rain"
+        ? {
+            ...baseTheme,
+            primary:
+              source === "dire"
+                ? "rgba(240, 228, 255, 1)"
+                : "rgba(232, 246, 255, 1)",
+            secondary:
+              source === "dire"
+                ? "rgba(190, 255, 224, 0.98)"
+                : "rgba(178, 224, 255, 0.98)",
+            glow:
+              source === "dire"
+                ? "rgba(190, 150, 255, 0.78)"
+                : "rgba(142, 202, 255, 0.78)",
+            cloudLight:
+              source === "dire"
+                ? "rgba(200, 178, 250, 0.3)"
+                : "rgba(198, 228, 255, 0.3)",
+          }
+        : baseTheme;
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -585,7 +609,7 @@ export function RowWeather({
       layer: number;
       alpha: number;
     };
-    const MAX_DROPS = 260;
+    const MAX_DROPS = 320;
     const drops: Drop[] = Array.from({ length: MAX_DROPS }, () => ({
       active: false,
       x: 0,
@@ -609,15 +633,15 @@ export function RowWeather({
         d.active = true;
         d.x = Math.random() * (width + 140) - 70;
         d.y = -20 - Math.random() * 60;
-        d.len = (9 + Math.random() * 14) * depth;
+        d.len = (11 + Math.random() * 16) * depth;
         d.vy = (460 + Math.random() * 300) * depth;
         d.layer = layer;
         d.alpha =
           layer === 0
-            ? 0.18 + Math.random() * 0.2
+            ? 0.38 + Math.random() * 0.26
             : layer === 1
-              ? 0.32 + Math.random() * 0.28
-              : 0.45 + Math.random() * 0.35;
+              ? 0.62 + Math.random() * 0.28
+              : 0.85 + Math.random() * 0.15;
         activeDrops++;
         return;
       }
@@ -632,7 +656,7 @@ export function RowWeather({
       alpha: number;
       crown: boolean;
     };
-    const MAX_SPLASH = 36;
+    const MAX_SPLASH = 56;
     const splashes: Splash[] = Array.from({ length: MAX_SPLASH }, () => ({
       active: false,
       x: 0,
@@ -654,10 +678,10 @@ export function RowWeather({
         sp.x = x;
         sp.y = y;
         sp.r = 1;
-        sp.maxR = near ? 7 + Math.random() * 13 : 4 + Math.random() * 8;
+        sp.maxR = near ? 8 + Math.random() * 14 : 5 + Math.random() * 9;
         sp.alpha = near
-          ? 0.4 + Math.random() * 0.35
-          : 0.25 + Math.random() * 0.25;
+          ? 0.62 + Math.random() * 0.32
+          : 0.42 + Math.random() * 0.28;
         sp.crown = near && Math.random() < 0.45;
         return;
       }
@@ -775,7 +799,7 @@ export function RowWeather({
       const top = ctx.createLinearGradient(0, 0, 0, height * 0.28);
       top.addColorStop(0, theme.glow);
       top.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = kind === "frost" ? 0.35 : 0.65;
+      ctx.globalAlpha = kind === "frost" ? 0.35 : kind === "rain" ? 0.95 : 0.65;
       ctx.fillStyle = top;
       ctx.fillRect(0, 0, width, height * 0.28);
 
@@ -1013,7 +1037,7 @@ export function RowWeather({
 
     const updateAndDrawRain = (dt: number) => {
       const density =
-        0.25 + 0.75 * clamp01(0.5 + 0.5 * densityNoise(elapsed * 0.14));
+        0.42 + 0.58 * clamp01(0.5 + 0.5 * densityNoise(elapsed * 0.14));
       const windBase = windNoise(elapsed * 0.3);
       const gust = Math.max(0, gustNoise(elapsed * 0.6) - 0.6) * 2.2;
       curGust = gust;
@@ -1025,8 +1049,8 @@ export function RowWeather({
       ctx.save();
       const sheen = ctx.createLinearGradient(0, height * 0.55, 0, height);
       sheen.addColorStop(0, "rgba(0,0,0,0)");
-      sheen.addColorStop(0.7, "rgba(160, 200, 255, 0.07)");
-      sheen.addColorStop(1, "rgba(190, 225, 255, 0.13)");
+      sheen.addColorStop(0.7, "rgba(170, 215, 255, 0.17)");
+      sheen.addColorStop(1, "rgba(210, 238, 255, 0.3)");
       ctx.fillStyle = sheen;
       ctx.fillRect(0, height * 0.55, width, height * 0.45);
       ctx.restore();
@@ -1040,7 +1064,7 @@ export function RowWeather({
         const mx =
           ((elapsed * (20 + i * 12) + i * width * 0.35) % (width + mw)) -
           mw * 0.5;
-        ctx.globalAlpha = 0.1 * density;
+        ctx.globalAlpha = 0.16 * density;
         ctx.drawImage(sprite, mx, height - mh * 0.8, mw, mh);
       }
       ctx.restore();
@@ -1071,16 +1095,16 @@ export function RowWeather({
         if (d.x < -90) d.x = width + 70;
         if (d.x > width + 90) d.x = -70;
 
-        const alpha = d.alpha * (0.55 + 0.45 * density);
+        const alpha = d.alpha * (0.8 + 0.2 * density);
         const tailX = d.x + curTilt * d.len;
         const tailY = d.y + d.len;
 
         if (d.layer === 2) {
           ctx.save();
           ctx.globalCompositeOperation = "screen";
-          ctx.globalAlpha = alpha * 0.55;
+          ctx.globalAlpha = alpha * 0.85;
           ctx.strokeStyle = theme.glow;
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 6;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(tailX, tailY);
@@ -1089,7 +1113,15 @@ export function RowWeather({
 
           ctx.globalAlpha = alpha;
           ctx.strokeStyle = theme.primary;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(tailX, tailY);
@@ -1097,7 +1129,7 @@ export function RowWeather({
         } else {
           ctx.globalAlpha = alpha;
           ctx.strokeStyle = theme.primary;
-          ctx.lineWidth = d.layer === 0 ? 0.7 : 1.05;
+          ctx.lineWidth = d.layer === 0 ? 1.05 : 1.7;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(tailX, tailY);
@@ -1109,8 +1141,8 @@ export function RowWeather({
       ctx.save();
       for (const sp of splashes) {
         if (!sp.active) continue;
-        sp.r += dt * (20 + sp.maxR * 2.4);
-        sp.alpha -= dt * 1.15;
+        sp.r += dt * (22 + sp.maxR * 2.6);
+        sp.alpha -= dt * 0.95;
         if (sp.alpha <= 0 || sp.r >= sp.maxR) {
           sp.active = false;
           sp.alpha = 0;
@@ -1119,7 +1151,7 @@ export function RowWeather({
         }
         ctx.globalAlpha = Math.max(0, sp.alpha);
         ctx.strokeStyle = theme.secondary;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.32, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -1151,7 +1183,7 @@ export function RowWeather({
 
       while (flashQueue.length && flashQueue[0] <= elapsed) {
         flashQueue.shift();
-        flashEnergy = Math.max(flashEnergy, 0.85 + Math.random() * 0.15);
+        flashEnergy = Math.max(flashEnergy, 0.95 + Math.random() * 0.05);
       }
       flashEnergy *= Math.exp(-dt * 9.5);
       if (flashEnergy < 0.005) flashEnergy = 0;
@@ -1164,11 +1196,11 @@ export function RowWeather({
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
 
-        ctx.globalAlpha = Math.min(1, 0.35 + flashEnergy);
+        ctx.globalAlpha = Math.min(1, 0.45 + flashEnergy);
         ctx.strokeStyle = theme.glow;
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 10;
         ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 26;
         ctx.beginPath();
         bolt.points.forEach((p, i) => {
           if (i === 0) ctx.moveTo(p.x, p.y);
@@ -1176,8 +1208,8 @@ export function RowWeather({
         });
         ctx.stroke();
 
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = Math.min(1, 0.3 + flashEnergy * 0.8);
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = Math.min(1, 0.4 + flashEnergy * 0.8);
         for (const b of bolt.branches) {
           ctx.beginPath();
           b.forEach((p, i) => {
@@ -1187,9 +1219,9 @@ export function RowWeather({
           ctx.stroke();
         }
 
-        ctx.shadowBlur = 8;
-        ctx.strokeStyle = "rgba(245, 250, 255, 0.95)";
-        ctx.lineWidth = 1.6;
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = "rgba(245, 250, 255, 0.98)";
+        ctx.lineWidth = 2.4;
         ctx.globalAlpha = Math.min(1, 0.5 + flashEnergy);
         ctx.beginPath();
         bolt.points.forEach((p, i) => {
@@ -1207,12 +1239,12 @@ export function RowWeather({
         flashGrad.addColorStop(
           0,
           source === "dire"
-            ? `rgba(205, 185, 255, ${0.32 * flashEnergy})`
-            : `rgba(205, 230, 255, ${0.3 * flashEnergy})`,
+            ? `rgba(205, 185, 255, ${0.5 * flashEnergy})`
+            : `rgba(205, 230, 255, ${0.48 * flashEnergy})`,
         );
         flashGrad.addColorStop(
           0.6,
-          `rgba(160, 200, 255, ${0.12 * flashEnergy})`,
+          `rgba(160, 200, 255, ${0.2 * flashEnergy})`,
         );
         flashGrad.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = flashGrad;

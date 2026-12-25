@@ -15414,14 +15414,8 @@ html {
   }
 
   .game-page--battle .battle-table .board-row .row-plank,
-  .game-page--battle
-    .battle-table
-    .board-row.board-row--weather
-    .row-plank,
-  .game-page--battle
-    .battle-table
-    .board-row.board-row--target
-    .row-plank {
+  .game-page--battle .battle-table .board-row.board-row--weather .row-plank,
+  .game-page--battle .battle-table .board-row.board-row--target .row-plank {
     display: grid;
     flex: 1 1 auto;
     grid-template-columns: auto clamp(4.4rem, 13%, 5.4rem) minmax(0, 1fr);
@@ -15458,10 +15452,7 @@ html {
   }
 
   .game-page--battle .battle-table .board-row .row-name,
-  .game-page--battle
-    .battle-table
-    .board-row:has(.row-frost-layer)
-    .row-name,
+  .game-page--battle .battle-table .board-row:has(.row-frost-layer) .row-name,
   .game-page--battle
     .battle-table
     .board-row:has(.row-weather--ranged)
@@ -17459,12 +17450,16 @@ html {
 }
 .row-weather--rain .row-weather__canvas {
   background: transparent !important;
-  opacity: 0.4 !important; /* или 0, если синева только от него */
+  opacity: 1 !important; /* ливень на дереве в полную яркость */
 }
 /* Молния: ярче и с лёгким свечением */
 .row-weather--siege .weather-flash,
 .row-weather--rain .weather-flash {
-  background: linear-gradient(180deg, rgba(220, 245, 255, 0.95), rgba(160, 220, 255, 0.6)) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(220, 245, 255, 0.95),
+    rgba(160, 220, 255, 0.6)
+  ) !important;
   filter: drop-shadow(0 0 8px rgba(180, 230, 255, 0.9)) !important;
   opacity: 1 !important;
 }

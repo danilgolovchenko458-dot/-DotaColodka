@@ -353,12 +353,12 @@ describe("Меню-книга", () => {
     expect(mobileCards).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(mobileCards).toContain("max-height: none;");
     expect(mobileCards).toContain("overflow-y: visible;");
-    expect(
-      cssBlock(mobile, ".faction-cards .faction-card-art {"),
-    ).toContain("max-height: 7rem;");
-    expect(
-      cssBlock(mobile, ".faction-cards .faction-card-name {"),
-    ).toContain("font-size: 1rem;");
+    expect(cssBlock(mobile, ".faction-cards .faction-card-art {")).toContain(
+      "max-height: 7rem;",
+    );
+    expect(cssBlock(mobile, ".faction-cards .faction-card-name {")).toContain(
+      "font-size: 1rem;",
+    );
 
     // Дублирующего хвоста «Фракций» в CSS больше нет.
     expect((css.match(/^\s*\.faction-cards\s*\{/gm) ?? []).length).toBe(2);
@@ -533,7 +533,7 @@ describe("Меню-книга", () => {
     expect(menu).toContain("onStart(side, deck)");
   });
 
-  it("прежняя логика сохранена: реплики героев, осмотр Q, рука 10 карт и отсутствие новых зависимостей", () => {
+  it("прежняя логика сохранена: реплики героев, осмотр Q, рука 10 карт, framer-motion для анимаций и без gsap", () => {
     expect(menu).toContain("playHeroVoice, stopHeroVoice, warmHeroVoice");
     expect(menu).toContain("warmHeroVoice(id)");
     expect(menu).toContain("playHeroVoice(card.id)");
@@ -549,7 +549,7 @@ describe("Меню-книга", () => {
     expect(Object.keys(pkg.dependencies).sort()).toEqual(
       expect.arrayContaining(["next", "react", "react-dom"]),
     );
-    expect(pkg.dependencies).not.toHaveProperty("framer-motion");
+    expect(pkg.dependencies).toHaveProperty("framer-motion");
     expect(pkg.dependencies).not.toHaveProperty("gsap");
   });
 

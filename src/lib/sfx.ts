@@ -69,7 +69,11 @@ function synth(name: SfxName) {
     osc.start(now);
     osc.stop(now + 0.18);
   } else {
-    const buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.12), c.sampleRate);
+    const buf = c.createBuffer(
+      1,
+      Math.floor(c.sampleRate * 0.12),
+      c.sampleRate,
+    );
     const data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) {
       data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);

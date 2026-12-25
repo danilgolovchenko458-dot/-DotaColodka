@@ -271,9 +271,9 @@ describe("Android-порт", () => {
     expect(normBlock(compact, ".menu-page .book-tab {")).toContain(
       "min-height: 2.75rem;",
     );
-    expect(normBlock(compact, ".menu-page .page-right .page-inner {")).toContain(
-      "overflow: hidden;",
-    );
+    expect(
+      normBlock(compact, ".menu-page .page-right .page-inner {"),
+    ).toContain("overflow: hidden;");
     expect(
       normBlock(compact, ".menu-page .page-right .page-inner--scroll {"),
     ).toContain("overflow-y: auto;");
@@ -661,16 +661,10 @@ describe("Android-порт", () => {
 
     // Детали карты руки остаются видимыми: хвост 6298e83 больше их не прячет.
     expect(
-      normBlock(
-        compact,
-        ".game-page--battle .hand-card .hc-ability-icon {",
-      ),
+      normBlock(compact, ".game-page--battle .hand-card .hc-ability-icon {"),
     ).toContain("font-size: 0.6rem;");
     expect(
-      normBlock(
-        compact,
-        ".game-page--battle .hand-card .hc-ability-name {",
-      ),
+      normBlock(compact, ".game-page--battle .hand-card .hc-ability-name {"),
     ).toContain("font-size: 0.4rem;");
     for (const selector of [
       ".game-page--battle .hand-card .hc-latin {",
