@@ -461,6 +461,12 @@ describe("Android-порт", () => {
     expect(boardRow).toContain("height: auto;");
     expect(boardRow).toContain("min-height: 0;");
     expect(boardRow).toContain("overflow: hidden;");
+    // Позднее десктопное правило .table-half .board-row держит
+    // min-height: 6.2rem !important; в компактном ландшафте ряд обязан
+    // вернуть 0, иначе два ряда перекрываются и обрезаются половиной.
+    expect(androidNorm).toContain(
+      ".game-page--battle .battle-table .table-half .board-row { min-height: 0 !important; }",
+    );
 
     const plank = normBlock(
       compact,

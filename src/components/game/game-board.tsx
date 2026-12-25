@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { applyAiAction, chooseAiAction } from "../../game/ai";
+import type { CardDef, Row, Side } from "../../game/cards";
 import {
   ABILITY_INFO,
   ROWS,
@@ -29,10 +30,10 @@ import {
   cardRows,
   cardRule,
   weatherArt,
+  weatherCardId,
   weatherName,
   weatherRule,
 } from "../../game/cards";
-import type { CardDef, Row, Side } from "../../game/cards";
 import {
   canPlayCard,
   createGame,
@@ -507,12 +508,6 @@ export function GameBoard() {
             onHoverCard={setHoverCard}
             onFocusCard={setFocusCard}
           />
-
-          <WeatherStrip
-            weather={game.weather}
-            weatherBy={game.weatherBy}
-            weatherCard={game.weatherCard}
-          />
         </section>
       </div>
 
@@ -654,7 +649,10 @@ function TableHalf({
           game={game}
           isPlayer={isPlayer}
         />
-        <LeaderCard side={side} />
+        <div className="table-side-bottom">
+          <LeaderCard side={side} />
+          <WeatherSlot side={side} game={game} />
+        </div>
       </div>
 
       <div
@@ -804,6 +802,59 @@ function LeaderCard({ side }: { side: Side }) {
   );
 }
 
+/** Все активные погодные карты — лежат рядом с лидером, пока активны (как в Gwent). */
+function WeatherSlot({ side, game }: { side: Side; game: GameState }) {
+  // Собираем все активные погоды (уникальные по id карты)
+  const seen = new Set<string>();
+  const active: { id: string; row: Row; source: Side | null }[] = [];
+  for (const row of ROWS) {
+    if (!game.weather[row]) continue;
+    const id = game.weatherCard[row];
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      active.push({ id, row, source: game.weatherBy[row] ?? null });
+    }
+  }
+
+  if (active.length === 0) {
+    return <div className="weather-slot-empty" aria-hidden="true" />;
+  }
+
+  return (
+    <div
+      className={`weather-leader-stack weather-leader-stack--${side}`}
+      aria-label={`Погода стороны ${SIDE_INFO[side].name}`}
+    >
+      {active.map(({ id, row, source }) => {
+        const def = cardById(id);
+        // арт: сначала по id карты, потом по строке+источнику (как файлы в public/weather)
+        const art =
+          weatherArt(id) ??
+          (source ? `/weather/${weatherCardId(row, source)}.jpg` : null) ??
+          `/weather/${weatherCardId(row, side)}.jpg`;
+        return (
+          <div
+            key={id}
+            className={`weather-leader-card weather-leader-card--${side}`}
+            title={`Погода: ${def.name} — ${cardRule(def)}`}
+            aria-label={`Погода: ${def.name}`}
+          >
+            <span className="leader-art" aria-hidden="true">
+              <img className="leader-face" src={art} alt="" draggable={false} />
+              <span className="leader-art-fade" aria-hidden="true" />
+            </span>
+            <span className="leader-body">
+              <span className="leader-kicker">Погода</span>
+              <span className="leader-name">{def.name}</span>
+              <span className="leader-text">{cardRule(def)}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function PlayerCard({
   side,
   player,
@@ -941,57 +992,6 @@ function Pile({
         <span className="pile-count">{count}</span>
       </span>
       <span className="pile-label">{label}</span>
-    </div>
-  );
-}
-
-function WeatherStrip({
-  weather,
-  weatherBy,
-  weatherCard,
-}: {
-  weather: Record<Row, boolean>;
-  weatherBy: Record<Row, Side | null>;
-  weatherCard: Record<Row, string | null>;
-}) {
-  const summary = ROWS.map((row) => {
-    const on = weather[row];
-    const source = on ? (weatherBy[row] ?? null) : null;
-    const cardId = on ? (weatherCard[row] ?? null) : null;
-    return `${ROW_INFO[row].name.toLowerCase()} — ${
-      on ? weatherName(row, source, cardId) : "ясно"
-    }`;
-  }).join(", ");
-  return (
-    <div
-      className="weather-strip"
-      role="group"
-      aria-label={`Погода: ${summary}`}
-    >
-      {ROWS.map((row) => {
-        const on = weather[row];
-        const source = on ? (weatherBy[row] ?? null) : null;
-        const cardId = on ? (weatherCard[row] ?? null) : null;
-        const name = weatherName(row, source, cardId);
-        return (
-          <span
-            key={row}
-            className={`weather-slot ${on ? "weather-slot--on" : ""}`}
-            data-weather={on ? row : "clear"}
-            title={
-              on
-                ? `${ROW_INFO[row].name}: ${name} — ${weatherRule(row, source, cardId)}`
-                : `${ROW_INFO[row].name}: ясно`
-            }
-            aria-hidden="true"
-          >
-            <span className="weather-dot" />
-            <span className="weather-row-icon">{ROW_INFO[row].icon}</span>
-            <span className="weather-row-name">{ROW_INFO[row].name}</span>
-            <span className="weather-name">{on ? name : "Ясно"}</span>
-          </span>
-        );
-      })}
     </div>
   );
 }

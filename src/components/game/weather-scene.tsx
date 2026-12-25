@@ -75,22 +75,22 @@ function themeFor(kind: WeatherKind, source?: Side | null): Theme {
   if (kind === "fog") {
     return dire
       ? {
-          primary: "rgba(198, 232, 224, 0.85)",
-          secondary: "rgba(142, 196, 190, 0.65)",
-          glow: "rgba(130, 202, 192, 0.18)",
-          cloudLight: "rgba(195, 230, 222, 0.3)",
-          cloudDark: "rgba(8, 22, 24, 0.45)",
-          frostLight: "rgba(210, 235, 228, 0.9)",
-          frostDeep: "rgba(100, 160, 150, 0.5)",
+          primary: "rgba(210, 238, 230, 0.95)",
+          secondary: "rgba(160, 212, 204, 0.8)",
+          glow: "rgba(140, 214, 202, 0.34)",
+          cloudLight: "rgba(205, 238, 230, 0.58)",
+          cloudDark: "rgba(8, 22, 24, 0.62)",
+          frostLight: "rgba(215, 240, 234, 0.95)",
+          frostDeep: "rgba(110, 170, 160, 0.6)",
         }
       : {
-          primary: "rgba(230, 238, 234, 0.85)",
-          secondary: "rgba(184, 200, 194, 0.65)",
-          glow: "rgba(200, 220, 214, 0.16)",
-          cloudLight: "rgba(232, 240, 234, 0.3)",
-          cloudDark: "rgba(18, 28, 30, 0.4)",
-          frostLight: "rgba(240, 244, 240, 0.9)",
-          frostDeep: "rgba(140, 155, 150, 0.5)",
+          primary: "rgba(240, 246, 242, 0.95)",
+          secondary: "rgba(198, 212, 206, 0.8)",
+          glow: "rgba(214, 232, 226, 0.32)",
+          cloudLight: "rgba(240, 246, 240, 0.58)",
+          cloudDark: "rgba(18, 28, 30, 0.58)",
+          frostLight: "rgba(245, 248, 244, 0.95)",
+          frostDeep: "rgba(150, 165, 160, 0.6)",
         };
   }
 
@@ -184,11 +184,6 @@ function makeCloudSprite(
   return c;
 }
 
-/**
- * Тонкий слой мороза на весь ряд:
- * полупрозрачная вуаль, лёгкие прожилки, небольшие кристаллы по углам и кромкам,
- * немного бликов. Дерево под слоем остаётся видимым.
- */
 function buildFrostOverlay(
   width: number,
   height: number,
@@ -204,7 +199,6 @@ function buildFrostOverlay(
   g.scale(dpr, dpr);
   const rnd = mulberry32(seed);
 
-  // 1. Мягкая полупрозрачная ледяная вуаль — дерево остаётся видно
   const veil = g.createLinearGradient(0, 0, 0, height);
   veil.addColorStop(0, "rgba(205, 240, 255, 0.22)");
   veil.addColorStop(0.2, "rgba(190, 232, 255, 0.07)");
@@ -214,7 +208,6 @@ function buildFrostOverlay(
   g.fillStyle = veil;
   g.fillRect(0, 0, width, height);
 
-  // Лёгкие боковые кромки
   for (const left of [true, false]) {
     const x0 = left ? 0 : width;
     const x1 = left
@@ -227,7 +220,6 @@ function buildFrostOverlay(
     g.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), height);
   }
 
-  // 2. Тонкие ледяные прожилки
   const drawVein = (sx: number, sy: number, steps: number, stepLen: number) => {
     let x = sx;
     let y = sy;
@@ -262,7 +254,6 @@ function buildFrostOverlay(
     drawVein(sx, sy, 4 + Math.floor(rnd() * 3), 8 + rnd() * 10);
   }
 
-  // 3. Морозные пятна у кромок
   for (let i = 0; i < 14; i++) {
     const bx = rnd() * width;
     const bottom = rnd() < 0.65;
@@ -278,7 +269,6 @@ function buildFrostOverlay(
     g.fill();
   }
 
-  // 4. Небольшие кристаллы по углам и кромкам — без шариков на концах
   const drawShard = (
     cx: number,
     cy: number,
@@ -325,7 +315,6 @@ function buildFrostOverlay(
     g.restore();
   };
 
-  // Углы — небольшие кластеры
   for (const cx of [0, width]) {
     for (let k = 0; k < 4; k++) {
       const len = height * (0.16 + rnd() * 0.16);
@@ -335,7 +324,6 @@ function buildFrostOverlay(
     }
   }
 
-  // Редкие тонкие сосульки снизу
   const bottomClusters = Math.max(4, Math.floor(width / 260));
   for (let i = 0; i < bottomClusters; i++) {
     const cx = (width * (i + 0.5)) / bottomClusters + (rnd() - 0.5) * 50;
@@ -351,7 +339,6 @@ function buildFrostOverlay(
     );
   }
 
-  // Пара сосулек сверху
   for (let i = 0; i < 3; i++) {
     const cx = width * (0.2 + i * 0.3) + (rnd() - 0.5) * 40;
     const len = height * (0.06 + rnd() * 0.07);
@@ -366,7 +353,6 @@ function buildFrostOverlay(
     );
   }
 
-  // Мелкие ледяные искры у низа
   const smallCount = Math.min(40, Math.max(20, Math.floor(width / 35)));
   for (let i = 0; i < smallCount; i++) {
     const x = rnd() * width;
@@ -377,7 +363,6 @@ function buildFrostOverlay(
     drawShard(x, y, len, halfW, angle, 0.22 + rnd() * 0.3);
   }
 
-  // 5. Немного звёздочек-бликов
   for (let i = 0; i < 10; i++) {
     const sx = rnd() * width;
     const sy = rnd() * height;
@@ -489,7 +474,6 @@ export function RowWeather({
 
     let frostOverlay: HTMLCanvasElement | null = null;
 
-    // --- Снег ---
     type Flake = {
       active: boolean;
       x: number;
@@ -585,7 +569,6 @@ export function RowWeather({
       }
     };
 
-    // --- Туман ---
     type FogWisp = {
       x: number;
       y: number;
@@ -599,7 +582,6 @@ export function RowWeather({
     };
     let wisps: FogWisp[] = [];
 
-    // --- Дождь ---
     type Drop = {
       active: boolean;
       x: number;
@@ -687,7 +669,6 @@ export function RowWeather({
       }
     };
 
-    // --- Молния ---
     let flashEnergy = 0;
     let flashQueue: number[] = [];
     let nextStrikeAt = 2.5 + Math.random() * 3;
@@ -744,7 +725,7 @@ export function RowWeather({
 
       wisps = [];
       if (kind === "fog") {
-        const count = 64;
+        const count = 36;
         for (let i = 0; i < count; i++) {
           const layer = i % 3;
           const depth = layer === 0 ? 0.7 : layer === 1 ? 0.95 : 1.25;
@@ -752,22 +733,22 @@ export function RowWeather({
           const ww = wh * 2.2;
           const yy =
             layer === 0
-              ? height * (0.68 + Math.random() * 0.24)
+              ? height * (0.62 + Math.random() * 0.3)
               : layer === 1
-                ? height * (0.25 + Math.random() * 0.6)
-                : height * (0.1 + Math.random() * 0.8);
+                ? height * (0.2 + Math.random() * 0.65)
+                : height * (0.06 + Math.random() * 0.86);
           wisps.push({
             x: Math.random() * (width + ww * 2) - ww,
             y: yy,
             w: ww,
             h: wh,
             vx:
-              (layer === 0 ? 6 + Math.random() * 9 : 12 + Math.random() * 16) *
+              (layer === 0 ? 5 + Math.random() * 8 : 10 + Math.random() * 14) *
               depth,
             alpha:
               layer === 0
-                ? 0.16 + Math.random() * 0.12
-                : 0.2 + Math.random() * 0.15,
+                ? 0.2 + Math.random() * 0.12
+                : 0.24 + Math.random() * 0.14,
             phase: Math.random() * Math.PI * 2,
             sprite: i % cloudSprites.length,
             layer,
@@ -799,7 +780,14 @@ export function RowWeather({
       const top = ctx.createLinearGradient(0, 0, 0, height * 0.28);
       top.addColorStop(0, theme.glow);
       top.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = kind === "frost" ? 0.35 : kind === "rain" ? 0.95 : 0.65;
+      ctx.globalAlpha =
+        kind === "frost"
+          ? 0.35
+          : kind === "fog"
+            ? 0.85
+            : kind === "rain"
+              ? 0.95
+              : 0.65;
       ctx.fillStyle = top;
       ctx.fillRect(0, 0, width, height * 0.28);
 
@@ -954,60 +942,55 @@ export function RowWeather({
     };
 
     const updateAndDrawFog = (dt: number) => {
-      const density = 0.55 + 0.45 * (0.5 + 0.5 * densityNoise(elapsed * 0.11));
+      const density = 0.6 + 0.4 * (0.5 + 0.5 * densityNoise(elapsed * 0.11));
       const windBase = windNoise(elapsed * 0.15);
       const windFactor = 0.55 + 0.75 * Math.abs(windBase);
 
-      // Полнорядная подложка тумана — от верхней до нижней границы
       ctx.save();
       const base = ctx.createLinearGradient(0, 0, 0, height);
       if (source === "dire") {
-        base.addColorStop(0, "rgba(150, 210, 200, 0.24)");
-        base.addColorStop(0.22, "rgba(168, 226, 216, 0.16)");
-        base.addColorStop(0.5, "rgba(176, 232, 222, 0.14)");
-        base.addColorStop(0.78, "rgba(168, 226, 216, 0.16)");
-        base.addColorStop(1, "rgba(150, 210, 200, 0.26)");
+        base.addColorStop(0, "rgba(140, 205, 195, 0.34)");
+        base.addColorStop(0.45, "rgba(165, 218, 208, 0.26)");
+        base.addColorStop(0.55, "rgba(165, 218, 208, 0.26)");
+        base.addColorStop(1, "rgba(140, 205, 195, 0.38)");
       } else {
-        base.addColorStop(0, "rgba(220, 232, 226, 0.22)");
-        base.addColorStop(0.22, "rgba(230, 238, 232, 0.14)");
-        base.addColorStop(0.5, "rgba(236, 242, 236, 0.12)");
-        base.addColorStop(0.78, "rgba(230, 238, 232, 0.14)");
-        base.addColorStop(1, "rgba(220, 232, 226, 0.24)");
+        base.addColorStop(0, "rgba(215, 228, 222, 0.34)");
+        base.addColorStop(0.45, "rgba(228, 238, 232, 0.26)");
+        base.addColorStop(0.55, "rgba(228, 238, 232, 0.26)");
+        base.addColorStop(1, "rgba(215, 228, 222, 0.38)");
       }
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, width, height);
 
       const edge = ctx.createLinearGradient(0, 0, width, 0);
-      edge.addColorStop(0, "rgba(200, 230, 224, 0.18)");
+      edge.addColorStop(0, "rgba(12, 18, 20, 0.42)");
       edge.addColorStop(0.12, "rgba(0,0,0,0)");
       edge.addColorStop(0.88, "rgba(0,0,0,0)");
-      edge.addColorStop(1, "rgba(200, 230, 224, 0.18)");
+      edge.addColorStop(1, "rgba(12, 18, 20, 0.42)");
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
 
-      // Клочья тумана по всей высоте
       ctx.save();
+      ctx.globalCompositeOperation = "source-over";
       for (const w of wisps) {
         w.x += w.vx * windFactor * dt;
         w.phase += dt * 0.28;
         if (w.x - w.w * 0.5 > width + 60) w.x = -w.w * 0.5 - 60;
         const bob = Math.sin(w.phase) * (2 + w.layer * 2);
-        const pulse = 0.75 + 0.25 * Math.sin(w.phase * 0.7 + w.layer);
-        const alpha = w.alpha * (0.55 + 0.45 * density) * pulse;
+        const pulse = 0.78 + 0.22 * Math.sin(w.phase * 0.7 + w.layer);
+        const alpha = w.alpha * (0.7 + 0.3 * density) * pulse;
 
-        ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = alpha * 0.38;
+        ctx.globalAlpha = alpha * 0.55;
         ctx.drawImage(
           cloudSprites[(w.sprite + 1) % cloudSprites.length],
           w.x - w.w * 0.5,
-          w.y + bob - w.h * 0.5 + w.h * 0.06,
+          w.y + bob - w.h * 0.5 + w.h * 0.05,
           w.w,
           w.h,
         );
 
-        ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = alpha * 0.8;
+        ctx.globalAlpha = alpha * 0.52;
         ctx.drawImage(
           cloudSprites[w.sprite],
           w.x - w.w * 0.5,
@@ -1018,7 +1001,6 @@ export function RowWeather({
       }
       ctx.restore();
 
-      // Пылинки
       for (let i = 0; i < 16; i++) {
         const px =
           ((i * 137.5 + elapsed * (8 + (i % 3) * 4)) % (width + 40)) - 20;
@@ -1026,7 +1008,7 @@ export function RowWeather({
           height * 0.1 +
           ((i * 53.3 + Math.sin(elapsed * 0.4 + i) * 18) % (height * 0.8));
         ctx.save();
-        ctx.globalAlpha = 0.12 + (i % 4) * 0.04;
+        ctx.globalAlpha = 0.16 + (i % 4) * 0.04;
         ctx.fillStyle = theme.primary;
         ctx.beginPath();
         ctx.arc(px, py, 1.3, 0, Math.PI * 2);
@@ -1313,9 +1295,6 @@ export function RowWeather({
   );
 }
 
-/**
- * Мини-сцена погоды для арта карты в руке / бестиарии / зума.
- */
 export function WeatherScene({ def }: { def: CardDef }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const row = def.row;
@@ -1433,7 +1412,7 @@ export function WeatherScene({ def }: { def: CardDef }) {
           });
         }
       } else if (kind === "fog") {
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 20; i++) {
           const ph = h * (0.45 + Math.random() * 0.5);
           const pw = ph * 2.2;
           wisps.push({
@@ -1442,7 +1421,7 @@ export function WeatherScene({ def }: { def: CardDef }) {
             w: pw,
             h: ph,
             vx: 3 + Math.random() * 7,
-            alpha: 0.22 + Math.random() * 0.18,
+            alpha: 0.26 + Math.random() * 0.2,
             phase: Math.random() * Math.PI * 2,
             sprite: i % 2,
           });
@@ -1625,20 +1604,19 @@ export function WeatherScene({ def }: { def: CardDef }) {
           }
           ctx.globalAlpha = 1;
         } else if (kind === "fog") {
-          // Полная дымка по всей карте
           ctx.save();
           const veil = ctx.createLinearGradient(0, 0, 0, h);
           veil.addColorStop(
             0,
-            dire ? "rgba(150, 205, 195, 0.2)" : "rgba(220, 228, 222, 0.2)",
+            dire ? "rgba(150, 205, 195, 0.4)" : "rgba(220, 228, 222, 0.4)",
           );
           veil.addColorStop(
             0.5,
-            dire ? "rgba(165, 220, 210, 0.12)" : "rgba(230, 238, 232, 0.12)",
+            dire ? "rgba(165, 220, 210, 0.26)" : "rgba(230, 238, 232, 0.26)",
           );
           veil.addColorStop(
             1,
-            dire ? "rgba(150, 205, 195, 0.24)" : "rgba(220, 228, 222, 0.24)",
+            dire ? "rgba(150, 205, 195, 0.44)" : "rgba(220, 228, 222, 0.44)",
           );
           ctx.fillStyle = veil;
           ctx.fillRect(0, 0, w, h);
@@ -1654,7 +1632,7 @@ export function WeatherScene({ def }: { def: CardDef }) {
 
             ctx.save();
             ctx.globalCompositeOperation = "source-over";
-            ctx.globalAlpha = alpha * 0.4;
+            ctx.globalAlpha = alpha * 0.5;
             ctx.drawImage(
               cloudSprites[(p.sprite + 1) % cloudSprites.length],
               p.x - p.w * 0.5,
@@ -1663,7 +1641,7 @@ export function WeatherScene({ def }: { def: CardDef }) {
               p.h,
             );
             ctx.globalCompositeOperation = "screen";
-            ctx.globalAlpha = alpha;
+            ctx.globalAlpha = alpha * 0.6;
             ctx.drawImage(
               cloudSprites[p.sprite],
               p.x - p.w * 0.5,

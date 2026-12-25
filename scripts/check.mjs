@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -34,7 +34,9 @@ function gitFiles() {
   return result.stdout.split("\0").filter(Boolean);
 }
 
-const files = gitFiles();
+const files =
+  gitFiles()?.filter((file) => existsSync(join(root, file))) ?? null;
+
 const steps = [];
 let allOk = files !== null;
 
