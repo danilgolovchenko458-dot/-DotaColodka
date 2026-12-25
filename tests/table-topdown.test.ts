@@ -1584,7 +1584,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(rowWeather).toContain('kind === "fog"');
     expect(rowWeather).toContain("updateAndDrawFog(dt)");
     expect(rowWeather).toContain("updateAndDrawFog(0)");
-    expect(rowWeather).toContain("const count = 64;");
+    expect(rowWeather).toContain("const count = 36;");
     expect(rowWeather).toContain("cloudSprites");
     expect(rowWeather).not.toContain("<FogCanvas />");
     expect(rowWeather).not.toContain("row-fog-canvas");
@@ -1594,27 +1594,34 @@ describe("Деревянный стол в духе Gwent", () => {
       weatherScene.indexOf("const updateAndDrawRain ="),
     );
     expect(fog.length).toBeGreaterThan(1000);
-    expect(fog).toContain("const density = 0.55 + 0.45 *");
+    expect(fog).toContain("const density = 0.6 + 0.4 *");
     // Полнорядная подложка тумана: холодная у Тьмы, светлая у Света.
-    expect(fog).toContain('base.addColorStop(0, "rgba(150, 210, 200, 0.24)");');
-    expect(fog).toContain('base.addColorStop(1, "rgba(150, 210, 200, 0.26)");');
-    expect(fog).toContain('base.addColorStop(0, "rgba(220, 232, 226, 0.22)");');
-    expect(fog).toContain('base.addColorStop(1, "rgba(220, 232, 226, 0.24)");');
+    expect(fog).toContain('base.addColorStop(0, "rgba(140, 205, 195, 0.34)");');
+    expect(fog).toContain(
+      'base.addColorStop(0.45, "rgba(165, 218, 208, 0.26)");',
+    );
+    expect(fog).toContain('base.addColorStop(1, "rgba(140, 205, 195, 0.38)");');
+    expect(fog).toContain('base.addColorStop(0, "rgba(215, 228, 222, 0.34)");');
+    expect(fog).toContain(
+      'base.addColorStop(0.45, "rgba(228, 238, 232, 0.26)");',
+    );
+    expect(fog).toContain('base.addColorStop(1, "rgba(215, 228, 222, 0.38)");');
     expect(fog).toContain(
       "const edge = ctx.createLinearGradient(0, 0, width, 0);",
     );
+    expect(fog).toContain('edge.addColorStop(0, "rgba(12, 18, 20, 0.42)");');
     expect(fog).toContain('ctx.globalCompositeOperation = "source-over";');
-    expect(fog).toContain('ctx.globalCompositeOperation = "screen";');
+    expect(fog).not.toContain('ctx.globalCompositeOperation = "screen";');
     expect(fog).toContain("cloudSprites[(w.sprite + 1) % cloudSprites.length]");
-    expect(fog).toContain("ctx.globalAlpha = alpha * 0.38;");
-    expect(fog).toContain("ctx.globalAlpha = alpha * 0.8;");
+    expect(fog).toContain("ctx.globalAlpha = alpha * 0.55;");
+    expect(fog).toContain("ctx.globalAlpha = alpha * 0.52;");
     expect(fog).toContain("ctx.drawImage(");
 
     // Палитра themeFor для тумана.
-    expect(weatherScene).toContain('primary: "rgba(198, 232, 224, 0.85)"');
-    expect(weatherScene).toContain('primary: "rgba(230, 238, 234, 0.85)"');
-    expect(weatherScene).toContain('cloudDark: "rgba(8, 22, 24, 0.45)"');
-    expect(weatherScene).toContain('cloudDark: "rgba(18, 28, 30, 0.4)"');
+    expect(weatherScene).toContain('primary: "rgba(210, 238, 230, 0.95)"');
+    expect(weatherScene).toContain('primary: "rgba(240, 246, 242, 0.95)"');
+    expect(weatherScene).toContain('cloudDark: "rgba(8, 22, 24, 0.62)"');
+    expect(weatherScene).toContain('cloudDark: "rgba(18, 28, 30, 0.58)"');
     // Дальний ряд по умолчанию — туман, ближний — мороз.
     expect(weatherScene).toContain('return row === "melee" ? "frost" : "fog";');
 
@@ -1736,11 +1743,11 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(themeFn).toContain('primary: "rgba(202, 184, 255, 0.92)"');
     expect(themeFn).toContain('primary: "rgba(198, 225, 255, 0.92)"');
     expect(themeFn).toContain('primary: "rgba(242, 252, 255, 1)"');
-    expect(themeFn).toContain('primary: "rgba(198, 232, 224, 0.85)"');
+    expect(themeFn).toContain('primary: "rgba(210, 238, 230, 0.95)"');
 
-    // Атмосфера: ливень получает 0.95 против 0.35 у мороза и 0.65 у тумана.
-    expect(rowWeather).toContain(
-      'kind === "frost" ? 0.35 : kind === "rain" ? 0.95 : 0.65;',
+    // Атмосфера: туман ярче (0.85), ливень 0.95, мороз 0.35, запасные 0.65.
+    expect(rowWeather).toMatch(
+      /kind === "frost"\s*\?\s*0\.35\s*:\s*kind === "fog"\s*\?\s*0\.85\s*:\s*kind === "rain"\s*\?\s*0\.95\s*:\s*0\.65;/,
     );
 
     // CSS: канвас ливня в полную яркость, передняя дымка скрыта.
@@ -1761,7 +1768,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(rainFront).toContain("background: none !important;");
   });
 
-  it("шапка с крестиком возврата, правила и полоса погоды под половиной игрока", () => {
+  it("шапка с крестиком возврата, правила и слот погоды у лидера", () => {
     const headerStart = board.indexOf("<header");
     const headerEnd = board.indexOf("</header>", headerStart);
     expect(headerStart).toBeGreaterThanOrEqual(0);
@@ -1790,30 +1797,25 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(close).toContain("font-family: var(--font-display);");
     expect(close).toContain("cursor: pointer;");
 
-    const weather = fnBlock(board, "WeatherStrip");
-    expect(weather).toContain('className="weather-strip"');
-    expect(weather).toContain('role="group"');
-    expect(weather).toContain("aria-label={`Погода: ${summary}`}");
-    expect(weather).toContain("weatherBy");
-    expect(weather).toContain("weatherBy[row]");
-    expect(weather).toContain("weatherCard[row]");
-    expect(weather).toContain("weatherName(row, source, cardId)");
-    expect(weather).toContain("weatherRule(row, source, cardId)");
-    expect(weather).not.toContain("WEATHER_INFO[row].name");
-    expect(weather).toContain('"Ясно"');
-    expect(weather).toContain("ROWS.map");
-    expect(weather).toContain("weather-slot");
-    expect(weather).toContain("weather-slot--on");
-    expect(weather).toContain('data-weather={on ? row : "clear"}');
-    expect(weather).toContain('className="weather-dot"');
-    expect(weather).toContain('className="weather-row-icon"');
-    expect(weather).toContain('className="weather-name"');
-    expect(weather).toContain('{on ? name : "Ясно"}');
-    // В названии больше нет дубля значка: тип различает цветная точка.
-    expect(weather).not.toContain("WEATHER_INFO[row].icon}");
-    expect(weather.indexOf('className="weather-dot"')).toBeLessThan(
-      weather.indexOf('className="weather-row-icon"'),
+    expect(board).not.toContain("WeatherStrip");
+    const weather = fnBlock(board, "WeatherSlot");
+    expect(weather).toContain("game.weatherCard[row]");
+    expect(weather).toContain("game.weatherBy[row] ?? null");
+    expect(weather).toContain(
+      "className={`weather-leader-stack weather-leader-stack--${side}`}",
     );
+    expect(weather).toContain(
+      "aria-label={`Погода стороны ${SIDE_INFO[side].name}`}",
+    );
+    expect(weather).toContain("weatherArt(id)");
+    expect(weather).toContain("weatherCardId(row, source)");
+    expect(weather).toContain(
+      "className={`weather-leader-card weather-leader-card--${side}`}",
+    );
+    expect(weather).not.toMatch(/className=\{`leader-card /);
+    expect(weather).toContain('className="leader-face"');
+    expect(weather).toContain("cardRule(def)");
+    expect(weather).toContain("def.name");
 
     const halfFn = fnBlock(board, "TableHalf");
     expect(halfFn).toContain("game.weatherBy[row] ?? null");
@@ -1821,60 +1823,83 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(halfFn).toContain("weatherName(row, weatherSource, weatherCard)");
     expect(halfFn).toContain("weatherRule(row, weatherSource, weatherCard)");
 
-    const playerHalfStart = board.indexOf("side={playerSide}");
-    const weatherStart = board.indexOf("<WeatherStrip");
-    const tableEnd = board.indexOf("</section>", playerHalfStart);
-    expect(playerHalfStart).toBeGreaterThanOrEqual(0);
-    expect(weatherStart).toBeGreaterThan(playerHalfStart);
-    expect(weatherStart).toBeLessThan(tableEnd);
-    expect(board.slice(weatherStart, weatherStart + 220)).toContain(
-      "weatherCard={game.weatherCard}",
+    const sideBottomAt = halfFn.indexOf('<div className="table-side-bottom">');
+    const leaderAt = halfFn.indexOf("<LeaderCard side={side} />");
+    const weatherAt = halfFn.indexOf("<WeatherSlot side={side} game={game} />");
+    expect(sideBottomAt).toBeGreaterThan(halfFn.indexOf("<PlayerCard"));
+    expect(sideBottomAt).toBeLessThan(leaderAt);
+    expect(leaderAt).toBeLessThan(weatherAt);
+    // Карточка лидера и слот погоды растут в колонке под панелью стороны:
+    // без flex-роста слота лидер схлопывался до 2px.
+    const sideBottom = block(css, ".game-page--battle .table-side-bottom {");
+    expect(sideBottom).toContain("display: flex;");
+    expect(sideBottom).toContain("flex: 1 1 0;");
+    expect(sideBottom).toContain("flex-direction: column;");
+    expect(sideBottom).toContain("min-height: 0;");
+    expect(block(css, ".game-page--battle .weather-slot-empty {")).toContain(
+      "display: none;",
     );
-
-    const strip = block(section, ".game-page--battle .weather-strip {");
-    expect(strip).toContain("display: grid;");
-    expect(strip).toContain(
-      "grid-template-columns: repeat(3, minmax(0, 1fr));",
+    const stack = block(css, ".game-page--battle .weather-leader-stack {");
+    expect(stack).toContain("flex: 0 0 auto;");
+    expect(stack).toContain("flex-direction: row;");
+    expect(stack).toContain("overflow-x: auto;");
+    const weatherCard = block(css, ".game-page--battle .weather-leader-card {");
+    expect(weatherCard).toContain("width: auto !important;");
+    expect(weatherCard).toContain("height: 5rem !important;");
+    expect(weatherCard).toContain("aspect-ratio: 4 / 5.4;");
+    expect(
+      block(css, ".game-page--battle .weather-leader-card .leader-name {"),
+    ).toContain("text-overflow: ellipsis;");
+    // Компактный ландшафт: карты погоды у лидера уменьшены, подписи скрыты.
+    const compactLandscape = block(
+      css,
+      "@media (orientation: landscape) and (max-height: 520px) {",
+      true,
     );
-    expect(strip).toContain("padding: 0.18rem 0.24rem;");
-    expect(strip).toContain("border: 1px solid rgba(122, 92, 50, 0.55);");
-    expect(block(section, ".game-page--battle .weather-slot {")).toContain(
-      "gap: 0.22rem;",
-    );
-    expect(block(section, ".game-page--battle .weather-slot--on {")).toContain(
-      "border-color: rgba(125, 211, 252, 0.65);",
-    );
-    expect(block(desktop, ".game-page--battle .weather-strip {")).toContain(
-      "margin-top: 0.08rem;",
-    );
-    const dot = block(section, ".game-page--battle .weather-dot {");
-    expect(dot).toContain("width: 0.42rem;");
-    expect(dot).toContain("height: 0.42rem;");
-    expect(dot).toContain("border-radius: 50%;");
+    expect(
+      block(compactLandscape, ".game-page--battle .table-side-bottom {"),
+    ).toContain("gap: 0.1rem;");
+    expect(
+      block(compactLandscape, ".game-page--battle .weather-leader-card {"),
+    ).toContain("height: clamp(1.5rem, 8.5vh, 2rem) !important;");
     expect(
       block(
-        section,
-        '.game-page--battle .weather-slot[data-weather="melee"] .weather-dot {',
+        compactLandscape,
+        ".game-page--battle .battle-table .table-half .board-row {",
       ),
-    ).toContain("background: #9ad9ff;");
+    ).toContain("min-height: 0 !important;");
     expect(
       block(
-        section,
-        '.game-page--battle .weather-slot[data-weather="ranged"] .weather-dot {',
+        compactLandscape,
+        ".game-page--battle .weather-leader-card .leader-name {",
       ),
-    ).toContain("background: #8fb8b0;");
+    ).toContain("display: none;");
+    // Туманные ряды теряют голубую рамку и деревянную подложку: остаётся
+    // canvas тумана. Селектор привязан к туману, чтобы ливень и мороз
+    // сохраняли деревянный стол.
+    const fogRow = ":has(.row-weather--fog)";
+    expect(css).toContain(fogRow);
     expect(
       block(
-        section,
-        '.game-page--battle .weather-slot[data-weather="siege"] .weather-dot {',
+        css,
+        ".game-page--battle\n  .table-half\n  .board-row--weather:has(.row-weather--fog)\n  .row-plank {",
       ),
-    ).toContain("background: #4b93ff;");
+    ).toContain("background-image: none !important;");
     expect(
       block(
-        section,
-        '.game-page--battle .weather-slot[data-weather="clear"] .weather-dot {',
+        css,
+        ".game-page--battle\n  .table-half\n  .board-row--weather:has(.row-weather--fog)\n  .row-emblem {",
       ),
-    ).toContain("background: #b08a3e;");
+    ).toContain("border-right-color: transparent !important;");
+    expect(
+      block(
+        css,
+        ".game-page--battle .table-half .board-row--weather:has(.row-weather--fog) {",
+      ),
+    ).toContain("border: 0 !important;");
+    expect(css).not.toContain(
+      ".game-page--battle .table-half .board-row--weather .row-plank",
+    );
   });
 
   it("медиа-блоки: компактные плашки карт руки на средних столах и мобильная раскладка", () => {
