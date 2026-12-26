@@ -369,6 +369,13 @@ export function playCard(
     if (!candidate || !cardFitsRow(pendingDef, candidate)) return state;
     plannedHeroRow = candidate;
   }
+  if (
+    pendingDef.kind === "weather" &&
+    pendingDef.row &&
+    targetRow !== pendingDef.row
+  ) {
+    return state;
+  }
 
   const next = structuredClone(state);
   const player = next.players[side];

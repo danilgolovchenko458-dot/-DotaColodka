@@ -2724,4 +2724,64 @@ describe("Деревянный стол в духе Gwent", () => {
       /(?:transition|animation)\s*:[^;{}]*(?:filter|box-shadow)/,
     );
   });
+
+  it("погода с рядом выбирается кликом по карте и ждёт клик по подсвеченному ряду, а ливень и ясная погода играются сразу", () => {
+    const normalize = (source: string) => source.replace(/\s+/g, " ");
+
+    const playTarget = fnBlock(board, "playTarget");
+    expect(normalize(playTarget)).toContain(
+      'case "weather": return def.row ? { owner: "any", rows: [def.row] } : null;',
+    );
+    const targetsOnSide = fnBlock(board, "targetsOnSide");
+    expect(targetsOnSide).toContain("if (!target) return [];");
+    expect(targetsOnSide).toContain(
+      'if (target.owner !== "any" && target.owner !== side) return [];',
+    );
+    expect(targetsOnSide).toContain("return target.rows;");
+    const hintFor = fnBlock(board, "hintFor");
+    expect(hintFor).toContain("кликните по ряду");
+    expect(hintFor).toContain("разыгрывается сразу по клику на карту");
+
+    const select = block(board, "const handleSelect = (uid: string) => {");
+    expect(select).toContain(
+      'if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {',
+    );
+    expect(select).toContain("const next = playCard(game, playerSide, uid);");
+    expect(select).toContain("setSelected(uid);");
+    expect(select.indexOf("setSelected(uid);")).toBeGreaterThan(
+      select.indexOf(
+        'if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {',
+      ),
+    );
+
+    const rowClick = block(
+      board,
+      "const handleRowClick = (owner: Side, row: Row) => {",
+    );
+    expect(rowClick).toContain(
+      "if (!game || !selectedUnit || !selected) return;",
+    );
+    expect(rowClick).toContain(
+      "targetsOnSide(playTarget(selectedUnit, playerSide), owner).includes(row)",
+    );
+    expect(rowClick).toContain(
+      "if (!canPlayCard(game, playerSide, selected)) return;",
+    );
+    expect(rowClick).toContain(
+      "const next = playCard(game, playerSide, selected, row);",
+    );
+    expect(rowClick).toContain("setSelected(null);");
+
+    const halfFn = fnBlock(board, "TableHalf");
+    expect(halfFn).toContain('isTarget ? "board-row--target" : ""');
+    expect(halfFn).toContain(
+      'targeting && !isTarget ? "board-row--invalid" : ""',
+    );
+    expect(halfFn).toContain(
+      "onClick={isTarget ? () => onRowClick(side, row) : undefined}",
+    );
+    expect(halfFn).toContain('event.key === "Enter" || event.key === " "');
+    expect(board).toContain("targetRows={targetsOnSide(target, enemySide)}");
+    expect(board).toContain("targetRows={targetsOnSide(target, playerSide)}");
+  });
 });
