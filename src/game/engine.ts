@@ -16,6 +16,7 @@ import type { Ability, CardDef, Row, Side } from "./cards";
 export const HAND_SIZE = 10;
 export const DAWN_BONUS = 1;
 export const HARVEST_BONUS = 1;
+export const MULLIGAN_LIMIT = 3;
 
 export type Rng = () => number;
 
@@ -43,7 +44,7 @@ export type GameSetup = {
   playerDeck?: string[];
 };
 
-export type Phase = "playing" | "roundEnd" | "gameOver";
+export type Phase = "mulligan" | "playing" | "roundEnd" | "gameOver";
 
 export type LogEntry = {
   text: string;
@@ -61,6 +62,7 @@ export type GameState = {
   weatherCard: Record<Row, string | null>;
   roundWinner: Side | "draw" | null;
   winner: Side | "draw" | null;
+  mulliganUsed: Record<Side, boolean>;
   nextUid: number;
   log: LogEntry[];
 };
@@ -200,18 +202,128 @@ export function createGame(
     round: 1,
     turn: "radiant",
     starter: "radiant",
-    phase: "playing",
+    phase: "mulligan",
     players: { radiant: makePlayer("radiant"), dire: makePlayer("dire") },
     weather: freshRows(),
     weatherBy: freshWeatherBy(),
     weatherCard: freshWeatherCard(),
     roundWinner: null,
     winner: null,
+    mulliganUsed: { radiant: false, dire: false },
     nextUid,
-    log: [{ text: "Раунд 1. Первым ходит Свет." }],
+    log: [{ text: "Раздача. Замените до 3 карт или пропустите." }],
   };
-  settle(state);
   return state;
+}
+
+/** Сколько карт бот меняет при муллигане по детерминированному правилу. */
+export function botMulliganUids(hand: Unit[]): string[] {
+  const count = Math.min(MULLIGAN_LIMIT, hand.length);
+  return hand
+    .map((unit, index) => ({ unit, index }))
+    .sort((a, b) => a.unit.power - b.unit.power || a.index - b.index)
+    .slice(0, count)
+    .map(({ unit }) => unit.uid);
+}
+
+function countWord(n: number): string {
+  if (n === 1) return "1 карту";
+  return `${n} карты`;
+}
+
+function startFirstRound(state: GameState): void {
+  state.round = 1;
+  state.phase = "playing";
+  state.starter = "radiant";
+  state.turn = "radiant";
+  state.roundWinner = null;
+  state.winner = null;
+  pushLog(state, "Раунд 1. Первым ходит Свет.", "radiant");
+  settle(state);
+}
+
+/**
+ * Одна замена карт до первого раунда: выбранные карты возвращаются в колоду,
+ * колода тасуется, добирается столько же карт. Сторона может менять карты
+ * только один раз и только до старта раунда 1.
+ */
+export function mulliganSwap(
+  state: GameState,
+  side: Side,
+  uids: string[],
+  rng: Rng = Math.random,
+): GameState {
+  if (state.phase !== "mulligan") return state;
+  if (state.mulliganUsed[side]) return state;
+  if (!Array.isArray(uids) || uids.length > MULLIGAN_LIMIT) return state;
+  if (new Set(uids).size !== uids.length) return state;
+  const player = state.players[side];
+  const handUids = new Set(player.hand.map((unit) => unit.uid));
+  if (uids.some((uid) => !handUids.has(uid))) return state;
+
+  const next = structuredClone(state);
+  const nextPlayer = next.players[side];
+  const selected = new Set(uids);
+  const returned = nextPlayer.hand.filter((unit) => selected.has(unit.uid));
+  if (returned.length > 0) {
+    nextPlayer.hand = nextPlayer.hand.filter((unit) => !selected.has(unit.uid));
+    nextPlayer.deck = shuffle([...nextPlayer.deck, ...returned], rng);
+    drawCards(nextPlayer, returned.length);
+  }
+  next.mulliganUsed[side] = true;
+
+  const sideName = SIDE_INFO[side].name;
+  if (returned.length === 0) {
+    pushLog(
+      next,
+      `${sideName} ${side === "radiant" ? "пропустил" : "пропустила"} замену карт.`,
+      side,
+    );
+  } else {
+    pushLog(
+      next,
+      `${sideName} ${side === "radiant" ? "заменил" : "заменила"} ${countWord(returned.length)}.`,
+      side,
+    );
+  }
+
+  if (next.mulliganUsed.radiant && next.mulliganUsed.dire) {
+    startFirstRound(next);
+  }
+  return next;
+}
+
+/**
+ * Применяет замену игрока (пустой выбор — 0 замен), затем детерминированную
+ * замену бота и начинает раунд 1. Неверный выбор игрока отклоняется без
+ * изменений состояния.
+ */
+export function applyMulligan(
+  state: GameState,
+  playerSide: Side,
+  uids: string[],
+  rng: Rng = Math.random,
+): GameState {
+  if (state.phase !== "mulligan") return state;
+  if (state.mulliganUsed[playerSide]) return state;
+  if (!Array.isArray(uids) || uids.length > MULLIGAN_LIMIT) return state;
+  if (new Set(uids).size !== uids.length) return state;
+  const handUids = new Set(
+    state.players[playerSide].hand.map((unit) => unit.uid),
+  );
+  if (uids.some((uid) => !handUids.has(uid))) return state;
+
+  const botSide = otherSide(playerSide);
+  let next = mulliganSwap(state, playerSide, uids, rng);
+  if (next.phase === "mulligan" && !next.mulliganUsed[botSide]) {
+    next = mulliganSwap(
+      next,
+      botSide,
+      botMulliganUids(next.players[botSide].hand),
+      rng,
+    );
+  }
+  return next;
 }
 
 function pushLog(state: GameState, text: string, side?: Side): void {

@@ -2538,4 +2538,71 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(compact).not.toContain("width: 4.2rem !important");
     expect(compact).not.toContain("88vw");
   });
+
+  it("муллиган перед первым раундом: экран замены, выбор до 3 карт, «Подтвердить» и «Пропустить»", () => {
+    expect(board).toContain("applyMulligan");
+    expect(board).toContain("MULLIGAN_LIMIT");
+    const overlay = fnBlock(board, "MulliganOverlay");
+    expect(overlay).toContain('className="mulligan-overlay"');
+    expect(overlay).toContain('role="dialog"');
+    expect(overlay).toContain('aria-modal="true"');
+    expect(overlay).toContain('aria-labelledby="mulligan-title"');
+    expect(overlay).toContain('className="mulligan-panel"');
+    expect(overlay).toContain("<HandFan");
+    expect(overlay).toContain("mulligan");
+    expect(overlay).toContain("selectedUids={selected}");
+    expect(overlay).toContain("onSelect={onToggle}");
+    expect(overlay).toContain("выбрано {selected.length}/{MULLIGAN_LIMIT}");
+    expect(overlay).toContain("Подтвердить");
+    expect(overlay).toContain("Пропустить");
+    expect(overlay).toContain('className="btn-primary mulligan-confirm"');
+    expect(overlay).toContain('className="btn-ghost mulligan-skip"');
+
+    expect(board).toContain('game.phase === "mulligan"');
+    expect(board).toContain("applyMulligan(game, playerSide, uids)");
+    expect(board).toContain("finishMulligan(mulliganSelected)");
+    expect(board).toContain("finishMulligan([])");
+    expect(board).toContain(
+      "if (current.length >= MULLIGAN_LIMIT) return current;",
+    );
+    expect(board).toContain("setMulliganSelected([])");
+    expect(board).toContain("if (mulliganSelected.length > 0)");
+    const handFan = fnBlock(board, "HandFan");
+    expect(handFan.replace(/\s+/g, " ")).toContain(
+      "mulligan ? (selectedUids ?? []).includes(unit.uid) : selected === unit.uid;",
+    );
+    expect(handFan).toContain(
+      'mulligan ? "mulligan-hand" : "hand-area relative z-20"',
+    );
+    expect(handFan).toContain('mulligan ? "mulligan-fan" : "hand-fan"');
+
+    const mulliganMarker =
+      "/* ---------- Замена карт перед первым боем: муллиган ---------- */";
+    const mulliganStart = css.lastIndexOf(mulliganMarker);
+    expect(mulliganStart).toBeGreaterThan(0);
+    expect(mulliganStart).toBeGreaterThan(css.indexOf("Gwent-стиль карт"));
+    const mulliganCss = css.slice(mulliganStart);
+    const screen = block(mulliganCss, ".mulligan-overlay {");
+    expect(screen).toContain("position: fixed;");
+    expect(screen).toContain("inset: 0;");
+    expect(screen).toContain("z-index: 90;");
+    expect(screen).toContain("var(--safe-top, 0px)");
+    const panel = block(mulliganCss, ".mulligan-panel {");
+    expect(panel).toContain("width: min(76rem, 100%);");
+    expect(panel).toContain("text-align: center;");
+    const fan = block(mulliganCss, ".mulligan-fan {");
+    expect(fan).toContain("grid-template-columns: repeat(10, minmax(0, 1fr));");
+    const actions = block(
+      mulliganCss,
+      ".mulligan-actions .btn-primary,\n.mulligan-actions .btn-ghost {",
+    );
+    expect(actions).toContain("min-width: 2.75rem;");
+    expect(actions).toContain("min-height: 2.75rem;");
+    const reduced = block(
+      mulliganCss,
+      "@media (prefers-reduced-motion: reduce) {",
+    );
+    expect(reduced).toContain("transition: none !important;");
+    expect(mulliganCss).not.toContain("filter:");
+  });
 });

@@ -35,6 +35,8 @@ import {
   weatherRule,
 } from "../../game/cards";
 import {
+  MULLIGAN_LIMIT,
+  applyMulligan,
   canPlayCard,
   createGame,
   isRowWeathered,
@@ -139,6 +141,7 @@ export function GameBoard() {
   const [game, setGame] = useState<GameState | null>(null);
   const [menuSide, setMenuSide] = useState<Side>("radiant");
   const [selected, setSelected] = useState<string | null>(null);
+  const [mulliganSelected, setMulliganSelected] = useState<string[]>([]);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
@@ -237,6 +240,7 @@ export function GameBoard() {
     setSetup({ side, deck });
     setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
     setSelected(null);
+    setMulliganSelected([]);
     setRulesOpen(false);
     setHoverCard(null);
     setFocusCard(null);
@@ -254,6 +258,7 @@ export function GameBoard() {
       }),
     );
     setSelected(null);
+    setMulliganSelected([]);
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
@@ -263,6 +268,7 @@ export function GameBoard() {
     stopHeroVoice();
     setGame(null);
     setSelected(null);
+    setMulliganSelected([]);
     setRulesOpen(false);
     setHoverCard(null);
     setFocusCard(null);
@@ -276,6 +282,13 @@ export function GameBoard() {
       if (menuBackRef.current?.()) return;
       if (zoom) {
         setZoom(null);
+        return;
+      }
+      if (mulliganSelected.length > 0) {
+        stopHeroVoice();
+        setMulliganSelected([]);
+        setHoverCard(null);
+        setFocusCard(null);
         return;
       }
       if (selected) {
@@ -404,6 +417,38 @@ export function GameBoard() {
     setFocusCard(null);
   };
 
+  const finishMulligan = (uids: string[]) => {
+    if (!game || game.phase !== "mulligan") return;
+    const next = applyMulligan(game, playerSide, uids);
+    if (next === game) return;
+    stopHeroVoice();
+    setGame(next);
+    setMulliganSelected([]);
+    setSelected(null);
+    setHoverCard(null);
+    setFocusCard(null);
+  };
+
+  const toggleMulliganCard = (uid: string) => {
+    if (!game || game.phase !== "mulligan") return;
+    if (!me.hand.some((unit) => unit.uid === uid)) return;
+    setMulliganSelected((current) => {
+      if (current.includes(uid)) {
+        return current.filter((id) => id !== uid);
+      }
+      if (current.length >= MULLIGAN_LIMIT) return current;
+      return [...current, uid];
+    });
+  };
+
+  const confirmMulligan = () => {
+    finishMulligan(mulliganSelected);
+  };
+
+  const skipMulligan = () => {
+    finishMulligan([]);
+  };
+
   const openZoom = () => {
     if (game.phase !== "playing" || !zoomCandidate) return;
     setZoom(zoomCandidate);
@@ -416,17 +461,19 @@ export function GameBoard() {
     game.winner && game.winner !== "draw" ? SIDE_INFO[game.winner] : null;
 
   const status =
-    game.phase === "roundEnd"
-      ? "Раунд завершён"
-      : game.phase === "gameOver"
-        ? "Матч завершён"
-        : game.turn === enemySide
-          ? `Ход ${SIDE_INFO[game.turn].genitive}…`
-          : me.passed
-            ? `Вы спасовали — ${SIDE_INFO[enemySide].name} продолжает`
-            : enemy.passed
-              ? `${SIDE_INFO[enemySide].name}: пас — ваш ход`
-              : "Ваш ход";
+    game.phase === "mulligan"
+      ? "Замена карт"
+      : game.phase === "roundEnd"
+        ? "Раунд завершён"
+        : game.phase === "gameOver"
+          ? "Матч завершён"
+          : game.turn === enemySide
+            ? `Ход ${SIDE_INFO[game.turn].genitive}…`
+            : me.passed
+              ? `Вы спасовали — ${SIDE_INFO[enemySide].name} продолжает`
+              : enemy.passed
+                ? `${SIDE_INFO[enemySide].name}: пас — ваш ход`
+                : "Ваш ход";
 
   return (
     <main className="game-page game-page--battle relative flex min-h-screen flex-col text-zinc-100">
@@ -519,14 +566,27 @@ export function GameBoard() {
         </section>
       </div>
 
-      <HandFan
-        hand={me.hand}
-        canAct={canAct}
-        selected={selected}
-        onSelect={handleSelect}
-        onHoverCard={setHoverCard}
-        onFocusCard={setFocusCard}
-      />
+      {game.phase === "mulligan" ? (
+        <MulliganOverlay
+          game={game}
+          playerSide={playerSide}
+          selected={mulliganSelected}
+          onToggle={toggleMulliganCard}
+          onConfirm={confirmMulligan}
+          onSkip={skipMulligan}
+          onHoverCard={setHoverCard}
+          onFocusCard={setFocusCard}
+        />
+      ) : (
+        <HandFan
+          hand={me.hand}
+          canAct={canAct}
+          selected={selected}
+          onSelect={handleSelect}
+          onHoverCard={setHoverCard}
+          onFocusCard={setFocusCard}
+        />
+      )}
 
       {game.phase === "roundEnd" ? (
         <Overlay>
@@ -1167,6 +1227,8 @@ function HandFan({
   hand,
   canAct,
   selected,
+  selectedUids,
+  mulligan = false,
   onSelect,
   onHoverCard,
   onFocusCard,
@@ -1174,6 +1236,8 @@ function HandFan({
   hand: Unit[];
   canAct: boolean;
   selected: string | null;
+  selectedUids?: string[];
+  mulligan?: boolean;
   onSelect: (uid: string) => void;
   onHoverCard: (card: ZoomCard | null) => void;
   onFocusCard: (card: ZoomCard | null) => void;
@@ -1183,15 +1247,21 @@ function HandFan({
   const maxOffset = Math.max(1, mid);
 
   return (
-    <div className="hand-area relative z-20">
-      <div className="hand-fan" role="group" aria-label="Ваша рука">
+    <div className={mulligan ? "mulligan-hand" : "hand-area relative z-20"}>
+      <div
+        className={mulligan ? "mulligan-fan" : "hand-fan"}
+        role="group"
+        aria-label={mulligan ? "Рука для замены" : "Ваша рука"}
+      >
         {hand.map((unit, index) => {
           const def = cardById(unit.defId);
           const ability = ABILITY_INFO[def.ability];
           const rule = cardRule(def);
           const specialKind = def.kind === "hero" ? null : def.kind;
           const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
-          const isSelected = selected === unit.uid;
+          const isSelected = mulligan
+            ? (selectedUids ?? []).includes(unit.uid)
+            : selected === unit.uid;
           const offset = index - mid;
           const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
           const ariaLabel = kindInfo
@@ -1200,7 +1270,7 @@ function HandFan({
           return (
             <motion.div
               key={unit.uid}
-              layoutId={`card-${unit.uid}`}
+              layoutId={mulligan ? undefined : `card-${unit.uid}`}
               className="hand-slot"
               data-selected={isSelected ? "true" : undefined}
               style={
@@ -1210,7 +1280,7 @@ function HandFan({
                   "--arc": arc.toFixed(3),
                 } as CSSProperties
               }
-              whileTap={{ scale: 0.97 }}
+              whileTap={mulligan ? undefined : { scale: 0.97 }}
             >
               <button
                 type="button"
@@ -1239,7 +1309,85 @@ function HandFan({
           );
         })}
       </div>
-      {count === 0 ? <div className="hand-empty">Карт в руке нет</div> : null}
+      {!mulligan && count === 0 ? (
+        <div className="hand-empty">Карт в руке нет</div>
+      ) : null}
+    </div>
+  );
+}
+
+function MulliganOverlay({
+  game,
+  playerSide,
+  selected,
+  onToggle,
+  onConfirm,
+  onSkip,
+  onHoverCard,
+  onFocusCard,
+}: {
+  game: GameState;
+  playerSide: Side;
+  selected: string[];
+  onToggle: (uid: string) => void;
+  onConfirm: () => void;
+  onSkip: () => void;
+  onHoverCard: (card: ZoomCard | null) => void;
+  onFocusCard: (card: ZoomCard | null) => void;
+}) {
+  const hand = game.players[playerSide].hand;
+  return (
+    <div
+      className="mulligan-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mulligan-title"
+    >
+      <div className="mulligan-panel">
+        <div className="mulligan-head">
+          <p className="overlay-kicker">Перед первым раундом</p>
+          <h2 className="overlay-title" id="mulligan-title">
+            Замена карт
+          </h2>
+          <p className="mulligan-lead">
+            Выберите до 3 карт, которые хотите заменить. Остальные останутся в
+            руке, а новые карты придут из колоды.
+          </p>
+        </div>
+        <div className="mulligan-hand-wrap">
+          <HandFan
+            hand={hand}
+            canAct
+            mulligan
+            selected={null}
+            selectedUids={selected}
+            onSelect={onToggle}
+            onHoverCard={onHoverCard}
+            onFocusCard={onFocusCard}
+          />
+        </div>
+        <div className="mulligan-footer">
+          <div className="mulligan-counter" aria-live="polite">
+            выбрано {selected.length}/{MULLIGAN_LIMIT}
+          </div>
+          <div className="mulligan-actions">
+            <button
+              type="button"
+              className="btn-primary mulligan-confirm"
+              onClick={onConfirm}
+            >
+              Подтвердить
+            </button>
+            <button
+              type="button"
+              className="btn-ghost mulligan-skip"
+              onClick={onSkip}
+            >
+              Пропустить
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

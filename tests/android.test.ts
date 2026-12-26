@@ -1039,6 +1039,32 @@ describe("Android-порт", () => {
     ).toBe(true);
   });
 
+  it("муллиган в компактном ландшафте: экран без прокрутки, кнопки не меньше 44×44", () => {
+    const tailStart = css.lastIndexOf(compactMarker);
+    expect(tailStart).toBeGreaterThan(androidStart);
+    const tail = norm(cssBlock(css.slice(tailStart), compactMarker));
+    const overlay = normBlock(tail, ".mulligan-overlay {");
+    expect(overlay).toContain("var(--safe-top, 0px)");
+    expect(overlay).toContain("var(--safe-bottom, 0px)");
+    expect(overlay).toContain("overflow: hidden;");
+    const panel = normBlock(tail, ".mulligan-panel {");
+    expect(panel).toContain("width: min(74rem, 100%);");
+    expect(panel).toContain("max-height: 100%;");
+    expect(panel).toContain("overflow: hidden;");
+    expect(normBlock(tail, ".mulligan-lead {")).toContain("display: none;");
+    expect(normBlock(tail, ".mulligan-fan {")).toContain("gap: 0.22rem;");
+    const buttons = normBlock(
+      tail,
+      ".mulligan-actions .btn-primary, .mulligan-actions .btn-ghost {",
+    );
+    expect(buttons).toContain("min-width: 2.75rem;");
+    expect(buttons).toContain("min-height: 2.75rem;");
+    expect(board).toContain("mulligan-footer");
+    expect(board).toContain("mulligan-counter");
+    expect(board).toContain('className="mulligan-overlay"');
+    expect(board).toContain('className="mulligan-panel"');
+  });
+
   it("временных заглушек и отладочных хуков в Android-слое нет", () => {
     for (const source of [androidCss, layout, menu, board, zoom, capConfig]) {
       expect(source).not.toContain("ВРЕМЕННО");

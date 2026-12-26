@@ -27,9 +27,13 @@ import { applyAiAction, chooseAiAction } from "../src/game/ai";
 import {
   DAWN_BONUS,
   HARVEST_BONUS,
+  MULLIGAN_LIMIT,
+  applyMulligan,
+  botMulliganUids,
   canPlayCard,
   createGame,
   isRowWeathered,
+  mulliganSwap,
   pass,
   playCard,
   playerPower,
@@ -37,7 +41,7 @@ import {
   startNextRound,
   unitPower,
 } from "../src/game/engine";
-import type { GameState, Rng, Unit } from "../src/game/engine";
+import type { GameSetup, GameState, Rng, Unit } from "../src/game/engine";
 
 function seededRng(seed: number): Rng {
   let a = seed >>> 0;
@@ -48,6 +52,15 @@ function seededRng(seed: number): Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Новая партия, где обе стороны пропустили замену: сразу раунд 1 с разданными руками. */
+function startedGame(
+  rng: Rng = seededRng(1),
+  setup: GameSetup = {},
+): GameState {
+  const game = createGame(rng, setup);
+  return mulliganSwap(mulliganSwap(game, "radiant", []), "dire", []);
 }
 
 /** Кладёт карту из колоды (или из руки) первой в руку стороны. */
@@ -200,12 +213,25 @@ describe("коллекция, колода и старт партии", () => {
     }
     expect(game.round).toBe(1);
     expect(game.turn).toBe("radiant");
-    expect(game.phase).toBe("playing");
+    expect(game.phase).toBe("mulligan");
+    expect(game.mulliganUsed).toEqual({ radiant: false, dire: false });
+    expect(game.log[0]?.text).toMatch(/замените до 3 карт/i);
     expect(game.players.radiant.roundWins).toBe(0);
     expect(game.players.dire.roundWins).toBe(0);
     expect(game.weather).toEqual({ melee: false, ranged: false });
     expect(game.weatherBy).toEqual({ melee: null, ranged: null });
     expect(game.weatherCard).toEqual({ melee: null, ranged: null });
+
+    const started = mulliganSwap(mulliganSwap(game, "radiant", []), "dire", []);
+    expect(started.phase).toBe("playing");
+    expect(started.turn).toBe("radiant");
+    expect(started.starter).toBe("radiant");
+    expect(started.players.radiant.hand.map((u) => u.uid)).toEqual(
+      game.players.radiant.hand.map((u) => u.uid),
+    );
+    expect(started.players.dire.hand.map((u) => u.uid)).toEqual(
+      game.players.dire.hand.map((u) => u.uid),
+    );
   });
 
   it("новые герои «Адам Туманный рыцарь» и «Королева Страсти» входят в пулы сторон, но не в наборы по умолчанию", () => {
@@ -336,7 +362,7 @@ describe("коллекция, колода и старт партии", () => {
       id === "doom" ? "lycan" : id,
     );
     expect(deckProblem("dire", direDeck)).toBeNull();
-    const game = createGame(seededRng(50), {
+    const game = startedGame(seededRng(50), {
       playerSide: "dire",
       playerDeck: direDeck,
     });
@@ -379,7 +405,7 @@ describe("коллекция, колода и старт партии", () => {
       "Неизвестная",
     );
     expect(() =>
-      createGame(seededRng(51), { playerSide: "radiant", playerDeck: noHero }),
+      startedGame(seededRng(51), { playerSide: "radiant", playerDeck: noHero }),
     ).toThrow();
   });
 });
@@ -485,7 +511,7 @@ describe("портреты героев", () => {
 
 describe("ходы и способности", () => {
   it("карта ложится в свой ряд, первый герой Света получает благословение, ход переходит сопернику", () => {
-    const game = createGame(seededRng(3));
+    const game = startedGame(seededRng(3));
     const jug = giveCard(game, "radiant", "juggernaut");
     const afterPlay = playCard(game, "radiant", jug.uid);
 
@@ -507,7 +533,7 @@ describe("ходы и способности", () => {
   });
 
   it("чужой ход и повторная карта отклоняются", () => {
-    const game = createGame(seededRng(3));
+    const game = startedGame(seededRng(3));
     const jug = giveCard(game, "radiant", "juggernaut");
     const direCard = game.players.dire.hand[0];
     expect(playCard(game, "dire", direCard.uid)).toBe(game);
@@ -516,7 +542,7 @@ describe("ходы и способности", () => {
   });
 
   it("боевой дух даёт +1 остальным своим картам только в этом ряду", () => {
-    const game = createGame(seededRng(11));
+    const game = startedGame(seededRng(11));
     placeUnit(game, "radiant", "ranged", 5);
     placeUnit(game, "radiant", "melee", 4);
     const cm = giveCard(game, "radiant", "crystal-maiden");
@@ -530,7 +556,7 @@ describe("ходы и способности", () => {
   });
 
   it("полководец удваивает силу остальных своих карт в ряду", () => {
-    const game = createGame(seededRng(12));
+    const game = startedGame(seededRng(12));
     placeUnit(game, "radiant", "melee", 5);
     placeUnit(game, "radiant", "melee", 3);
     const kunkka = giveCard(game, "radiant", "kunkka");
@@ -542,7 +568,7 @@ describe("ходы и способности", () => {
   });
 
   it("залп бьёт сильнейшую карту врага в том же ряду", () => {
-    const game = createGame(seededRng(13));
+    const game = startedGame(seededRng(13));
     const strong = placeUnit(game, "dire", "melee", 5);
     const weak = placeUnit(game, "dire", "melee", 3);
     const shaker = giveCard(game, "radiant", "earthshaker");
@@ -555,7 +581,7 @@ describe("ходы и способности", () => {
   });
 
   it("залп добивает карту с силой 0 и меньше, она уходит в сброс", () => {
-    const game = createGame(seededRng(14));
+    const game = startedGame(seededRng(14));
     const victim = placeUnit(game, "dire", "melee", 2);
     const shaker = giveCard(game, "radiant", "earthshaker");
     const next = playCard(game, "radiant", shaker.uid);
@@ -567,7 +593,7 @@ describe("ходы и способности", () => {
   });
 
   it("лекарь возвращает сильнейшую карту из сброса в свой ряд", () => {
-    const game = createGame(seededRng(15));
+    const game = startedGame(seededRng(15));
     const player = game.players.radiant;
     const weak = giveCard(game, "radiant", "dragon-knight");
     player.hand = player.hand.filter((u) => u.uid !== weak.uid);
@@ -593,7 +619,7 @@ describe("ходы и способности", () => {
   });
 
   it("шпион встаёт к врагу, а сыгравший берёт 2 карты", () => {
-    const game = createGame(seededRng(16));
+    const game = startedGame(seededRng(16));
     const spy = giveCard(game, "radiant", "bounty-hunter");
     const handBefore = game.players.radiant.hand.length;
     const deckBefore = game.players.radiant.deck.length;
@@ -610,7 +636,7 @@ describe("ходы и способности", () => {
   });
 
   it("ТерорБлейд ставит зеркала по бокам в выбранном ряду — и в ближнем, и в дальнем", () => {
-    const game = createGame(seededRng(17));
+    const game = startedGame(seededRng(17));
     game.turn = "dire";
     const tb = giveNewCard(game, "dire", "terrorblade");
     const melee = playCard(game, "dire", tb.uid);
@@ -633,7 +659,7 @@ describe("ходы и способности", () => {
       melee.log.some((entry) => entry.text.includes("зеркальный раскол")),
     ).toBe(true);
 
-    const alt = createGame(seededRng(18));
+    const alt = startedGame(seededRng(18));
     alt.turn = "dire";
     const tbAlt = giveNewCard(alt, "dire", "terrorblade");
     const ranged = playCard(alt, "dire", tbAlt.uid, "ranged");
@@ -650,7 +676,7 @@ describe("ходы и способности", () => {
   });
 
   it("Зеркала Терора исчезают с поля в новом раунде и не попадают в сброс", () => {
-    let state = createGame(seededRng(19));
+    let state = startedGame(seededRng(19));
     state.turn = "dire";
     const tb = giveNewCard(state, "dire", "terrorblade");
     state = playCard(state, "dire", tb.uid);
@@ -671,7 +697,7 @@ describe("ходы и способности", () => {
 
 describe("погода и ясная погода", () => {
   it("погода опускает силу карт ряда у обеих сторон до 1, включая вышедших позже", () => {
-    const game = createGame(seededRng(30));
+    const game = startedGame(seededRng(30));
     placeUnit(game, "radiant", "melee", 6);
     placeUnit(game, "dire", "melee", 8);
     placeUnit(game, "dire", "ranged", 7);
@@ -696,7 +722,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("ясная погода снимает всю погоду со всех рядов и возвращает полную силу", () => {
-    const game = createGame(seededRng(31));
+    const game = startedGame(seededRng(31));
     placeUnit(game, "radiant", "melee", 6);
     placeUnit(game, "dire", "melee", 8);
     placeUnit(game, "dire", "ranged", 7);
@@ -732,7 +758,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("залп под погодой бьёт карту с наибольшим запасом силы", () => {
-    const game = createGame(seededRng(34));
+    const game = startedGame(seededRng(34));
     const weak = placeUnit(game, "dire", "melee", 5);
     const strong = placeUnit(game, "dire", "melee", 8);
     let state = playCard(
@@ -751,7 +777,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("лекарь не поднимает особые карты из сброса", () => {
-    const game = createGame(seededRng(35));
+    const game = startedGame(seededRng(35));
     const player = game.players.radiant;
     const special = player.deck.find((u) => cardById(u.defId).kind !== "hero")!;
     player.deck = player.deck.filter((u) => u.uid !== special.uid);
@@ -765,7 +791,7 @@ describe("погода и ясная погода", () => {
       special.uid,
     );
 
-    const second = createGame(seededRng(36));
+    const second = startedGame(seededRng(36));
     const p = second.players.radiant;
     const special2 = p.deck.find((u) => cardById(u.defId).kind !== "hero")!;
     p.deck = p.deck.filter((u) => u.uid !== special2.uid);
@@ -784,7 +810,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("эффекты ряда сбрасываются с полем перед новым раундом", () => {
-    let state = createGame(seededRng(37));
+    let state = startedGame(seededRng(37));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);
     placeUnit(state, "dire", "ranged", 7);
@@ -965,7 +991,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("«Туман Айсрака» Тьмы опускает карты обеих сторон в дальнем ряду до 1 — и вышедших позже", () => {
-    const game = createGame(seededRng(70));
+    const game = startedGame(seededRng(70));
     placeUnit(game, "radiant", "ranged", 5);
     placeUnit(game, "dire", "ranged", 6);
     placeUnit(game, "dire", "melee", 7);
@@ -997,7 +1023,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("«Кара Мейден» Тьмы — ливень на всё поле: все карты обоих рядов бьют на 1", () => {
-    const game = createGame(seededRng(72));
+    const game = startedGame(seededRng(72));
     placeUnit(game, "radiant", "melee", 5);
     placeUnit(game, "dire", "melee", 6);
     placeUnit(game, "radiant", "ranged", 4);
@@ -1044,7 +1070,7 @@ describe("погода и ясная погода", () => {
       ["radiant-frost", "melee", "ranged"],
       ["radiant-fog", "ranged", "melee"],
     ] as const) {
-      const state = createGame(seededRng(73));
+      const state = startedGame(seededRng(73));
       placeUnit(state, "radiant", row, 6);
       placeUnit(state, "dire", row, 8);
       const next = playCard(
@@ -1060,7 +1086,7 @@ describe("погода и ясная погода", () => {
       expect(rowPower(next, "dire", row)).toBe(1);
     }
 
-    const state = createGame(seededRng(76));
+    const state = startedGame(seededRng(76));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);
     placeUnit(state, "radiant", "ranged", 4);
@@ -1083,7 +1109,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("«Буря Айсрока» Тьмы остаётся общей: в ближнем ряду у обеих сторон 1", () => {
-    const state = createGame(seededRng(74));
+    const state = startedGame(seededRng(74));
     placeUnit(state, "radiant", "melee", 6);
     placeUnit(state, "dire", "melee", 8);
     state.turn = "dire";
@@ -1098,7 +1124,7 @@ describe("погода и ясная погода", () => {
   });
 
   it("бот Тьмы видит выгоду «Тумана Айсрака» и опускает дальний ряд обеих сторон до 1", () => {
-    const state = createGame(seededRng(75));
+    const state = startedGame(seededRng(75));
     placeUnit(state, "dire", "ranged", 6);
     placeUnit(state, "radiant", "ranged", 8);
     const fog = giveCard(state, "dire", "dire-fog");
@@ -1116,7 +1142,7 @@ describe("погода и ясная погода", () => {
 
 describe("баффы сторон", () => {
   it("Свет: первый герой из руки за раунд получает +1, второй — нет; в новом раунде бафф возвращается", () => {
-    let state = createGame(seededRng(60));
+    let state = startedGame(seededRng(60));
     const jug = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", jug.uid);
     expect(
@@ -1156,7 +1182,7 @@ describe("баффы сторон", () => {
   });
 
   it("Свет: шпион не расходует благословение и не получает его", () => {
-    let state = createGame(seededRng(61));
+    let state = startedGame(seededRng(61));
     const spy = giveCard(state, "radiant", "bounty-hunter");
     state = playCard(state, "radiant", spy.uid);
     expect(state.players.radiant.dawnReady).toBe(true);
@@ -1176,7 +1202,7 @@ describe("баффы сторон", () => {
   });
 
   it("Свет: герой, возвращённый Лекарем, благословение не получает", () => {
-    const game = createGame(seededRng(62));
+    const game = startedGame(seededRng(62));
     const player = game.players.radiant;
     const fallen = giveCard(game, "radiant", "mirana");
     player.hand = player.hand.filter((u) => u.uid !== fallen.uid);
@@ -1192,7 +1218,7 @@ describe("баффы сторон", () => {
   });
 
   it("Тьма: залп, уничтоживший вражескую карту, даёт герою +1 к силе", () => {
-    let state = createGame(seededRng(63));
+    let state = startedGame(seededRng(63));
     placeUnit(state, "radiant", "melee", 2);
     state = pass(state, "radiant");
     expect(state.turn).toBe("dire");
@@ -1211,7 +1237,7 @@ describe("баффы сторон", () => {
   });
 
   it("Тьма: недобитый враг и пустой ряд жатву не дают, а Свету убийство залпом +1 не даёт", () => {
-    let state = createGame(seededRng(64));
+    let state = startedGame(seededRng(64));
     placeUnit(state, "radiant", "melee", 5);
     state = pass(state, "radiant");
     const blood = giveCard(state, "dire", "bloodseeker");
@@ -1221,7 +1247,7 @@ describe("баффы сторон", () => {
     ).toBe(6);
     expect(rowPower(state, "radiant", "melee")).toBe(3);
 
-    let empty = createGame(seededRng(65));
+    let empty = startedGame(seededRng(65));
     empty = pass(empty, "radiant");
     const blood2 = giveCard(empty, "dire", "bloodseeker");
     empty = playCard(empty, "dire", blood2.uid);
@@ -1229,7 +1255,7 @@ describe("баффы сторон", () => {
       empty.players.dire.board.melee.find((u) => u.uid === blood2.uid)?.power,
     ).toBe(6);
 
-    let radiant = createGame(seededRng(66));
+    let radiant = startedGame(seededRng(66));
     radiant.players.radiant.dawnReady = false;
     placeUnit(radiant, "dire", "melee", 2);
     const shaker = giveCard(radiant, "radiant", "earthshaker");
@@ -1244,7 +1270,7 @@ describe("баффы сторон", () => {
 
 describe("пас и раунды", () => {
   it("после паса соперник ходит подряд, раунд кончается по двум пасам", () => {
-    const game = createGame(seededRng(4));
+    const game = startedGame(seededRng(4));
     const first = giveCard(game, "radiant", "juggernaut");
     let state = playCard(game, "radiant", first.uid);
 
@@ -1268,12 +1294,12 @@ describe("пас и раунды", () => {
   });
 
   it("пас не в свой ход ничего не меняет", () => {
-    const game = createGame(seededRng(4));
+    const game = startedGame(seededRng(4));
     expect(pass(game, "dire")).toBe(game);
   });
 
   it("пустая рука — автоматический пас", () => {
-    const game = createGame(seededRng(5));
+    const game = startedGame(seededRng(5));
     const only = giveCard(game, "radiant", "juggernaut");
     game.players.radiant.hand = [only];
     const next = playCard(game, "radiant", only.uid);
@@ -1285,7 +1311,7 @@ describe("пас и раунды", () => {
   });
 
   it("ничья в раунде не даёт кристаллов, следующий раунд начинает другая сторона", () => {
-    const game = createGame(seededRng(6));
+    const game = startedGame(seededRng(6));
     let state = pass(game, "radiant");
     state = pass(state, "dire");
 
@@ -1304,7 +1330,7 @@ describe("пас и раунды", () => {
   });
 
   it("новый раунд очищает поле, добирает карты и начинает победитель раунда", () => {
-    const game = createGame(seededRng(7));
+    const game = startedGame(seededRng(7));
     const jug = giveCard(game, "radiant", "juggernaut");
     let state = playCard(game, "radiant", jug.uid);
     state = pass(state, "dire");
@@ -1332,7 +1358,7 @@ describe("пас и раунды", () => {
   });
 
   it("матч идёт до двух побед и заканчивается досрочно", () => {
-    let state = createGame(seededRng(8));
+    let state = startedGame(seededRng(8));
     const cards = ["juggernaut", "timbersaw"];
 
     for (let round = 1; round <= 2; round++) {
@@ -1354,7 +1380,7 @@ describe("пас и раунды", () => {
   });
 
   it("после третьего раунда без двух побед матч заканчивается по счёту раундов", () => {
-    let state = createGame(seededRng(9));
+    let state = startedGame(seededRng(9));
     // Раунд 1 — за Светом.
     let card = giveCard(state, "radiant", "juggernaut");
     state = playCard(state, "radiant", card.uid);
@@ -1383,12 +1409,12 @@ describe("пас и раунды", () => {
 
 describe("бот", () => {
   it("не ходит, когда не его ход", () => {
-    const game = createGame(seededRng(20));
+    const game = startedGame(seededRng(20));
     expect(chooseAiAction(game, "dire")).toBeNull();
   });
 
   it("догоняет после паса игрока, если это укладывается в две карты", () => {
-    let state = createGame(seededRng(21));
+    let state = startedGame(seededRng(21));
     placeUnit(state, "radiant", "melee", 1);
     state.players.radiant.passed = true;
     state.turn = "dire";
@@ -1405,7 +1431,7 @@ describe("бот", () => {
   });
 
   it("пасует, когда догнать дорого, и бережёт карты", () => {
-    let state = createGame(seededRng(22));
+    let state = startedGame(seededRng(22));
     // В этой раздаче боту пришли мороз и ясная погода: мороз удешевляет догон
     // (40 → 1 и одна карта), поэтому заменяем особые на героев из колоды.
     state.players.dire.hand = state.players.dire.hand.map((unit) => {
@@ -1428,14 +1454,14 @@ describe("бот", () => {
   });
 
   it("пасует с большим запасом, пока игрок ещё не пасовал", () => {
-    const state = createGame(seededRng(23));
+    const state = startedGame(seededRng(23));
     placeUnit(state, "dire", "melee", 20);
     state.turn = "dire";
     expect(chooseAiAction(state, "dire")).toEqual({ type: "pass" });
   });
 
   it("играет карту, когда игрок не пасовал и запаса нет", () => {
-    const state = createGame(seededRng(24));
+    const state = startedGame(seededRng(24));
     state.turn = "dire";
     const action = chooseAiAction(state, "dire");
     expect(action?.type).toBe("play");
@@ -1447,7 +1473,7 @@ describe("бот", () => {
   });
 
   it("в третьем раунде догоняет, даже если нужно больше двух карт", () => {
-    let state = createGame(seededRng(25));
+    let state = startedGame(seededRng(25));
     state.round = 3;
     placeUnit(state, "radiant", "melee", 12);
     state.players.radiant.passed = true;
@@ -1467,7 +1493,7 @@ describe("бот", () => {
   });
 
   it("играет погоду, когда она переворачивает ряд", () => {
-    const state = createGame(seededRng(40));
+    const state = startedGame(seededRng(40));
     placeUnit(state, "radiant", "melee", 8);
     placeUnit(state, "radiant", "melee", 7);
     const frost = giveCard(state, "dire", "dire-frost");
@@ -1482,7 +1508,7 @@ describe("бот", () => {
   });
 
   it("бот за Свет получает благословение зари и ходит первым в первом раунде", () => {
-    let state = createGame(seededRng(43), { playerSide: "dire" });
+    let state = startedGame(seededRng(43), { playerSide: "dire" });
     expect(state.turn).toBe("radiant");
     const jug = giveCard(state, "radiant", "juggernaut");
     state.players.radiant.hand = [jug];
@@ -1490,5 +1516,300 @@ describe("бот", () => {
     expect(action).toMatchObject({ type: "play", uid: jug.uid });
     state = applyAiAction(state, "radiant", action!);
     expect(rowPower(state, "radiant", "melee")).toBe(7 + DAWN_BONUS);
+  });
+});
+
+describe("замена карт перед первым раундом (муллиган)", () => {
+  it("старт в фазе замены: поле пустое, по 10 карт в руке и колоде, ход ещё не начался", () => {
+    const game = createGame(seededRng(90));
+    expect(game.phase).toBe("mulligan");
+    expect(game.mulliganUsed).toEqual({ radiant: false, dire: false });
+    expect(game.round).toBe(1);
+    expect(game.players.radiant.board).toEqual({ melee: [], ranged: [] });
+    expect(game.players.dire.board).toEqual({ melee: [], ranged: [] });
+    for (const side of ["radiant", "dire"] as Side[]) {
+      expect(game.players[side].hand).toHaveLength(10);
+      expect(game.players[side].deck).toHaveLength(10);
+    }
+    expect(
+      game.log.some((entry) => entry.text.includes("Замените до 3 карт")),
+    ).toBe(true);
+    const uid = game.players.radiant.hand[0]!.uid;
+    expect(canPlayCard(game, "radiant", uid)).toBe(false);
+    expect(playCard(game, "radiant", uid)).toBe(game);
+    expect(pass(game, "radiant")).toBe(game);
+    expect(chooseAiAction(game, "radiant")).toBeNull();
+    expect(chooseAiAction(game, "dire")).toBeNull();
+  });
+
+  it("1–3 замены возвращают выбранные карты в колоду, тасуют её и добирают столько же", () => {
+    for (const count of [1, 2, 3] as const) {
+      const game = createGame(seededRng(100 + count));
+      const allUids = [
+        ...game.players.radiant.hand,
+        ...game.players.radiant.deck,
+      ]
+        .map((unit) => unit.uid)
+        .sort();
+      const handBefore = game.players.radiant.hand.map((unit) => unit.uid);
+      const chosen = handBefore.slice(0, count);
+      const snapshot = structuredClone(game);
+
+      const next = mulliganSwap(
+        game,
+        "radiant",
+        chosen,
+        seededRng(200 + count),
+      );
+      expect(game).toEqual(snapshot);
+      expect(next).not.toBe(game);
+      expect(next.phase).toBe("mulligan");
+      expect(next.mulliganUsed).toEqual({ radiant: true, dire: false });
+
+      const player = next.players.radiant;
+      expect(player.hand).toHaveLength(10);
+      expect(player.deck).toHaveLength(10);
+      const after = [...player.hand, ...player.deck];
+      expect(new Set(after.map((u) => u.uid)).size).toBe(20);
+      expect(after.map((u) => u.uid).sort()).toEqual(allUids);
+      expect(after.map((u) => u.defId).sort()).toEqual(
+        [...defaultDeckIds("radiant")].sort(),
+      );
+      expect(player.hand.map((u) => u.uid)).not.toEqual(handBefore);
+      const word = count === 1 ? "1 карту" : `${count} карты`;
+      expect(next.log.at(-1)?.text).toBe(`Свет заменил ${word}.`);
+      expect(next.log.at(-1)?.side).toBe("radiant");
+    }
+  });
+
+  it("Тьма пишет женский род и меняет карты независимо от Света", () => {
+    const game = createGame(seededRng(110));
+    const chosen = game.players.dire.hand.slice(0, 2).map((unit) => unit.uid);
+    const next = mulliganSwap(game, "dire", chosen, seededRng(210));
+    expect(next.phase).toBe("mulligan");
+    expect(next.mulliganUsed).toEqual({ radiant: false, dire: true });
+    expect(next.players.dire.hand).toHaveLength(10);
+    expect(next.players.dire.deck).toHaveLength(10);
+    expect(next.players.radiant.hand).toEqual(game.players.radiant.hand);
+    expect(next.log.at(-1)?.text).toBe("Тьма заменила 2 карты.");
+    expect(next.log.at(-1)?.side).toBe("dire");
+  });
+
+  it("больше 3 карт, дубль, чужая или неизвестная карта отклоняются без изменений", () => {
+    const game = createGame(seededRng(120));
+    const hand = game.players.radiant.hand;
+    const four = hand.slice(0, 4).map((unit) => unit.uid);
+    const duplicate = [hand[0]!.uid, hand[0]!.uid];
+    const foreign = game.players.dire.hand[0]!.uid;
+    const snapshot = structuredClone(game);
+
+    expect(MULLIGAN_LIMIT).toBe(3);
+    expect(mulliganSwap(game, "radiant", four)).toBe(game);
+    expect(mulliganSwap(game, "radiant", duplicate)).toBe(game);
+    expect(mulliganSwap(game, "radiant", ["нет-такой-карты"])).toBe(game);
+    expect(mulliganSwap(game, "radiant", [foreign])).toBe(game);
+    expect(applyMulligan(game, "radiant", four)).toBe(game);
+    expect(applyMulligan(game, "radiant", duplicate)).toBe(game);
+    expect(applyMulligan(game, "radiant", [foreign])).toBe(game);
+    expect(game).toEqual(snapshot);
+    expect(game.mulliganUsed).toEqual({ radiant: false, dire: false });
+  });
+
+  it("пустой выбор — 0 замен: и пропуск, и «Подтвердить» без карт начинают раунд 1", () => {
+    const game = createGame(seededRng(130));
+    const skipped = mulliganSwap(game, "radiant", []);
+    expect(skipped.phase).toBe("mulligan");
+    expect(skipped.mulliganUsed).toEqual({ radiant: true, dire: false });
+    expect(skipped.players.radiant.hand).toEqual(game.players.radiant.hand);
+    expect(skipped.players.radiant.deck).toEqual(game.players.radiant.deck);
+    expect(skipped.log.at(-1)?.text).toBe("Свет пропустил замену карт.");
+
+    const started = applyMulligan(game, "radiant", [], seededRng(230));
+    expect(started.phase).toBe("playing");
+    expect(started.players.radiant.hand).toEqual(game.players.radiant.hand);
+    expect(started.players.radiant.deck).toEqual(game.players.radiant.deck);
+    expect(started.log.map((entry) => entry.text).slice(-3)).toEqual([
+      "Свет пропустил замену карт.",
+      "Тьма заменила 3 карты.",
+      "Раунд 1. Первым ходит Свет.",
+    ]);
+  });
+
+  it("раунд 1 начинается после обеих сторон: первым ходит Свет, руки и колоды по 10", () => {
+    const game = createGame(seededRng(140));
+    const one = mulliganSwap(
+      game,
+      "dire",
+      game.players.dire.hand.slice(0, 1).map((u) => u.uid),
+      seededRng(240),
+    );
+    expect(one.phase).toBe("mulligan");
+    const started = mulliganSwap(
+      one,
+      "radiant",
+      one.players.radiant.hand.slice(0, 3).map((u) => u.uid),
+      seededRng(241),
+    );
+    expect(started.phase).toBe("playing");
+    expect(started.round).toBe(1);
+    expect(started.starter).toBe("radiant");
+    expect(started.turn).toBe("radiant");
+    expect(started.roundWinner).toBeNull();
+    expect(started.winner).toBeNull();
+    expect(started.mulliganUsed).toEqual({ radiant: true, dire: true });
+    expect(started.log.at(-1)?.text).toBe("Раунд 1. Первым ходит Свет.");
+    expect(
+      started.log.some((entry) => entry.text === "Свет заменил 3 карты."),
+    ).toBe(true);
+    expect(
+      started.log.some((entry) => entry.text === "Тьма заменила 1 карту."),
+    ).toBe(true);
+    for (const side of ["radiant", "dire"] as Side[]) {
+      expect(started.players[side].hand).toHaveLength(10);
+      expect(started.players[side].deck).toHaveLength(10);
+    }
+    expect(
+      canPlayCard(started, "radiant", started.players.radiant.hand[0]!.uid),
+    ).toBe(true);
+  });
+
+  it("замена одноразовая: повтор и замена после старта или в следующих раундах отклоняются", () => {
+    const game = createGame(seededRng(150));
+    const swapped = mulliganSwap(
+      game,
+      "radiant",
+      [game.players.radiant.hand[0]!.uid],
+      seededRng(250),
+    );
+    expect(mulliganSwap(swapped, "radiant", [])).toBe(swapped);
+    expect(
+      mulliganSwap(swapped, "radiant", [swapped.players.radiant.hand[0]!.uid]),
+    ).toBe(swapped);
+
+    const started = mulliganSwap(swapped, "dire", [], seededRng(251));
+    expect(started.phase).toBe("playing");
+    expect(
+      mulliganSwap(started, "radiant", [started.players.radiant.hand[0]!.uid]),
+    ).toBe(started);
+    expect(applyMulligan(started, "radiant", [])).toBe(started);
+
+    const roundEnd = pass(pass(started, "radiant"), "dire");
+    expect(roundEnd.phase).toBe("roundEnd");
+    const round2 = startNextRound(roundEnd);
+    expect(round2.phase).toBe("playing");
+    expect(round2.round).toBe(2);
+    expect(round2.mulliganUsed).toEqual({ radiant: true, dire: true });
+    expect(round2.players.radiant.hand).toHaveLength(12);
+    expect(mulliganSwap(round2, "radiant", [])).toBe(round2);
+    expect(applyMulligan(round2, "dire", [])).toBe(round2);
+  });
+
+  it("бот выбирает до 3 самых слабых карт по силе, при равенстве — левее в руке", () => {
+    const make = (uid: string, power: number): Unit => ({
+      uid,
+      defId: "test",
+      power,
+      row: "melee",
+      ability: "none",
+    });
+    const hand = [
+      make("a", 5),
+      make("b", 0),
+      make("c", 7),
+      make("d", 0),
+      make("e", 2),
+      make("f", 2),
+      make("g", 8),
+      make("h", 1),
+      make("i", 6),
+      make("j", 3),
+    ];
+    for (let i = 0; i < 5; i++) {
+      expect(botMulliganUids(hand)).toEqual(["b", "d", "h"]);
+    }
+    expect(
+      botMulliganUids([make("x", 2), make("y", 2), make("z", 2), make("w", 2)]),
+    ).toEqual(["x", "y", "z"]);
+    expect(botMulliganUids([make("only", 4), make("low", 1)])).toEqual([
+      "low",
+      "only",
+    ]);
+    expect(botMulliganUids([])).toEqual([]);
+
+    const game = createGame(seededRng(160));
+    expect(botMulliganUids(game.players.dire.hand)).toHaveLength(3);
+    const powers = game.players.dire.hand.map((u) => u.power);
+    const lowestThree = [...powers].sort((a, b) => a - b).slice(0, 3);
+    const picked = game.players.dire.hand.filter((u) =>
+      botMulliganUids(game.players.dire.hand).includes(u.uid),
+    );
+    expect(picked.map((u) => u.power).sort((a, b) => a - b)).toEqual(
+      lowestThree,
+    );
+  });
+
+  it("applyMulligan меняет карты игрока и бота, логирует обе замены и начинает раунд 1", () => {
+    const game = createGame(seededRng(170));
+    const chosen = game.players.radiant.hand.slice(0, 2).map((u) => u.uid);
+    const direUidsBefore = [
+      ...game.players.dire.hand,
+      ...game.players.dire.deck,
+    ]
+      .map((u) => u.uid)
+      .sort();
+    const next = applyMulligan(game, "radiant", chosen, seededRng(270));
+    expect(next.phase).toBe("playing");
+    expect(next.round).toBe(1);
+    expect(next.starter).toBe("radiant");
+    expect(next.turn).toBe("radiant");
+    expect(next.mulliganUsed).toEqual({ radiant: true, dire: true });
+    expect(next.players.radiant.hand).toHaveLength(10);
+    expect(next.players.radiant.deck).toHaveLength(10);
+    expect(next.players.dire.hand).toHaveLength(10);
+    expect(next.players.dire.deck).toHaveLength(10);
+    const direAfter = [...next.players.dire.hand, ...next.players.dire.deck];
+    expect(direAfter.map((u) => u.uid).sort()).toEqual(direUidsBefore);
+    expect(next.log.map((entry) => entry.text).slice(-3)).toEqual([
+      "Свет заменил 2 карты.",
+      "Тьма заменила 3 карты.",
+      "Раунд 1. Первым ходит Свет.",
+    ]);
+    expect(next.log.map((entry) => entry.side).slice(-3)).toEqual([
+      "radiant",
+      "dire",
+      "radiant",
+    ]);
+  });
+
+  it("applyMulligan за Тьму: бот Свет меняет карты, но первым всё равно ходит Свет", () => {
+    const game = createGame(seededRng(180), { playerSide: "dire" });
+    const direHand = game.players.dire.hand.map((u) => u.uid);
+    const next = applyMulligan(game, "dire", [], seededRng(280));
+    expect(next.phase).toBe("playing");
+    expect(next.starter).toBe("radiant");
+    expect(next.turn).toBe("radiant");
+    expect(next.players.dire.hand.map((u) => u.uid)).toEqual(direHand);
+    expect(next.log.map((entry) => entry.text).slice(-3)).toEqual([
+      "Тьма пропустила замену карт.",
+      "Свет заменил 3 карты.",
+      "Раунд 1. Первым ходит Свет.",
+    ]);
+  });
+
+  it("applyMulligan не меняет бота дважды, если тот уже пропустил замену", () => {
+    const game = createGame(seededRng(190));
+    const botSkipped = mulliganSwap(game, "dire", []);
+    const next = applyMulligan(
+      botSkipped,
+      "radiant",
+      [botSkipped.players.radiant.hand[0]!.uid],
+      seededRng(290),
+    );
+    expect(next.phase).toBe("playing");
+    expect(next.players.dire.hand).toEqual(botSkipped.players.dire.hand);
+    expect(
+      next.log.filter((entry) => entry.text.startsWith("Тьма ")),
+    ).toHaveLength(1);
+    expect(next.log.at(-1)?.text).toBe("Раунд 1. Первым ходит Свет.");
   });
 });
