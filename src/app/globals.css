@@ -7089,6 +7089,18 @@ body {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
 }
 
+/* Канон: у карт руки и поля внутренней рамы .card-frame нет — остаётся только внешняя рамка карты.
+   Слой остаётся в разметке, но скрыт во всех состояниях, включая hover, фокус и выбор. */
+.hand-card .card-frame,
+.unit-card .card-frame,
+.hand-card:hover .card-frame,
+.hand-card:focus-within .card-frame,
+.hand-slot[data-selected="true"] .card-frame,
+.unit-card:hover .card-frame,
+.unit-card:focus .card-frame {
+  display: none !important;
+}
+
 .hand-card .card-frame {
   --card-frame-w: 17px;
 }
