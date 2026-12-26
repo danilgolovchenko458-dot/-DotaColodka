@@ -2550,8 +2550,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(overlay).toContain('className="mulligan-panel"');
     expect(overlay).toContain("<HandFan");
     expect(overlay).toContain("mulligan");
-    expect(overlay).toContain("selectedUids={selected}");
-    expect(overlay).toContain("onSelect={onToggle}");
+    expect(overlay).toContain('selectedUids={stage === "in" ? [] : selected}');
+    expect(overlay).toContain("onSelect={handleToggle}");
     expect(overlay).toContain("выбрано {selected.length}/{MULLIGAN_LIMIT}");
     expect(overlay).toContain("Подтвердить");
     expect(overlay).toContain("Пропустить");
@@ -2559,9 +2559,10 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(overlay).toContain('className="btn-ghost mulligan-skip"');
 
     expect(board).toContain('game.phase === "mulligan"');
-    expect(board).toContain("applyMulligan(game, playerSide, uids)");
-    expect(board).toContain("finishMulligan(mulliganSelected)");
-    expect(board).toContain("finishMulligan([])");
+    expect(board).toContain("onFinish={finishMulligan}");
+    expect(overlay).toContain("applyMulligan(game, playerSide, uids)");
+    expect(overlay).toContain("finishImmediate(selected)");
+    expect(overlay).toContain("finishImmediate([])");
     expect(board).toContain(
       "if (current.length >= MULLIGAN_LIMIT) return current;",
     );
@@ -2604,5 +2605,123 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(reduced).toContain("transition: none !important;");
     expect(mulliganCss).not.toContain("filter:");
+  });
+
+  it("муллиган: свечение выбора и анимация обмена только transform/opacity, звук и reduced motion", () => {
+    expect(board).toContain("useReducedMotion");
+    expect(board).toContain("MULLIGAN_FLY_MS = 360;");
+    expect(board).toContain("MULLIGAN_DRAW_MS = 460;");
+    expect(board).toContain("MULLIGAN_DRAW_STAGGER_MS = 45;");
+    expect(board).toContain("applyMulligan(game, playerSide, selected, rng)");
+    expect(board).toContain('".mulligan-fan .hand-slot"');
+    expect(board).toContain("`.pile--deck.pile--${playerSide} .pile-stack`");
+    expect(board).toContain("leaving[unit.uid] = {");
+    expect(board).toContain("kept[unit.uid] = Math.round");
+    expect(board).toContain("fresh[unit.uid] = {");
+
+    const overlay = fnBlock(board, "MulliganOverlay");
+    const overlayFlat = overlay.replace(/\s+/g, " ");
+    expect(overlayFlat).toContain("useReducedMotion()");
+    expect(overlayFlat).toContain("planMulliganSwap(");
+    expect(overlayFlat).toContain(
+      "if (selected.length === 0 || reducedMotion)",
+    );
+    expect(overlayFlat).toContain('playSfx("drop")');
+    expect(overlayFlat).toContain('playSfx("draw")');
+    expect(overlayFlat).toContain("finishRef.current(plan.next)");
+    expect(overlayFlat).toContain('setSwap({ plan, stage: "leaving" })');
+    expect(overlayFlat).toContain('setSwap({ plan, stage: "in" })');
+    expect(overlayFlat).toContain("disabled={locked}");
+    expect(overlayFlat).toContain(
+      'data-animating={locked ? "true" : undefined}',
+    );
+    expect(overlayFlat).toContain("if (swap) return;");
+    for (const variable of [
+      '"--fly-x"',
+      '"--fly-y"',
+      '"--fly-rot"',
+      '"--shift-x"',
+      '"--enter-x"',
+      '"--enter-y"',
+      '"--enter-rot"',
+      '"--enter-delay"',
+    ]) {
+      expect(board).toContain(variable);
+    }
+
+    const handFan = fnBlock(board, "HandFan");
+    expect(handFan).toContain('className="mulligan-glow"');
+    expect(handFan).toContain("data-mulligan={cardMotion?.state}");
+    expect(handFan.replace(/\s+/g, " ")).toContain(
+      "data-mulligan-stage={mulligan ? mulliganStage : undefined}",
+    );
+
+    const mulliganMarker =
+      "/* ---------- Замена карт перед первым боем: муллиган ---------- */";
+    const mulliganCss = css.slice(css.lastIndexOf(mulliganMarker));
+    const glow = block(mulliganCss, ".mulligan-glow {");
+    expect(glow).toContain("opacity: 0;");
+    expect(glow).toContain("transition: opacity 0.16s ease;");
+    expect(glow).toContain("box-shadow:");
+    expect(glow).not.toContain("filter:");
+    expect(
+      block(
+        mulliganCss,
+        '.mulligan-hand .hand-slot[data-selected="true"] .mulligan-glow {',
+      ),
+    ).toContain("opacity: 1;");
+
+    const leaving = block(
+      mulliganCss,
+      '.mulligan-hand .hand-slot[data-mulligan="leaving"] {',
+    ).replace(/\s+/g, " ");
+    expect(leaving).toContain("opacity: 0;");
+    expect(leaving).toContain(
+      "transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) rotate(var(--fly-rot, 0deg)) scale(0.55);",
+    );
+    expect(leaving).toContain("transform 360ms");
+    expect(leaving).toContain("opacity 360ms");
+
+    const kept = block(
+      mulliganCss,
+      '.mulligan-hand .hand-slot[data-mulligan="kept"] {',
+    ).replace(/\s+/g, " ");
+    expect(kept).toContain("transform: translateX(var(--shift-x, 0px));");
+    expect(kept).toContain("transition: transform 280ms");
+    expect(
+      block(
+        mulliganCss,
+        '.mulligan-fan[data-mulligan-stage="in"] .hand-slot[data-mulligan="kept"] {',
+      ).replace(/\s+/g, " "),
+    ).toContain("transition: none;");
+
+    const fresh = block(
+      mulliganCss,
+      '.mulligan-hand .hand-slot[data-mulligan="fresh"] {',
+    ).replace(/\s+/g, " ");
+    expect(fresh).toContain("animation: mulligan-card-in 460ms");
+    expect(fresh).toContain("var(--enter-delay, 0ms) both;");
+
+    const keyframes = block(
+      mulliganCss,
+      "@keyframes mulligan-card-in {",
+    ).replace(/\s+/g, " ");
+    expect(keyframes).toContain("opacity: 0;");
+    expect(keyframes).toContain("opacity: 1;");
+    expect(keyframes).toContain("var(--enter-x, 0px)");
+    expect(keyframes).toContain("var(--enter-y, 0px)");
+    expect(keyframes).toContain("var(--enter-rot, 0deg)");
+    expect(keyframes).not.toContain("filter");
+
+    const reduced = block(
+      mulliganCss,
+      "@media (prefers-reduced-motion: reduce) {",
+    ).replace(/\s+/g, " ");
+    expect(reduced).toContain("transition: none !important;");
+    expect(reduced).toContain("animation: none !important;");
+    expect(mulliganCss).not.toContain("filter:");
+    expect(mulliganCss).not.toMatch(
+      /(?:transition|animation)\s*:[^;{}]*(?:filter|box-shadow)/,
+    );
   });
 });

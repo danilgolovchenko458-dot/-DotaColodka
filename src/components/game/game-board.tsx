@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- иллюстрации героев — локальные статические JPEG из public/heroes, оптимизатор Next для них не нужен */
 
 import { App } from "@capacitor/app";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import {
   useEffect,
@@ -64,6 +64,203 @@ import { RowWeather, WeatherScene } from "./weather-scene";
 import type { WeatherKind } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
+// Муллиган: выбранные карты летят к колоде, затем из колоды выезжают новые.
+const MULLIGAN_FLY_MS = 360;
+const MULLIGAN_DRAW_MS = 460;
+const MULLIGAN_DRAW_STAGGER_MS = 45;
+
+type MulliganStage = "leaving" | "in";
+
+type MulliganLeave = { x: number; y: number; rot: number };
+type MulliganEnter = { x: number; y: number; rot: number; delay: number };
+
+type MulliganSwapPlan = {
+  next: GameState;
+  leaving: Record<string, MulliganLeave>;
+  kept: Record<string, number>;
+  fresh: Record<string, MulliganEnter>;
+};
+
+type MulliganCardMotion = {
+  state: "leaving" | "kept" | "fresh";
+  style: CSSProperties;
+};
+
+type LayoutBox = { left: number; top: number; width: number; height: number };
+
+/** Прямоугольник элемента без учёта transform: подъём и наклон выбранной карты не сбивают замер. */
+function layoutBox(element: HTMLElement): LayoutBox {
+  const parent = element.offsetParent as HTMLElement | null;
+  if (!parent) {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  }
+  const rect = parent.getBoundingClientRect();
+  return {
+    left: rect.left + parent.clientLeft + element.offsetLeft,
+    top: rect.top + parent.clientTop + element.offsetTop,
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  };
+}
+
+/**
+ * Считает замену карт один раз и замеряет сетку `.mulligan-fan` и колоду
+ * `.pile--deck.pile--<сторона> .pile-stack`: выбранные карты летят к колоде,
+ * оставшиеся сдвигаются на освободившиеся колонки, новые выезжают из колоды.
+ */
+function planMulliganSwap(
+  overlay: HTMLElement | null,
+  game: GameState,
+  playerSide: Side,
+  selected: string[],
+  rng: () => number = Math.random,
+): MulliganSwapPlan | null {
+  const next = applyMulligan(game, playerSide, selected, rng);
+  if (next === game) return null;
+
+  const hand = game.players[playerSide].hand;
+  const nextHand = next.players[playerSide].hand;
+  const chosen = new Set(selected);
+  const keptUnits = hand.filter((unit) => !chosen.has(unit.uid));
+  const keptUids = new Set(keptUnits.map((unit) => unit.uid));
+  const finalIndex = new Map(keptUnits.map((unit, index) => [unit.uid, index]));
+
+  const boxes = new Map<string, LayoutBox>();
+  if (overlay) {
+    for (const slot of overlay.querySelectorAll<HTMLElement>(
+      ".mulligan-fan .hand-slot",
+    )) {
+      const uid = slot.dataset.uid;
+      if (uid) boxes.set(uid, layoutBox(slot));
+    }
+  }
+  const orderedBoxes = hand
+    .map((unit) => boxes.get(unit.uid))
+    .filter((box): box is LayoutBox => Boolean(box));
+  const first = orderedBoxes[0];
+  const second = orderedBoxes[1];
+  const columnStep = first && second ? second.left - first.left : 0;
+  const firstCx = first ? first.left + first.width / 2 : 0;
+  const rowCy = first ? first.top + first.height / 2 : 0;
+  const columnCx = (column: number) => firstCx + column * columnStep;
+
+  const doc =
+    overlay?.ownerDocument ??
+    (typeof document !== "undefined" ? document : null);
+  const deck =
+    doc?.querySelector<HTMLElement>(
+      `.pile--deck.pile--${playerSide} .pile-stack`,
+    ) ?? null;
+  const deckRect = deck?.getBoundingClientRect();
+  const overlayRect = overlay?.getBoundingClientRect();
+  const deckCx = deckRect
+    ? deckRect.left + deckRect.width / 2
+    : overlayRect
+      ? overlayRect.left + overlayRect.width / 2
+      : firstCx;
+  const deckCy = deckRect
+    ? deckRect.top + deckRect.height / 2
+    : overlayRect
+      ? overlayRect.top + overlayRect.height + 48
+      : rowCy;
+
+  const mid = (hand.length - 1) / 2;
+  const leaving: Record<string, MulliganLeave> = {};
+  const kept: Record<string, number> = {};
+  const fresh: Record<string, MulliganEnter> = {};
+
+  hand.forEach((unit, index) => {
+    const box = boxes.get(unit.uid);
+    const cx = box ? box.left + box.width / 2 : columnCx(index);
+    const cy = box ? box.top + box.height / 2 : rowCy;
+    if (chosen.has(unit.uid)) {
+      leaving[unit.uid] = {
+        x: Math.round(deckCx - cx),
+        y: Math.round(deckCy - cy),
+        rot: Math.round((index - mid) * 3),
+      };
+      return;
+    }
+    const target = finalIndex.get(unit.uid) ?? index;
+    kept[unit.uid] = Math.round((target - index) * columnStep);
+  });
+
+  nextHand.forEach((unit, index) => {
+    if (keptUids.has(unit.uid)) return;
+    fresh[unit.uid] = {
+      x: Math.round(deckCx - columnCx(index)),
+      y: Math.round(deckCy - rowCy),
+      rot: Math.round((index - mid) * 3),
+      delay: Object.keys(fresh).length * MULLIGAN_DRAW_STAGGER_MS,
+    };
+  });
+
+  return { next, leaving, kept, fresh };
+}
+
+/** Превращает план обмена в CSS-переменные слота для текущего этапа анимации. */
+function buildMulliganMotion(
+  hand: Unit[],
+  displayHand: Unit[],
+  plan: MulliganSwapPlan | null,
+  stage: MulliganStage | undefined,
+): Record<string, MulliganCardMotion> {
+  const motion: Record<string, MulliganCardMotion> = {};
+  if (!plan || !stage) return motion;
+
+  if (stage === "leaving") {
+    for (const unit of hand) {
+      const leave = plan.leaving[unit.uid];
+      if (leave) {
+        motion[unit.uid] = {
+          state: "leaving",
+          style: {
+            "--fly-x": `${leave.x}px`,
+            "--fly-y": `${leave.y}px`,
+            "--fly-rot": `${leave.rot}deg`,
+          } as CSSProperties,
+        };
+        continue;
+      }
+      motion[unit.uid] = {
+        state: "kept",
+        style: {
+          "--shift-x": `${plan.kept[unit.uid] ?? 0}px`,
+        } as CSSProperties,
+      };
+    }
+    return motion;
+  }
+
+  for (const unit of displayHand) {
+    if (plan.kept[unit.uid] !== undefined) {
+      motion[unit.uid] = {
+        state: "kept",
+        style: { "--shift-x": "0px" } as CSSProperties,
+      };
+      continue;
+    }
+    const enter = plan.fresh[unit.uid];
+    if (enter) {
+      motion[unit.uid] = {
+        state: "fresh",
+        style: {
+          "--enter-x": `${enter.x}px`,
+          "--enter-y": `${enter.y}px`,
+          "--enter-rot": `${enter.rot}deg`,
+          "--enter-delay": `${enter.delay}ms`,
+        } as CSSProperties,
+      };
+    }
+  }
+  return motion;
+}
 
 // Нижние иконки карт в духе Gwent: ряд слева, способность рядом справа.
 // «Осада» пока не входит в Row и ростер, но значок готов для будущего ряда.
@@ -139,6 +336,7 @@ function powerLine(game: GameState): string {
 export function GameBoard() {
   const [setup, setSetup] = useState<MatchSetup | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
+  const [matchId, setMatchId] = useState(0);
   const [menuSide, setMenuSide] = useState<Side>("radiant");
   const [selected, setSelected] = useState<string | null>(null);
   const [mulliganSelected, setMulliganSelected] = useState<string[]>([]);
@@ -239,6 +437,7 @@ export function GameBoard() {
     stopHeroVoice();
     setSetup({ side, deck });
     setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
+    setMatchId((id) => id + 1);
     setSelected(null);
     setMulliganSelected([]);
     setRulesOpen(false);
@@ -257,6 +456,7 @@ export function GameBoard() {
         playerDeck: setup.deck,
       }),
     );
+    setMatchId((id) => id + 1);
     setSelected(null);
     setMulliganSelected([]);
     setHoverCard(null);
@@ -417,10 +617,8 @@ export function GameBoard() {
     setFocusCard(null);
   };
 
-  const finishMulligan = (uids: string[]) => {
+  const finishMulligan = (next: GameState) => {
     if (!game || game.phase !== "mulligan") return;
-    const next = applyMulligan(game, playerSide, uids);
-    if (next === game) return;
     stopHeroVoice();
     setGame(next);
     setMulliganSelected([]);
@@ -439,14 +637,6 @@ export function GameBoard() {
       if (current.length >= MULLIGAN_LIMIT) return current;
       return [...current, uid];
     });
-  };
-
-  const confirmMulligan = () => {
-    finishMulligan(mulliganSelected);
-  };
-
-  const skipMulligan = () => {
-    finishMulligan([]);
   };
 
   const openZoom = () => {
@@ -568,12 +758,12 @@ export function GameBoard() {
 
       {game.phase === "mulligan" ? (
         <MulliganOverlay
+          key={matchId}
           game={game}
           playerSide={playerSide}
           selected={mulliganSelected}
           onToggle={toggleMulliganCard}
-          onConfirm={confirmMulligan}
-          onSkip={skipMulligan}
+          onFinish={finishMulligan}
           onHoverCard={setHoverCard}
           onFocusCard={setFocusCard}
         />
@@ -1229,6 +1419,8 @@ function HandFan({
   selected,
   selectedUids,
   mulligan = false,
+  mulliganStage,
+  mulliganMotion,
   onSelect,
   onHoverCard,
   onFocusCard,
@@ -1238,6 +1430,8 @@ function HandFan({
   selected: string | null;
   selectedUids?: string[];
   mulligan?: boolean;
+  mulliganStage?: MulliganStage;
+  mulliganMotion?: Record<string, MulliganCardMotion>;
   onSelect: (uid: string) => void;
   onHoverCard: (card: ZoomCard | null) => void;
   onFocusCard: (card: ZoomCard | null) => void;
@@ -1250,6 +1444,7 @@ function HandFan({
     <div className={mulligan ? "mulligan-hand" : "hand-area relative z-20"}>
       <div
         className={mulligan ? "mulligan-fan" : "hand-fan"}
+        data-mulligan-stage={mulligan ? mulliganStage : undefined}
         role="group"
         aria-label={mulligan ? "Рука для замены" : "Ваша рука"}
       >
@@ -1262,6 +1457,7 @@ function HandFan({
           const isSelected = mulligan
             ? (selectedUids ?? []).includes(unit.uid)
             : selected === unit.uid;
+          const cardMotion = mulligan ? mulliganMotion?.[unit.uid] : undefined;
           const offset = index - mid;
           const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
           const ariaLabel = kindInfo
@@ -1272,12 +1468,15 @@ function HandFan({
               key={unit.uid}
               layoutId={mulligan ? undefined : `card-${unit.uid}`}
               className="hand-slot"
+              data-uid={unit.uid}
               data-selected={isSelected ? "true" : undefined}
+              data-mulligan={cardMotion?.state}
               style={
                 {
                   "--i": String(index),
                   "--offset": String(offset),
                   "--arc": arc.toFixed(3),
+                  ...(cardMotion?.style ?? {}),
                 } as CSSProperties
               }
               whileTap={mulligan ? undefined : { scale: 0.97 }}
@@ -1305,6 +1504,9 @@ function HandFan({
               >
                 <HandCardFace def={def} power={unit.power} />
               </button>
+              {mulligan ? (
+                <span className="mulligan-glow" aria-hidden="true" />
+              ) : null}
             </motion.div>
           );
         })}
@@ -1321,8 +1523,7 @@ function MulliganOverlay({
   playerSide,
   selected,
   onToggle,
-  onConfirm,
-  onSkip,
+  onFinish,
   onHoverCard,
   onFocusCard,
 }: {
@@ -1330,17 +1531,96 @@ function MulliganOverlay({
   playerSide: Side;
   selected: string[];
   onToggle: (uid: string) => void;
-  onConfirm: () => void;
-  onSkip: () => void;
+  onFinish: (next: GameState) => void;
   onHoverCard: (card: ZoomCard | null) => void;
   onFocusCard: (card: ZoomCard | null) => void;
 }) {
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const [swap, setSwap] = useState<{
+    plan: MulliganSwapPlan;
+    stage: MulliganStage;
+  } | null>(null);
+  const finishRef = useRef(onFinish);
+
+  useEffect(() => {
+    finishRef.current = onFinish;
+  });
+
+  useEffect(() => {
+    if (!swap) return;
+    const { plan, stage } = swap;
+    if (stage === "leaving") {
+      const timer = window.setTimeout(() => {
+        playSfx("draw");
+        setSwap({ plan, stage: "in" });
+      }, MULLIGAN_FLY_MS);
+      return () => window.clearTimeout(timer);
+    }
+    const freshCount = Object.keys(plan.fresh).length;
+    const timer = window.setTimeout(
+      () => {
+        finishRef.current(plan.next);
+      },
+      MULLIGAN_DRAW_MS + Math.max(0, freshCount - 1) * MULLIGAN_DRAW_STAGGER_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [swap]);
+
+  const finishImmediate = (uids: string[]) => {
+    const next = applyMulligan(game, playerSide, uids);
+    if (next === game) return;
+    playSfx("drop");
+    onHoverCard(null);
+    onFocusCard(null);
+    onFinish(next);
+  };
+
+  const confirmSwap = () => {
+    if (swap) return;
+    if (selected.length === 0 || reducedMotion) {
+      finishImmediate(selected);
+      return;
+    }
+    const plan = planMulliganSwap(
+      overlayRef.current,
+      game,
+      playerSide,
+      selected,
+    );
+    if (!plan) return;
+    playSfx("drop");
+    onHoverCard(null);
+    onFocusCard(null);
+    setSwap({ plan, stage: "leaving" });
+  };
+
+  const skipSwap = () => {
+    if (swap) return;
+    finishImmediate([]);
+  };
+
+  const handleToggle = (uid: string) => {
+    if (swap) return;
+    onToggle(uid);
+  };
+
+  const stage = swap?.stage;
+  const plan = swap?.plan ?? null;
+  const locked = swap !== null;
   const hand = game.players[playerSide].hand;
+  const displayHand =
+    stage === "in" && plan ? plan.next.players[playerSide].hand : hand;
+  const motionMap = buildMulliganMotion(hand, displayHand, plan, stage);
+
   return (
     <div
+      ref={overlayRef}
       className="mulligan-overlay"
+      data-animating={locked ? "true" : undefined}
       role="dialog"
       aria-modal="true"
+      aria-busy={locked || undefined}
       aria-labelledby="mulligan-title"
     >
       <div className="mulligan-panel">
@@ -1356,12 +1636,14 @@ function MulliganOverlay({
         </div>
         <div className="mulligan-hand-wrap">
           <HandFan
-            hand={hand}
+            hand={displayHand}
             canAct
             mulligan
+            mulliganStage={stage}
+            mulliganMotion={motionMap}
             selected={null}
-            selectedUids={selected}
-            onSelect={onToggle}
+            selectedUids={stage === "in" ? [] : selected}
+            onSelect={handleToggle}
             onHoverCard={onHoverCard}
             onFocusCard={onFocusCard}
           />
@@ -1374,14 +1656,16 @@ function MulliganOverlay({
             <button
               type="button"
               className="btn-primary mulligan-confirm"
-              onClick={onConfirm}
+              onClick={confirmSwap}
+              disabled={locked}
             >
               Подтвердить
             </button>
             <button
               type="button"
               className="btn-ghost mulligan-skip"
-              onClick={onSkip}
+              onClick={skipSwap}
+              disabled={locked}
             >
               Пропустить
             </button>

@@ -1065,6 +1065,45 @@ describe("Android-порт", () => {
     expect(board).toContain('className="mulligan-panel"');
   });
 
+  it("муллиган в компактном ландшафте: анимация обмена и свечение в финальном компактном блоке", () => {
+    const tailStart = css.lastIndexOf(compactMarker);
+    expect(tailStart).toBeGreaterThan(androidStart);
+    const tail = norm(cssBlock(css.slice(tailStart), compactMarker));
+    const leaving = normBlock(
+      tail,
+      '.mulligan-hand .hand-slot[data-mulligan="leaving"] {',
+    );
+    expect(leaving).toContain("pointer-events: none;");
+    expect(leaving).toContain("opacity: 0;");
+    expect(leaving).toContain("var(--fly-x, 0px)");
+    expect(leaving).toContain("var(--fly-y, 0px)");
+    expect(leaving).toContain("var(--fly-rot, 0deg)");
+    expect(leaving).toContain("scale(0.55) !important;");
+    expect(leaving).toContain("transform 360ms");
+    expect(leaving).toContain("opacity 360ms ease !important;");
+    const kept = normBlock(
+      tail,
+      '.mulligan-hand .hand-slot[data-mulligan="kept"] {',
+    );
+    expect(kept).toContain("translateX(var(--shift-x, 0px)) !important;");
+    const settled = normBlock(
+      tail,
+      '.mulligan-fan[data-mulligan-stage="in"] .hand-slot[data-mulligan="kept"] {',
+    );
+    expect(settled).toContain("transform: none !important;");
+    expect(settled).toContain("transition: none !important;");
+    const fresh = normBlock(
+      tail,
+      '.mulligan-hand .hand-slot[data-mulligan="fresh"] {',
+    );
+    expect(fresh).toContain("animation: mulligan-card-in 460ms");
+    expect(fresh).toContain("var(--enter-delay, 0ms) both !important;");
+    expect(tail).not.toContain("filter:");
+    expect(board).toContain("planMulliganSwap(");
+    expect(board).toContain('className="mulligan-glow"');
+    expect(board).toContain("data-mulligan={cardMotion?.state}");
+  });
+
   it("временных заглушек и отладочных хуков в Android-слое нет", () => {
     for (const source of [androidCss, layout, menu, board, zoom, capConfig]) {
       expect(source).not.toContain("ВРЕМЕННО");
