@@ -530,24 +530,37 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(section).not.toContain(".pile--hand");
   });
 
-  it("карты поля — вертикальный формат 5:7 во всю высоту ряда: сила в гранёном самоцвете в углу, лента способности и имя без строки, латиницы и правила", () => {
+  it("карты поля — вертикальный формат 5:7 во всю высоту ряда: сила в гранёном самоцвете в углу, внизу иконки ряда и способности, имя скрыто", () => {
     const unit = fnBlock(board, "BoardUnit");
     for (const className of [
       "unit-art",
       "unit-face",
       "unit-art-fade",
       "unit-top",
-      "unit-ability",
-      "unit-ability-icon",
-      "unit-ability-name",
       "unit-body",
+      "unit-icons",
+      "unit-icon",
+      "unit-icon--row",
+      "unit-icon--ability",
       "unit-name",
     ]) {
       expect(unit, `нет класса ${className}`).toContain(className);
     }
-    for (const className of ["unit-row", "unit-latin", "unit-text"]) {
+    for (const className of [
+      "unit-ability",
+      "unit-row",
+      "unit-latin",
+      "unit-text",
+    ]) {
       expect(unit, `лишний класс ${className}`).not.toContain(className);
     }
+    expect(board).toContain("const ROW_ICONS");
+    expect(board).toContain('melee: "⚔"');
+    expect(board).toContain('ranged: "🏹"');
+    expect(board).toContain('siege: "🏰"');
+    expect(unit).toContain("ROW_ICONS[row]");
+    expect(unit).toContain("ability.icon");
+    expect(unit).toContain("def.shortName ?? def.name");
     expect(unit).toContain("unit-card--${owner}");
     expect(unit).toContain("unit-card--${row}");
     expect(unit).toContain('"unit-card--ability"');
@@ -819,7 +832,7 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(board.match(/<CardFrame \/>/g)).toHaveLength(2);
   });
 
-  it("карты руки — вертикальный формат 5:7 и чистое лицо: медальон силы, арт или сцена погоды и имя без правила", () => {
+  it("карты руки — вертикальный формат 5:7: медальон силы, арт и нижние иконки ряда/способности, имя скрыто по умолчанию", () => {
     const handFace = fnBlock(board, "HandCardFace");
     for (const className of [
       "hc-art",
@@ -827,6 +840,10 @@ describe("Деревянный стол в духе Gwent", () => {
       "hc-art-fade",
       "hc-power",
       "hc-body",
+      "hc-icons",
+      "hc-icon",
+      "hc-icon--row",
+      "hc-icon--ability",
       "hc-name",
       "hc-special-bg",
       "hc-sigil",
@@ -844,10 +861,12 @@ describe("Деревянный стол в духе Gwent", () => {
       expect(handFace, `лишний класс ${legacy}`).not.toContain(legacy);
     }
     expect(handFace).not.toContain("SPECIAL_INFO");
-    expect(handFace).not.toContain("ABILITY_INFO");
+    expect(handFace).toContain("ABILITY_INFO[def.ability].icon");
     expect(handFace).not.toContain("cardRule(");
     expect(handFace).toContain('const special = def.kind !== "hero";');
     expect(handFace).toContain("const art = weatherArt(def.id);");
+    expect(handFace).toContain("ROW_ICONS[def.row]");
+    expect(handFace).toContain("def.shortName ?? def.name");
     expect(handFace).toContain("hc-art hc-art--${def.kind}");
     expect(handFace).toContain("<WeatherScene def={def} />");
     expect(handFace).toContain('className="hc-special-bg"');
@@ -865,6 +884,52 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(handFace.indexOf('className="hc-special-bg"')).toBeLessThan(
       handFace.indexOf('className="hc-sigil"'),
     );
+
+    // Поздний блок Gwent-стиля скрывает имена и рисует нижние иконки, не перекрывая арт и силу.
+    const gwentMarker =
+      "/* ---------- Gwent-стиль карт: имена скрыты, ряд и способность внизу ---------- */";
+    const gwentStart = css.indexOf(gwentMarker);
+    expect(gwentStart).toBeGreaterThan(0);
+    const gwent = css.slice(gwentStart);
+    expect(
+      block(gwent, ".game-page--battle .battle-table .unit-card .unit-name {"),
+    ).toContain("display: none !important;");
+    expect(
+      block(
+        gwent,
+        ".game-page--battle .battle-table .unit-card .unit-icon--row {",
+      ),
+    ).toContain("color: #ffd88a;");
+    expect(
+      block(
+        gwent,
+        ".game-page--battle .battle-table .unit-card .unit-icon--ability {",
+      ),
+    ).toContain("color: #d8eeff;");
+    const handName = block(gwent, ".game-page--battle .hand-card .hc-name {");
+    expect(handName).toContain("opacity: 0 !important;");
+    expect(handName).toContain("visibility: hidden !important;");
+    expect(handName).toContain("font-size: 0.55rem !important;");
+    const revealName = block(
+      gwent,
+      ".game-page--battle .hand-slot:hover .hand-card .hc-name,",
+    );
+    expect(revealName).toContain("opacity: 1 !important;");
+    expect(revealName).toContain("visibility: visible !important;");
+    expect(revealName).toContain("transform: translate(-50%, 0) !important;");
+    expect(gwent).toContain(
+      '.game-page--battle .hand-slot[data-selected="true"] .hand-card .hc-name {',
+    );
+    expect(gwent).toContain(
+      ".game-page--battle .hand-slot:focus-within .hand-card .hc-name",
+    );
+    expect(
+      block(
+        gwent,
+        '.game-page--battle .hand-card .hc-icon--ability[data-ability="clear"] {',
+      ),
+    ).toContain("color: #ffe9a8;");
+    expect(css).toContain("font-size: 0.875rem !important;");
 
     const handCard = block(section, ".game-page--battle .hand-card {");
     expect(handCard).toContain("width: 100%;");

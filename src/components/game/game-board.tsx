@@ -63,6 +63,14 @@ import type { WeatherKind } from "./weather-scene";
 
 const AI_DELAY_MS = 800;
 
+// Нижние иконки карт в духе Gwent: ряд слева, способность рядом справа.
+// «Осада» пока не входит в Row и ростер, но значок готов для будущего ряда.
+const ROW_ICONS: Record<Row | "siege", string> = {
+  melee: "⚔",
+  ranged: "🏹",
+  siege: "🏰",
+};
+
 type MatchSetup = { side: Side; deck: string[] };
 type Target = { owner: Side | "any"; rows: Row[] };
 
@@ -1014,6 +1022,7 @@ function BoardUnit({
   const def = cardById(unit.defId);
   const ability = ABILITY_INFO[unit.ability];
   const row = unit.row ?? def.row;
+  const rowIcon = row ? ROW_ICONS[row] : null;
   const powerClass = frozen
     ? "unit-power unit-power--frozen"
     : power > def.power
@@ -1055,19 +1064,28 @@ function BoardUnit({
         <span className="unit-top">
           <span className={powerClass}>{power}</span>
         </span>
-        {ability.name ? (
-          <span
-            className="unit-ability"
-            title={`${ability.name}: ${ability.text}`}
-          >
-            <span className="unit-ability-icon" aria-hidden="true">
-              {ability.icon}
-            </span>
-            <span className="unit-ability-name">{ability.name}</span>
-          </span>
-        ) : null}
       </span>
       <span className="unit-body">
+        <span className="unit-icons">
+          {rowIcon ? (
+            <span
+              className="unit-icon unit-icon--row"
+              data-icon={row ?? undefined}
+              aria-hidden="true"
+            >
+              {rowIcon}
+            </span>
+          ) : null}
+          {ability.icon ? (
+            <span
+              className="unit-icon unit-icon--ability"
+              data-ability={unit.ability}
+              aria-hidden="true"
+            >
+              {ability.icon}
+            </span>
+          ) : null}
+        </span>
         <span className="unit-name">{def.shortName ?? def.name}</span>
       </span>
       <CardFrame />
@@ -1078,6 +1096,9 @@ function BoardUnit({
 function HandCardFace({ def, power }: { def: CardDef; power: number }) {
   const special = def.kind !== "hero";
   const art = weatherArt(def.id);
+  const rowIcon = def.row ? ROW_ICONS[def.row] : null;
+  const abilityIcon = special ? cardIcon(def) : ABILITY_INFO[def.ability].icon;
+  const iconKind = special ? def.kind : def.ability;
   return (
     <>
       <span className={`hc-art hc-art--${def.kind}`}>
@@ -1114,7 +1135,27 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
       ) : null}
 
       <span className="hc-body">
-        <span className="hc-name">{def.name}</span>
+        <span className="hc-icons">
+          {rowIcon ? (
+            <span
+              className="hc-icon hc-icon--row"
+              data-icon={def.row ?? undefined}
+              aria-hidden="true"
+            >
+              {rowIcon}
+            </span>
+          ) : null}
+          {abilityIcon ? (
+            <span
+              className="hc-icon hc-icon--ability"
+              data-ability={iconKind}
+              aria-hidden="true"
+            >
+              {abilityIcon}
+            </span>
+          ) : null}
+        </span>
+        <span className="hc-name">{def.shortName ?? def.name}</span>
       </span>
 
       {art ? null : <CardFrame />}

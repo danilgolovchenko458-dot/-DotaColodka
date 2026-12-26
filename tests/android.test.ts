@@ -686,6 +686,48 @@ describe("Android-порт", () => {
     expect(compact).not.toContain(".hc-row, .hc-latin");
   });
 
+  it("Gwent-иконки в компактном бою: имена скрыты, ряд и способность не меньше 14 px", () => {
+    const tailStart = css.lastIndexOf(compactMarker);
+    expect(tailStart).toBeGreaterThan(androidStart);
+    const tail = norm(cssBlock(css.slice(tailStart), compactMarker));
+    expect(tail).toContain(
+      ".game-page--battle .battle-table .unit-card .unit-body, .game-page--battle .battle-table .unit-card--ability .unit-body { height: 1.08rem !important; min-height: 1.08rem !important; padding: 0.04rem !important; }",
+    );
+    expect(
+      normBlock(
+        tail,
+        ".game-page--battle .battle-table .unit-card .unit-icon {",
+      ),
+    ).toContain("font-size: 0.875rem !important;");
+    expect(
+      normBlock(tail, ".game-page--battle .hand-card .hc-icon {"),
+    ).toContain("font-size: 0.875rem !important;");
+    expect(
+      normBlock(tail, ".game-page--battle .hand-card .hc-name {"),
+    ).toContain("font-size: 0.44rem !important;");
+
+    const gwentTail = css.slice(css.indexOf("/* ---------- Gwent-стиль карт"));
+    const gwentNorm = norm(gwentTail);
+    expect(
+      normBlock(
+        gwentNorm,
+        ".game-page--battle .battle-table .unit-card .unit-name {",
+      ),
+    ).toContain("display: none !important;");
+    const handName = normBlock(
+      gwentNorm,
+      ".game-page--battle .hand-card .hc-name {",
+    );
+    expect(handName).toContain("opacity: 0 !important;");
+    expect(handName).toContain("visibility: hidden !important;");
+    expect(
+      normBlock(
+        gwentNorm,
+        ".game-page--battle .hand-slot:hover .hand-card .hc-name,",
+      ),
+    ).toContain("opacity: 1 !important;");
+  });
+
   it("компактный бой на узких экранах: вставка смещается, подсказка и текст лидера прячутся", () => {
     const media760 = norm(
       cssBlock(
