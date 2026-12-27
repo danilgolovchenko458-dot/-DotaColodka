@@ -1714,7 +1714,7 @@ describe("Деревянный стол в духе Gwent", () => {
     );
   });
 
-  it("ливень на ряду: яркий canvas-дождь поверх дерева, белые ядра капель, брызги и молния", () => {
+  it("ливень на ряду: сине-серый canvas-дождь поверх дерева без пересвета, редкая молния", () => {
     const weatherScene = read("src/components/game/weather-scene.tsx");
     const rowWeather = fnBlock(weatherScene, "RowWeather");
     const rain = rowWeather.slice(
@@ -1722,7 +1722,7 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(rain.length).toBeGreaterThan(1000);
 
-    // Плотнее, длиннее и быстрее прежнего: 320 капель, три плана глубины.
+    // Плотность и геометрия косого ливня сохранены: 320 капель, три плана.
     expect(rowWeather).toContain("const MAX_DROPS = 320;");
     expect(rowWeather).toContain("const MAX_SPLASH = 56;");
     expect(rowWeather).toContain(
@@ -1733,86 +1733,93 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(rowWeather).toContain("d.len = (11 + Math.random() * 16) * depth;");
     expect(rowWeather).toContain("d.vy = (460 + Math.random() * 300) * depth;");
-    expect(rowWeather).toContain("? 0.38 + Math.random() * 0.26");
-    expect(rowWeather).toContain("? 0.62 + Math.random() * 0.28");
-    expect(rowWeather).toContain(": 0.85 + Math.random() * 0.15;");
+    // Умеренные альфы слоёв вместо пересвеченных 0.38–0.64 / 0.62–0.90 / 0.85–1.0.
+    expect(rowWeather).toContain("? 0.34 + Math.random() * 0.2");
+    expect(rowWeather).toContain("? 0.52 + Math.random() * 0.22");
+    expect(rowWeather).toContain(": 0.7 + Math.random() * 0.16;");
 
-    // Слой капель: яркие струи с белым ядром, свечение и два плана.
-    expect(rain).toContain('ctx.globalCompositeOperation = "screen";');
+    // Капли сине-серые, source-over, только ближние с лёгким свечением, без белых ядер.
+    expect(rain).toContain("ctx.globalAlpha = alpha * 0.24;");
     expect(rain).toContain("ctx.strokeStyle = theme.glow;");
-    expect(rain).toContain("ctx.lineWidth = 6;");
-    expect(rain).toContain("ctx.globalAlpha = alpha * 0.85;");
+    expect(rain).toContain("ctx.lineWidth = 4;");
     expect(rain).toContain("ctx.strokeStyle = theme.primary;");
-    expect(rain).toContain("ctx.lineWidth = 2.6;");
-    expect(rain).toContain("ctx.globalAlpha = alpha * 0.9;");
-    expect(rain).toContain('ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";');
-    expect(rain).toContain("ctx.lineWidth = 1.2;");
-    expect(rain).toContain("ctx.lineWidth = d.layer === 0 ? 1.05 : 1.7;");
+    expect(rain).toContain("ctx.lineWidth = 1.5;");
+    expect(rain).toContain('ctx.strokeStyle = "rgba(206, 224, 240, 0.72)";');
+    expect(rain).toContain("ctx.lineWidth = 0.9;");
+    expect(rain).toContain("ctx.lineWidth = d.layer === 0 ? 0.85 : 1.25;");
+    expect(rain).not.toContain("rgba(255, 255, 255, 0.95)");
+    expect(rain).not.toContain("ctx.lineWidth = 6;");
+    expect(rain).not.toContain("ctx.lineWidth = 2.6;");
     expect(rain).toContain("ctx.ellipse(");
     expect(rain).toContain("ctx.globalAlpha = Math.max(0, sp.alpha);");
 
-    // Брызги и отблеск ярче.
+    // Брызги и отблеск умеренные: альфы полосы отблеска не выше 0.08.
     expect(rowWeather).toContain(
-      "near ? 8 + Math.random() * 14 : 5 + Math.random() * 9",
+      "near ? 7 + Math.random() * 11 : 4 + Math.random() * 7",
     );
-    expect(rowWeather).toContain("? 0.62 + Math.random() * 0.32");
-    expect(rowWeather).toContain(": 0.42 + Math.random() * 0.28;");
-    expect(rowWeather).toContain("sp.crown = near && Math.random() < 0.45;");
+    expect(rowWeather).toContain("? 0.5 + Math.random() * 0.24");
+    expect(rowWeather).toContain(": 0.34 + Math.random() * 0.2;");
+    expect(rowWeather).toContain("sp.crown = near && Math.random() < 0.32;");
     expect(rain).toContain(
-      'sheen.addColorStop(0.7, "rgba(170, 215, 255, 0.17)");',
+      'sheen.addColorStop(0.7, "rgba(128, 168, 198, 0.035)");',
     );
     expect(rain).toContain(
-      'sheen.addColorStop(1, "rgba(210, 238, 255, 0.3)");',
+      'sheen.addColorStop(1, "rgba(156, 192, 220, 0.08)");',
     );
-    expect(rain).toContain("ctx.globalAlpha = 0.16 * density;");
+    expect(rain).toContain("ctx.globalAlpha = 0.06 * density;");
 
-    // Молния: белая жила с тенью, сильнее свечение и засветка.
+    // Молния редкая и не засвечивает ряд.
+    expect(rain).toContain("flashQueue.push(elapsed);");
+    expect(rain).toContain("if (Math.random() < 0.55) spawnBolt();");
+    expect(rain).toContain("nextStrikeAt = elapsed + 3 + Math.random() * 4;");
     expect(rain).toContain(
-      "flashEnergy = Math.max(flashEnergy, 0.95 + Math.random() * 0.05);",
+      "flashEnergy = Math.max(flashEnergy, 0.62 + Math.random() * 0.12);",
     );
+    expect(rain).toContain("ctx.globalAlpha = Math.min(1, 0.3 + flashEnergy);");
+    expect(rain).toContain("ctx.lineWidth = 5;");
+    expect(rain).toContain("ctx.shadowBlur = 16;");
+    expect(rain).toContain("ctx.lineWidth = 2;");
     expect(rain).toContain(
-      "ctx.globalAlpha = Math.min(1, 0.45 + flashEnergy);",
+      "ctx.globalAlpha = Math.min(1, 0.25 + flashEnergy * 0.6);",
     );
-    expect(rain).toContain("ctx.lineWidth = 10;");
-    expect(rain).toContain("ctx.shadowBlur = 26;");
-    expect(rain).toContain("ctx.lineWidth = 3;");
+    expect(rain).toContain('ctx.strokeStyle = "rgba(224, 238, 250, 0.9)";');
+    expect(rain).toContain("ctx.shadowBlur = 14;");
     expect(rain).toContain(
-      "ctx.globalAlpha = Math.min(1, 0.4 + flashEnergy * 0.8);",
+      "ctx.globalAlpha = Math.min(1, 0.35 + flashEnergy);",
     );
-    expect(rain).toContain('ctx.strokeStyle = "rgba(245, 250, 255, 0.98)";');
-    expect(rain).toContain("ctx.shadowBlur = 12;");
-    expect(rain).toContain("ctx.lineWidth = 2.4;");
-    expect(rain).toContain("ctx.globalAlpha = Math.min(1, 0.5 + flashEnergy);");
-    expect(rain).toContain("0.5 * flashEnergy");
-    expect(rain).toContain("0.48 * flashEnergy");
-    expect(rain).toContain("0.2 * flashEnergy");
+    expect(rain).toContain("? `rgba(200, 205, 238, ${0.25 * flashEnergy})`");
+    expect(rain).toContain(": `rgba(200, 225, 245, ${0.25 * flashEnergy})`,");
+    expect(rain).toContain("`rgba(160, 185, 215, ${0.1 * flashEnergy})`,");
+    expect(rain).not.toContain("0.5 * flashEnergy");
+    expect(rain).not.toContain("0.48 * flashEnergy");
+    expect(rain).not.toContain("0.2 * flashEnergy");
 
-    // Ярче только ливень: локальная палитра дождя поверх неизменной themeFor.
+    // Сине-серая палитра ливня только локально в RowWeather, themeFor не тронут.
     expect(rowWeather).toContain("const baseTheme = themeFor(kind, source);");
     expect(rowWeather).toContain('kind === "rain"');
     expect(rowWeather).toContain("...baseTheme,");
-    expect(rowWeather).toContain('"rgba(240, 228, 255, 1)"');
-    expect(rowWeather).toContain('"rgba(232, 246, 255, 1)"');
-    expect(rowWeather).toContain('"rgba(190, 255, 224, 0.98)"');
-    expect(rowWeather).toContain('"rgba(178, 224, 255, 0.98)"');
-    expect(rowWeather).toContain('"rgba(190, 150, 255, 0.78)"');
-    expect(rowWeather).toContain('"rgba(142, 202, 255, 0.78)"');
-    expect(rowWeather).toContain('"rgba(200, 178, 250, 0.3)"');
-    expect(rowWeather).toContain('"rgba(198, 228, 255, 0.3)"');
+    expect(rowWeather).toContain('"rgba(196, 198, 226, 0.9)"');
+    expect(rowWeather).toContain('"rgba(184, 208, 228, 0.9)"');
+    expect(rowWeather).toContain('"rgba(160, 166, 198, 0.72)"');
+    expect(rowWeather).toContain('"rgba(146, 176, 202, 0.72)"');
+    expect(rowWeather).toContain('"rgba(130, 126, 186, 0.32)"');
+    expect(rowWeather).toContain('"rgba(108, 146, 184, 0.32)"');
+    expect(rowWeather).toContain('"rgba(158, 154, 196, 0.18)"');
+    expect(rowWeather).toContain('"rgba(150, 176, 204, 0.18)"');
     const themeFn = weatherScene.slice(
       weatherScene.indexOf("function themeFor("),
       weatherScene.indexOf("function makeSoftDot("),
     );
-    expect(themeFn).not.toContain("rgba(232, 246, 255, 1)");
-    expect(themeFn).not.toContain("rgba(240, 228, 255, 1)");
+    expect(themeFn).not.toContain("rgba(184, 208, 228, 0.9)");
+    expect(themeFn).not.toContain("rgba(196, 198, 226, 0.9)");
     expect(themeFn).toContain('primary: "rgba(202, 184, 255, 0.92)"');
     expect(themeFn).toContain('primary: "rgba(198, 225, 255, 0.92)"');
     expect(themeFn).toContain('primary: "rgba(242, 252, 255, 1)"');
     expect(themeFn).toContain('primary: "rgba(210, 238, 230, 0.95)"');
 
-    // Атмосфера: туман ярче (0.85), ливень 0.95, мороз 0.35, запасные 0.65.
+    // Атмосфера: туман 0.85, ливень и запасные 0.65, мороз 0.35.
     expect(rowWeather).toMatch(
-      /kind === "frost"\s*\?\s*0\.35\s*:\s*kind === "fog"\s*\?\s*0\.85\s*:\s*kind === "rain"\s*\?\s*0\.95\s*:\s*0\.65;/,
+      /kind === "frost"\s*\?\s*0\.35\s*:\s*kind === "fog"\s*\?\s*0\.85\s*:\s*0\.65;/,
     );
 
     // CSS: канвас ливня в полную яркость, передняя дымка скрыта.
@@ -1831,6 +1838,71 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(rainFront).toContain("opacity: 0 !important;");
     expect(rainFront).toContain("background: none !important;");
+  });
+
+  it("запасная RainCanvas: сине-серые капли, source-over, слабый отблеск и редкая молния", () => {
+    const rainCanvas = read("src/components/game/rain-canvas.tsx");
+
+    const streak = rainCanvas.slice(
+      rainCanvas.indexOf("function makeStreakSprite("),
+      rainCanvas.indexOf("function makeGlowSprite("),
+    );
+    expect(streak).toContain(
+      'gradient.addColorStop(0, "rgba(180, 210, 230, 0)");',
+    );
+    expect(streak).toContain(
+      'gradient.addColorStop(0.45, "rgba(190, 220, 240, 0.55)");',
+    );
+    expect(streak).toContain(
+      'gradient.addColorStop(1, "rgba(220, 235, 245, 0.85)");',
+    );
+    expect(streak).not.toContain("#ffffff");
+    expect(streak).not.toContain("#fff");
+    expect(streak).toContain("ctx.lineWidth = 1.4;");
+    expect(streak).toContain("ctx.shadowBlur = 1.5;");
+
+    const drawRain = rainCanvas.slice(
+      rainCanvas.indexOf("const drawRain ="),
+      rainCanvas.indexOf("const getFlash ="),
+    );
+    expect(drawRain).not.toContain('"lighter"');
+    expect(drawRain).toContain('ctx.globalCompositeOperation = "source-over";');
+    expect(drawRain).toContain(
+      "ctx.globalAlpha = drop.alpha * (near ? 1.1 : 0.9);",
+    );
+    expect(drawRain).toContain("ctx.globalAlpha = drop.alpha * 0.22;");
+
+    const mist = rainCanvas.slice(
+      rainCanvas.indexOf("const drawMist ="),
+      rainCanvas.indexOf("const drawSplashes ="),
+    );
+    expect(mist).toContain(
+      'band.addColorStop(1, "rgba(154, 194, 226, 0.08)");',
+    );
+    expect(mist).toContain(
+      'glow.addColorStop(0, "rgba(140, 184, 224, 0.08)");',
+    );
+    expect(mist).not.toContain("0.13)");
+    expect(mist).not.toContain("0.14)");
+    expect(mist).toContain(
+      "ctx.fillRect(x - radius, height - radius, radius * 2, radius * 2);",
+    );
+
+    const flash = rainCanvas.slice(
+      rainCanvas.indexOf("const getFlash ="),
+      rainCanvas.indexOf("const draw ="),
+    );
+    expect(flash).toContain("nextFlash = t + 3 + rng() * 4;");
+    expect(flash).toContain("rgba(200, 225, 245, ${0.25 * flash})");
+    expect(flash).not.toContain("0.55 * flash");
+    expect(flash).toContain("ctx.lineWidth = 2;");
+    expect(flash).toContain("ctx.shadowBlur = 16;");
+    expect(flash).not.toContain("shadowBlur = 32;");
+
+    // Детерминированный сид, reduced motion — статичный кадр без молнии.
+    expect(rainCanvas).toContain("nextFlash = 3 + rng() * 4;");
+    expect(rainCanvas).toContain("if (reduce.matches) drawStatic();");
+    expect(rainCanvas).toContain("draw(0, 0, false);");
   });
 
   it("шапка с крестиком возврата, правила и слот погоды у лидера", () => {
@@ -2723,5 +2795,65 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(mulliganCss).not.toMatch(
       /(?:transition|animation)\s*:[^;{}]*(?:filter|box-shadow)/,
     );
+  });
+
+  it("погода с рядом выбирается кликом по карте и ждёт клик по подсвеченному ряду, а ливень и ясная погода играются сразу", () => {
+    const normalize = (source: string) => source.replace(/\s+/g, " ");
+
+    const playTarget = fnBlock(board, "playTarget");
+    expect(normalize(playTarget)).toContain(
+      'case "weather": return def.row ? { owner: "any", rows: [def.row] } : null;',
+    );
+    const targetsOnSide = fnBlock(board, "targetsOnSide");
+    expect(targetsOnSide).toContain("if (!target) return [];");
+    expect(targetsOnSide).toContain(
+      'if (target.owner !== "any" && target.owner !== side) return [];',
+    );
+    expect(targetsOnSide).toContain("return target.rows;");
+    const hintFor = fnBlock(board, "hintFor");
+    expect(hintFor).toContain("кликните по ряду");
+    expect(hintFor).toContain("разыгрывается сразу по клику на карту");
+
+    const select = block(board, "const handleSelect = (uid: string) => {");
+    expect(select).toContain(
+      'if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {',
+    );
+    expect(select).toContain("const next = playCard(game, playerSide, uid);");
+    expect(select).toContain("setSelected(uid);");
+    expect(select.indexOf("setSelected(uid);")).toBeGreaterThan(
+      select.indexOf(
+        'if (def.kind === "clear" || (def.kind === "weather" && !def.row)) {',
+      ),
+    );
+
+    const rowClick = block(
+      board,
+      "const handleRowClick = (owner: Side, row: Row) => {",
+    );
+    expect(rowClick).toContain(
+      "if (!game || !selectedUnit || !selected) return;",
+    );
+    expect(rowClick).toContain(
+      "targetsOnSide(playTarget(selectedUnit, playerSide), owner).includes(row)",
+    );
+    expect(rowClick).toContain(
+      "if (!canPlayCard(game, playerSide, selected)) return;",
+    );
+    expect(rowClick).toContain(
+      "const next = playCard(game, playerSide, selected, row);",
+    );
+    expect(rowClick).toContain("setSelected(null);");
+
+    const halfFn = fnBlock(board, "TableHalf");
+    expect(halfFn).toContain('isTarget ? "board-row--target" : ""');
+    expect(halfFn).toContain(
+      'targeting && !isTarget ? "board-row--invalid" : ""',
+    );
+    expect(halfFn).toContain(
+      "onClick={isTarget ? () => onRowClick(side, row) : undefined}",
+    );
+    expect(halfFn).toContain('event.key === "Enter" || event.key === " "');
+    expect(board).toContain("targetRows={targetsOnSide(target, enemySide)}");
+    expect(board).toContain("targetRows={targetsOnSide(target, playerSide)}");
   });
 });

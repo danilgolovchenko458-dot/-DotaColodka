@@ -1,10 +1,23 @@
-import type { Side } from "./cards";
+import { cardById } from "./cards";
+import type { Row, Side } from "./cards";
 import { otherSide, pass, playCard, playerPower } from "./engine";
 import type { GameState } from "./engine";
 
 export type AiAction = { type: "play"; uid: string } | { type: "pass" };
 
 type PlayChoice = { uid: string };
+
+/** Погода ряда разыгрывается только с целевым рядом, совпадающим с её типом. */
+function weatherTargetRow(
+  state: GameState,
+  side: Side,
+  uid: string,
+): Row | undefined {
+  const unit = state.players[side].hand.find((u) => u.uid === uid);
+  if (!unit) return undefined;
+  const def = cardById(unit.defId);
+  return def.kind === "weather" && def.row ? def.row : undefined;
+}
 
 /** Одна карта в руке «стоит» немного больше своей силы: карты — запас на раунды. */
 const CARD_ADVANTAGE = 2.5;
@@ -27,7 +40,12 @@ function bestPlay(
   let best: { choice: PlayChoice; next: GameState; score: number } | null =
     null;
   for (const unit of state.players[side].hand) {
-    const next = playCard(state, side, unit.uid);
+    const next = playCard(
+      state,
+      side,
+      unit.uid,
+      weatherTargetRow(state, side, unit.uid),
+    );
     if (next === state) continue;
     const score = evaluate(next, side);
     if (!best || score > best.score) {
@@ -101,5 +119,10 @@ export function applyAiAction(
   action: AiAction,
 ): GameState {
   if (action.type === "pass") return pass(state, side);
-  return playCard(state, side, action.uid);
+  return playCard(
+    state,
+    side,
+    action.uid,
+    weatherTargetRow(state, side, action.uid),
+  );
 }

@@ -702,7 +702,7 @@ describe("погода и ясная погода", () => {
     placeUnit(game, "dire", "melee", 8);
     placeUnit(game, "dire", "ranged", 7);
     const frost = giveCard(game, "radiant", "radiant-frost");
-    const next = playCard(game, "radiant", frost.uid);
+    const next = playCard(game, "radiant", frost.uid, "melee");
 
     expect(next.weather.melee).toBe(true);
     expect(rowPower(next, "radiant", "melee")).toBe(1);
@@ -721,6 +721,70 @@ describe("погода и ясная погода", () => {
     expect(rowPower(later, "radiant", "melee")).toBe(1);
   });
 
+  it("погода с рядом не разыгрывается без ряда или с чужим рядом, а с подходящим обновляет погоду, журнал, сброс и ход", () => {
+    for (const [cardId, side, row, otherRow] of [
+      ["radiant-frost", "radiant", "melee", "ranged"],
+      ["dire-fog", "dire", "ranged", "melee"],
+    ] as const) {
+      const game = startedGame(seededRng(77));
+      game.turn = side;
+      const card = giveCard(game, side, cardId);
+      const handBefore = game.players[side].hand.map((u) => u.uid);
+      const enemy = side === "radiant" ? "dire" : "radiant";
+
+      expect(playCard(game, side, card.uid)).toBe(game);
+      expect(playCard(game, side, card.uid, otherRow)).toBe(game);
+      expect(game.weather).toEqual({ melee: false, ranged: false });
+      expect(game.weatherBy).toEqual({ melee: null, ranged: null });
+      expect(game.weatherCard).toEqual({ melee: null, ranged: null });
+      expect(game.players[side].hand.map((u) => u.uid)).toEqual(handBefore);
+      expect(game.players[side].discard).toHaveLength(0);
+      expect(game.turn).toBe(side);
+
+      const logBefore = game.log.length;
+      const next = playCard(game, side, card.uid, row);
+      expect(next).not.toBe(game);
+      expect(next.weather[row]).toBe(true);
+      expect(next.weather[otherRow]).toBe(false);
+      expect(next.weatherBy[row]).toBe(side);
+      expect(next.weatherCard[row]).toBe(cardId);
+      expect(next.players[side].hand.map((u) => u.uid)).not.toContain(card.uid);
+      expect(next.players[side].discard.map((u) => u.defId)).toContain(cardId);
+      expect(next.log.length).toBeGreaterThan(logBefore);
+      expect(
+        next.log.some((entry) => entry.text.includes("погода в ряду")),
+      ).toBe(true);
+      expect(next.turn).toBe(enemy);
+    }
+  });
+
+  it("глобальный ливень и ясная погода разыгрываются сразу по карте, без выбора ряда", () => {
+    const game = startedGame(seededRng(78));
+    placeUnit(game, "radiant", "melee", 6);
+    placeUnit(game, "dire", "melee", 8);
+    const rain = giveCard(game, "radiant", "radiant-rain");
+    const storm = playCard(game, "radiant", rain.uid);
+    expect(storm).not.toBe(game);
+    expect(storm.weather).toEqual({ melee: true, ranged: true });
+    expect(storm.weatherCard).toEqual({
+      melee: "radiant-rain",
+      ranged: "radiant-rain",
+    });
+    expect(storm.players.radiant.discard.map((u) => u.defId)).toContain(
+      "radiant-rain",
+    );
+    expect(storm.turn).toBe("dire");
+
+    const answered = pass(storm, "dire");
+    const clear = giveCard(answered, "radiant", "radiant-clear");
+    const cleared = playCard(answered, "radiant", clear.uid);
+    expect(cleared).not.toBe(answered);
+    expect(cleared.weather).toEqual({ melee: false, ranged: false });
+    expect(cleared.players.radiant.discard.map((u) => u.defId)).toContain(
+      "radiant-clear",
+    );
+  });
+
   it("ясная погода снимает всю погоду со всех рядов и возвращает полную силу", () => {
     const game = startedGame(seededRng(31));
     placeUnit(game, "radiant", "melee", 6);
@@ -730,8 +794,14 @@ describe("погода и ясная погода", () => {
       game,
       "radiant",
       giveCard(game, "radiant", "radiant-frost").uid,
+      "melee",
     );
-    state = playCard(state, "dire", giveCard(state, "dire", "dire-fog").uid);
+    state = playCard(
+      state,
+      "dire",
+      giveCard(state, "dire", "dire-fog").uid,
+      "ranged",
+    );
     expect(state.weather).toEqual({ melee: true, ranged: true });
     expect(state.weatherBy).toEqual({ melee: "radiant", ranged: "dire" });
     expect(state.weatherCard).toEqual({
@@ -765,6 +835,7 @@ describe("погода и ясная погода", () => {
       game,
       "radiant",
       giveCard(game, "radiant", "radiant-frost").uid,
+      "melee",
     );
     state = pass(state, "dire");
     const shaker = giveCard(state, "radiant", "earthshaker");
@@ -818,6 +889,7 @@ describe("погода и ясная погода", () => {
       state,
       "radiant",
       giveCard(state, "radiant", "radiant-frost").uid,
+      "melee",
     );
     expect(state.weather.melee).toBe(true);
     expect(state.weatherBy.melee).toBe("radiant");
@@ -996,7 +1068,12 @@ describe("погода и ясная погода", () => {
     placeUnit(game, "dire", "ranged", 6);
     placeUnit(game, "dire", "melee", 7);
     game.turn = "dire";
-    const next = playCard(game, "dire", giveCard(game, "dire", "dire-fog").uid);
+    const next = playCard(
+      game,
+      "dire",
+      giveCard(game, "dire", "dire-fog").uid,
+      "ranged",
+    );
 
     expect(next.weather.ranged).toBe(true);
     expect(next.weather.melee).toBe(false);
@@ -1077,6 +1154,7 @@ describe("погода и ясная погода", () => {
         state,
         "radiant",
         giveCard(state, "radiant", cardId).uid,
+        row,
       );
       expect(next.weather[row]).toBe(true);
       expect(next.weather[otherRow]).toBe(false);
@@ -1117,6 +1195,7 @@ describe("погода и ясная погода", () => {
       state,
       "dire",
       giveCard(state, "dire", "dire-frost").uid,
+      "melee",
     );
     expect(next.weatherBy.melee).toBe("dire");
     expect(rowPower(next, "radiant", "melee")).toBe(1);

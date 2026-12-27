@@ -79,19 +79,18 @@ function sprite(width: number, height: number) {
   return canvas;
 }
 
-/** Капля: ярко-белая, толстая, со свечением. */
+/** Капля: сине-серая, умеренной яркости, с лёгким свечением. */
 function makeStreakSprite() {
   const canvas = sprite(12, 64);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   const gradient = ctx.createLinearGradient(0, 0, 0, 64);
-  gradient.addColorStop(0, "rgba(230, 248, 255, 0)");
-  gradient.addColorStop(0.1, "rgba(230, 248, 255, 0.85)");
-  gradient.addColorStop(0.5, "#ffffff");
-  gradient.addColorStop(1, "#ffffff");
+  gradient.addColorStop(0, "rgba(180, 210, 230, 0)");
+  gradient.addColorStop(0.45, "rgba(190, 220, 240, 0.55)");
+  gradient.addColorStop(1, "rgba(220, 235, 245, 0.85)");
   ctx.fillStyle = gradient;
-  ctx.shadowColor = "rgba(200, 240, 255, 0.95)";
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = "rgba(190, 220, 240, 0.35)";
+  ctx.shadowBlur = 1.5;
   ctx.beginPath();
   ctx.moveTo(6, 0);
   ctx.lineTo(9.5, 64);
@@ -99,8 +98,8 @@ function makeStreakSprite() {
   ctx.closePath();
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(210, 228, 242, 0.65)";
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(6, 4);
   ctx.lineTo(6, 63);
@@ -114,10 +113,10 @@ function makeGlowSprite() {
   if (!ctx) return canvas;
   ctx.filter = "blur(6px)";
   const gradient = ctx.createLinearGradient(0, 0, 0, 96);
-  gradient.addColorStop(0, "rgba(140, 200, 255, 0)");
-  gradient.addColorStop(0.3, "rgba(150, 208, 255, 0.34)");
-  gradient.addColorStop(0.8, "rgba(210, 238, 255, 0.55)");
-  gradient.addColorStop(1, "rgba(220, 244, 255, 0)");
+  gradient.addColorStop(0, "rgba(150, 190, 220, 0)");
+  gradient.addColorStop(0.3, "rgba(160, 200, 228, 0.2)");
+  gradient.addColorStop(0.8, "rgba(190, 218, 238, 0.32)");
+  gradient.addColorStop(1, "rgba(200, 224, 240, 0)");
   ctx.fillStyle = gradient;
   ctx.fillRect(18, 0, 12, 96);
   ctx.filter = "none";
@@ -128,10 +127,10 @@ function makeCloudSprite(dark: boolean) {
   const canvas = sprite(256, 128);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
-  const rgb = dark ? "6, 12, 26" : "148, 190, 244";
+  const rgb = dark ? "6, 12, 26" : "112, 146, 188";
   const gradient = ctx.createRadialGradient(128, 78, 8, 128, 78, 118);
-  gradient.addColorStop(0, `rgba(${rgb}, ${dark ? 0.6 : 0.38})`);
-  gradient.addColorStop(0.5, `rgba(${rgb}, ${dark ? 0.28 : 0.18})`);
+  gradient.addColorStop(0, `rgba(${rgb}, ${dark ? 0.6 : 0.3})`);
+  gradient.addColorStop(0.5, `rgba(${rgb}, ${dark ? 0.28 : 0.14})`);
   gradient.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = gradient;
   ctx.beginPath();
@@ -153,9 +152,9 @@ function makeMistSprite() {
   if (!ctx) return canvas;
   ctx.filter = "blur(8px)";
   const gradient = ctx.createLinearGradient(0, 0, 0, 96);
-  gradient.addColorStop(0, "rgba(150, 200, 255, 0)");
-  gradient.addColorStop(0.58, "rgba(164, 210, 255, 0.18)");
-  gradient.addColorStop(1, "rgba(196, 228, 255, 0.34)");
+  gradient.addColorStop(0, "rgba(150, 196, 228, 0)");
+  gradient.addColorStop(0.58, "rgba(164, 202, 228, 0.1)");
+  gradient.addColorStop(1, "rgba(190, 214, 234, 0.18)");
   ctx.fillStyle = gradient;
   ctx.beginPath();
   ctx.ellipse(128, 62, 122, 42, 0, 0, TAU);
@@ -199,7 +198,7 @@ export function RainCanvas() {
     let clouds: Cloud[] = [];
     let mists: Mist[] = [];
     let bolt: Bolt | null = null;
-    let nextFlash = 2;
+    let nextFlash = 3;
     let flashStart = -100;
     let raf = 0;
     let last = 0;
@@ -217,7 +216,7 @@ export function RainCanvas() {
       const speed = lerp(210, 920, depth) * (0.85 + rng() * 0.35);
       const alpha =
         depth > 0.68
-          ? 0.9 + rng() * 0.1
+          ? 0.72 + rng() * 0.14
           : lerp(0.1, 0.7, depth) * (0.7 + rng() * 0.4);
       return {
         x: rng() * (width + 80) - 40,
@@ -306,7 +305,7 @@ export function RainCanvas() {
           y: -height * 0.12 + rng() * height * 0.58,
           size,
           speed: 3 + rng() * 10,
-          alpha: 0.18 + rng() * 0.26,
+          alpha: 0.14 + rng() * 0.2,
           dark: index < Math.ceil(cloudCount / 2),
         });
       }
@@ -318,34 +317,34 @@ export function RainCanvas() {
           y: height * (0.62 + rng() * 0.25),
           size,
           speed: 4 + rng() * 12,
-          alpha: 0.16 + rng() * 0.24,
+          alpha: 0.1 + rng() * 0.14,
         };
       });
 
-      nextFlash = 2 + rng() * 2;
+      nextFlash = 3 + rng() * 4;
       flashStart = -100;
       bolt = null;
     };
 
-    // Ослабленный тёмный градиент, чтобы не «съедал» дождь.
+    // Тёмный грозовой градиент: темнее прежнего, но без чёрной заливки.
     const drawSky = (flash: number) => {
       const base = ctx.createLinearGradient(0, 0, 0, height);
-      base.addColorStop(0, "rgba(3, 7, 15, 0.55)");
-      base.addColorStop(0.48, "rgba(9, 20, 40, 0.32)");
-      base.addColorStop(0.82, "rgba(8, 18, 36, 0.22)");
-      base.addColorStop(1, "rgba(2, 6, 14, 0.45)");
+      base.addColorStop(0, "rgba(3, 7, 15, 0.68)");
+      base.addColorStop(0.48, "rgba(9, 20, 40, 0.42)");
+      base.addColorStop(0.82, "rgba(8, 18, 36, 0.3)");
+      base.addColorStop(1, "rgba(2, 6, 14, 0.52)");
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, width, height);
 
       const top = ctx.createLinearGradient(0, 0, 0, height * 0.55);
-      top.addColorStop(0, `rgba(112, 172, 255, ${0.14 + flash * 0.34})`);
-      top.addColorStop(1, "rgba(112, 172, 255, 0)");
+      top.addColorStop(0, `rgba(100, 150, 210, ${0.08 + flash * 0.18})`);
+      top.addColorStop(1, "rgba(100, 150, 210, 0)");
       ctx.fillStyle = top;
       ctx.fillRect(0, 0, width, height * 0.55);
 
       const bottom = ctx.createLinearGradient(0, height * 0.62, 0, height);
-      bottom.addColorStop(0, "rgba(104, 166, 238, 0)");
-      bottom.addColorStop(1, `rgba(118, 178, 245, ${0.1 + flash * 0.22})`);
+      bottom.addColorStop(0, "rgba(98, 140, 190, 0)");
+      bottom.addColorStop(1, `rgba(106, 154, 208, ${0.06 + flash * 0.14})`);
       ctx.fillStyle = bottom;
       ctx.fillRect(0, height * 0.62, width, height * 0.38);
     };
@@ -358,7 +357,7 @@ export function RainCanvas() {
         }
         ctx.globalCompositeOperation = cloud.dark ? "source-over" : "screen";
         ctx.globalAlpha = clamp(
-          cloud.alpha * (1 + flash * 1.8),
+          cloud.alpha * (1 + flash * 0.9),
           0,
           cloud.dark ? 0.85 : 1,
         );
@@ -392,9 +391,9 @@ export function RainCanvas() {
         );
       }
       const band = ctx.createLinearGradient(0, height * 0.68, 0, height);
-      band.addColorStop(0, "rgba(126, 186, 245, 0)");
-      band.addColorStop(0.62, "rgba(132, 190, 246, 0.06)");
-      band.addColorStop(1, "rgba(164, 212, 255, 0.13)");
+      band.addColorStop(0, "rgba(126, 176, 220, 0)");
+      band.addColorStop(0.62, "rgba(132, 178, 220, 0.03)");
+      band.addColorStop(1, "rgba(154, 194, 226, 0.08)");
       ctx.globalAlpha = 1;
       ctx.fillStyle = band;
       ctx.fillRect(0, height * 0.62, width, height * 0.38);
@@ -404,9 +403,9 @@ export function RainCanvas() {
     const drawSheen = (t: number) => {
       ctx.globalCompositeOperation = "screen";
       const band = ctx.createLinearGradient(0, height * 0.72, 0, height);
-      band.addColorStop(0, "rgba(132, 190, 255, 0)");
-      band.addColorStop(0.64, "rgba(132, 190, 255, 0.06)");
-      band.addColorStop(1, "rgba(172, 216, 255, 0.14)");
+      band.addColorStop(0, "rgba(132, 176, 220, 0)");
+      band.addColorStop(0.64, "rgba(132, 176, 220, 0.03)");
+      band.addColorStop(1, "rgba(154, 194, 226, 0.08)");
       ctx.fillStyle = band;
       ctx.fillRect(0, height * 0.7, width, height * 0.3);
 
@@ -416,8 +415,8 @@ export function RainCanvas() {
           Math.sin(t * 0.24 + index * 1.7) * width * 0.06;
         const radius = width * 0.14;
         const glow = ctx.createRadialGradient(x, height, 0, x, height, radius);
-        glow.addColorStop(0, "rgba(156, 206, 255, 0.12)");
-        glow.addColorStop(1, "rgba(156, 206, 255, 0)");
+        glow.addColorStop(0, "rgba(140, 184, 224, 0.08)");
+        glow.addColorStop(1, "rgba(140, 184, 224, 0)");
         ctx.fillStyle = glow;
         ctx.fillRect(x - radius, height - radius, radius * 2, radius * 2);
       }
@@ -425,7 +424,7 @@ export function RainCanvas() {
     };
 
     const drawSplashes = (dt: number, animate: boolean) => {
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "source-over";
       for (const splash of splashes) {
         if (animate) {
           splash.age += dt;
@@ -436,9 +435,9 @@ export function RainCanvas() {
         const fade = 1 - progress;
         const radius = 2 + splash.size * (0.15 + progress * 0.85);
 
-        ctx.globalAlpha = fade;
-        ctx.strokeStyle = "rgba(235, 250, 255, 1)";
-        ctx.lineWidth = 2;
+        ctx.globalAlpha = fade * 0.85;
+        ctx.strokeStyle = "rgba(198, 220, 238, 0.75)";
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.ellipse(splash.x, y, radius, radius * 0.28, 0, 0, TAU);
         ctx.stroke();
@@ -450,7 +449,7 @@ export function RainCanvas() {
         );
         if (second > 0 && second < 1) {
           const secondRadius = 2 + splash.size * (0.1 + second * 0.55);
-          ctx.globalAlpha = (1 - second) * 0.45;
+          ctx.globalAlpha = (1 - second) * 0.3;
           ctx.beginPath();
           ctx.ellipse(
             splash.x,
@@ -465,8 +464,8 @@ export function RainCanvas() {
         }
 
         if (progress < 0.24) {
-          ctx.globalAlpha = (0.24 - progress) * 3.2;
-          ctx.fillStyle = "rgba(245, 253, 255, 1)";
+          ctx.globalAlpha = (0.24 - progress) * 2.4;
+          ctx.fillStyle = "rgba(210, 228, 242, 0.8)";
           ctx.beginPath();
           ctx.ellipse(splash.x, y, radius * 0.24, radius * 0.1, 0, 0, TAU);
           ctx.fill();
@@ -474,9 +473,9 @@ export function RainCanvas() {
 
         if (progress < 0.5) {
           const spray = splash.size * 0.5 * (1 - progress * 2);
-          ctx.globalAlpha = (0.5 - progress) * 1.8;
-          ctx.strokeStyle = "rgba(235, 250, 255, 0.95)";
-          ctx.lineWidth = 1.4;
+          ctx.globalAlpha = (0.5 - progress) * 1.4;
+          ctx.strokeStyle = "rgba(198, 220, 238, 0.65)";
+          ctx.lineWidth = 1.1;
           for (let index = 0; index < 3; index += 1) {
             const angle = -Math.PI / 2 + (index - 1) * 0.5;
             ctx.beginPath();
@@ -493,7 +492,7 @@ export function RainCanvas() {
       ctx.globalCompositeOperation = "source-over";
     };
 
-    // Все капли через lighter, alpha выше.
+    // Капли обычным source-over: сине-серые, умеренной яркости, без пересвета.
     const drawRain = (dt: number, animate: boolean) => {
       const gust = animate ? 1 + Math.sin(elapsed * 0.8) * 0.12 : 1;
       for (const drop of drops) {
@@ -513,18 +512,18 @@ export function RainCanvas() {
         ctx.translate(drop.x, drop.y);
         ctx.rotate(angle);
         if (near) {
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = drop.alpha * 0.85;
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = drop.alpha * 0.22;
           ctx.drawImage(
             sprites.glow,
-            -drop.width * 2.8,
+            -drop.width * 2.2,
             -drop.len * 0.06,
-            drop.width * 5.6,
-            drop.len * 1.2,
+            drop.width * 4.4,
+            drop.len * 1.12,
           );
         }
         ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = drop.alpha * (near ? 1.1 : 0.9);
         ctx.drawImage(sprites.streak, -drop.width / 2, 0, drop.width, drop.len);
         ctx.restore();
       }
@@ -535,7 +534,7 @@ export function RainCanvas() {
     const getFlash = (t: number, animate: boolean) => {
       if (animate && t >= nextFlash) {
         flashStart = t;
-        nextFlash = t + 0.5 + rng() * 0.8;
+        nextFlash = t + 3 + rng() * 4;
         bolt = makeBolt();
       }
       const age = t - flashStart;
@@ -548,14 +547,14 @@ export function RainCanvas() {
 
     const drawLightning = (flash: number) => {
       if (flash <= 0) return;
-      ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = `rgba(220, 240, 255, ${0.55 * flash})`;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = `rgba(200, 225, 245, ${0.25 * flash})`;
       ctx.fillRect(0, 0, width, height);
       if (bolt) {
-        ctx.strokeStyle = `rgba(255, 255, 255, ${1 * flash})`;
-        ctx.lineWidth = 4;
-        ctx.shadowColor = "rgba(220, 245, 255, 1)";
-        ctx.shadowBlur = 32;
+        ctx.strokeStyle = `rgba(224, 238, 250, ${0.85 * flash})`;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = "rgba(200, 225, 245, 0.55)";
+        ctx.shadowBlur = 16;
         ctx.beginPath();
         const [first, ...rest] = bolt.points;
         if (first) {
@@ -570,8 +569,8 @@ export function RainCanvas() {
           ctx.stroke();
         }
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(170, 225, 255, ${0.4 * flash})`;
-        ctx.lineWidth = 10;
+        ctx.strokeStyle = `rgba(170, 210, 240, ${0.25 * flash})`;
+        ctx.lineWidth = 5;
         ctx.beginPath();
         if (first) {
           ctx.moveTo(first[0], first[1]);

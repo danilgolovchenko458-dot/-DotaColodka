@@ -68,4 +68,52 @@ describe("оплётка карт", () => {
     expect(css).toContain(".hand-card .hc-name::before");
     expect(css).toContain(".unit-card .unit-ability");
   });
+
+  it("внутренняя рама скрыта у карт руки и поля во всех состояниях, а в коллекции меню остаётся", () => {
+    const css = read("src/app/globals.css");
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+      ([, selector, body]) => ({ selector, body }),
+    );
+    const isHandOrFieldFrame = (part: string) =>
+      /\.(hand-card|unit-card|hand-slot)\b[^,{]*\.card-frame/.test(part);
+    const cardFrameSelectors = rules.flatMap((rule) =>
+      rule.selector
+        .split(",")
+        .filter((part) => part.includes(".card-frame"))
+        .map((part) => ({ part: part.trim(), body: rule.body })),
+    );
+
+    const hideRule = css.match(
+      /\.hand-card \.card-frame,\s*\.unit-card \.card-frame,[\s\S]*?\{\s*display: none !important;\s*\}/,
+    );
+    expect(
+      hideRule,
+      "нет правила, скрывающего .card-frame у руки и поля",
+    ).not.toBeNull();
+    expect(css).toMatch(/\.hand-slot\[data-selected="true"\] \.card-frame/);
+    expect(css).toMatch(/\.hand-card:hover \.card-frame/);
+    expect(css).toMatch(/\.unit-card:hover \.card-frame/);
+
+    const handFieldRules = cardFrameSelectors.filter(({ part }) =>
+      isHandOrFieldFrame(part),
+    );
+    expect(handFieldRules.length).toBeGreaterThan(0);
+    for (const { part, body } of handFieldRules) {
+      if (/display\s*:/.test(body)) {
+        expect(body, `правило ${part} не должно включать раму`).toMatch(
+          /display:\s*none !important/,
+        );
+      }
+    }
+    const pickRules = cardFrameSelectors.filter(({ part }) =>
+      /\.pick-card/.test(part),
+    );
+    expect(pickRules.length).toBeGreaterThan(0);
+    for (const { body } of pickRules) {
+      expect(body).not.toMatch(/display:\s*none/);
+    }
+    expect(css).not.toMatch(
+      /\.(hand-card|unit-card)[^{,]*\.card-frame[^{}]*\{[^{}]*display:\s*(?!none)[a-z-]+/,
+    );
+  });
 });
