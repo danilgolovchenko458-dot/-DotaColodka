@@ -300,9 +300,8 @@ describe("Android-порт", () => {
     expect(heroCards).toContain("width: 100% !important;");
     expect(heroCards).toContain("height: auto !important;");
     expect(heroCards).toContain("aspect-ratio: 3 / 4.2 !important;");
-    expect(compact).toContain(
-      ".menu-page .card-grid--heroes .pick-card--hero .card-frame { --card-frame-w: 6px; }",
-    );
+    expect(compact).not.toContain(".card-frame");
+    expect(compact).not.toContain("--card-frame-w");
 
     // Особые — вертикальные читаемые карточки в горизонтальной прокрутке.
     const specialRow = normBlock(compact, ".menu-page .special-row {");

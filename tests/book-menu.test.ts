@@ -232,9 +232,11 @@ describe("Меню-книга", () => {
     expect(face).toContain("height: 100%;");
     expect(face).toContain("object-fit: cover;");
 
-    expect(css).toContain(".pick-card .card-frame");
-    expect(css).toContain(".pick-card--special .card-frame");
-    expect(menu.match(/<CardFrame \/>/g)).toHaveLength(2);
+    expect(css).toContain(".pick-card::after");
+    expect(css).not.toContain(".pick-card .card-frame");
+    expect(css).not.toContain(".pick-card--special .card-frame");
+    expect(css).not.toContain(".card-frame");
+    expect(menu).not.toContain("<CardFrame");
 
     expect(menu).toContain('className="card-grid card-grid--heroes"');
     expect(menu).toContain('className="pick-card pick-card--hero"');
@@ -293,7 +295,8 @@ describe("Меню-книга", () => {
     expect(specialRow).toContain("pick-art-img");
     expect(specialRow).toContain("pick-art-shade");
     expect(specialRow).toContain('data-art={art ? "true" : undefined}');
-    expect(specialRow).toContain("{art ? null : <CardFrame />}");
+    expect(specialRow).toContain("src={art}");
+    expect(specialRow).not.toContain("<CardFrame");
   });
 
   it("фракции: две ограниченные по высоте карточки с артом в пропорции, лором и прокруткой", () => {
@@ -385,6 +388,7 @@ describe("Меню-книга", () => {
     );
 
     expect(menu).toContain("const art = weatherArt(card.id);");
+    expect(menu).not.toContain("<CardFrame");
     const specialRow = menu.slice(
       menu.indexOf('className="special-row"'),
       menu.indexOf("</section>", menu.indexOf('className="special-row"')),

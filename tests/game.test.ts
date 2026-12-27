@@ -1023,15 +1023,28 @@ describe("погода и ясная погода", () => {
       "radiant-clear",
       "dire-clear",
     ];
+    const fullSizes: Record<string, [number, number]> = {
+      "dire-fog": [1472, 2048],
+      "dire-rain": [1376, 2048],
+      "radiant-fog": [1376, 2048],
+      "radiant-rain": [1376, 2048],
+      "radiant-frost": [1120, 1568],
+      "dire-frost": [1120, 1568],
+      "radiant-clear": [1120, 1568],
+      "dire-clear": [1120, 1568],
+    };
     for (const id of artIds) {
-      expect(weatherArt(id)).toBe(`/weather/${id}.jpg`);
-      const file = join(process.cwd(), "public", "weather", `${id}.jpg`);
-      expect(existsSync(file), `нет арта ${id}`).toBe(true);
+      expect(weatherArt(id)).toBe(`/weather/${id}-full.jpeg`);
+      const file = join(process.cwd(), "public", "weather", `${id}-full.jpeg`);
+      expect(existsSync(file), `нет чистого арта ${id}`).toBe(true);
       const bytes = readFileSync(file);
-      expect(jpegSize(bytes), `не разобрана картинка ${id}`).toEqual([
-        1120, 1568,
-      ]);
-      expect(1120 * 7).toBe(1568 * 5);
+      expect(jpegSize(bytes), `не разобрана картинка ${id}`).toEqual(
+        fullSizes[id],
+      );
+      expect(
+        existsSync(join(process.cwd(), "public", "weather", `${id}.jpg`)),
+        `старый карточный арт ${id}.jpg должен быть удалён`,
+      ).toBe(false);
     }
     for (const id of artIds) {
       const fullArt = cardById(id).fullArt;
@@ -1039,26 +1052,14 @@ describe("погода и ясная погода", () => {
         `/weather/${id}-full.jpeg`,
       );
       expect(zoomArt(id)).toBe(fullArt);
-      const file = join(process.cwd(), "public", "weather", `${id}-full.jpeg`);
-      expect(existsSync(file), `нет файла ${id}-full`).toBe(true);
-      const fullSize = jpegSize(readFileSync(file));
-      expect(fullSize, `не разобран чистый арт ${id}`).not.toBeNull();
-      const [fullWidth, fullHeight] = fullSize!;
-      expect(fullWidth, `нулевая ширина чистого арта ${id}`).toBeGreaterThan(0);
-      expect(fullHeight, `нулевая высота чистого арта ${id}`).toBeGreaterThan(
-        fullWidth,
-      );
-      if (id.endsWith("-clear")) {
-        expect(fullSize, `не тот размер чистого арта ${id}`).toEqual([
-          1120, 1568,
-        ]);
-      }
     }
     expect(zoomArt("axe")).toBe("/heroes/axe.jpg");
     expect(zoomArt("radiant-clear")).toBe("/weather/radiant-clear-full.jpeg");
     expect(zoomArt("dire-clear")).toBe("/weather/dire-clear-full.jpeg");
-    expect(weatherArt("radiant-clear")).toBe("/weather/radiant-clear.jpg");
-    expect(weatherArt("dire-clear")).toBe("/weather/dire-clear.jpg");
+    expect(weatherArt("radiant-clear")).toBe(
+      "/weather/radiant-clear-full.jpeg",
+    );
+    expect(weatherArt("dire-clear")).toBe("/weather/dire-clear-full.jpeg");
     expect(weatherArt("juggernaut")).toBeNull();
   });
 

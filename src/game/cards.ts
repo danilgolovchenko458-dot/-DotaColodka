@@ -883,7 +883,7 @@ const WEATHER_ART_IDS = new Set([
 ]);
 
 export function weatherArt(id: string): string | null {
-  return WEATHER_ART_IDS.has(id) ? `/weather/${id}.jpg` : null;
+  return WEATHER_ART_IDS.has(id) ? `/weather/${id}-full.jpeg` : null;
 }
 
 export function zoomArt(id: string): string | null {

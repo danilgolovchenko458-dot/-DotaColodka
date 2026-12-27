@@ -1237,17 +1237,7 @@ body {
     filter 0.18s ease;
 }
 
-/* Золотая оплётка-филигрань: 9-slice рама из public/frames поверх карты. */
-.hand-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  border: 14px solid transparent;
-  border-image: url("/frames/card-frame.svg") 40 fill / 14px stretch;
-  border-radius: 0.6rem;
-}
+/* Золотой орнамент внутренней рамы убран: у карты остаётся только внешняя рамка и подсветка. */
 
 .hand-card[data-row="melee"] {
   --row: #f0b34a;
@@ -1294,10 +1284,6 @@ body {
     0 0 0 2px rgba(252, 211, 77, 0.55),
     0 18px 40px rgba(0, 0, 0, 0.55),
     0 0 42px rgba(252, 211, 77, 0.3);
-}
-
-.hand-slot[data-selected="true"] .hand-card::after {
-  filter: drop-shadow(0 0 5px rgba(252, 211, 77, 0.8));
 }
 
 .hc-art {
@@ -2519,12 +2505,6 @@ body {
     height: 4.2rem;
   }
 
-  .hand-card::after {
-    border-width: 11px;
-    border-image-width: 11px;
-    border-radius: 0.55rem;
-  }
-
   .hc-body {
     padding: 0.35rem 0.75rem 0.45rem;
   }
@@ -2745,12 +2725,6 @@ body {
   }
 
   .hand-card {
-    border-radius: 0.55rem;
-  }
-
-  .hand-card::after {
-    border-width: 12px;
-    border-image-width: 12px;
     border-radius: 0.55rem;
   }
 
@@ -5887,19 +5861,6 @@ body {
     0 9px 16px rgba(0, 0, 0, 0.55);
 }
 
-.hand-card::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  z-index: 7;
-  pointer-events: none;
-  border: 1px solid rgba(214, 182, 128, 0.22);
-  border-image: none;
-  border-radius: 0.12rem;
-  box-shadow: none;
-  filter: none;
-}
-
 .hand-card[data-row="melee"] {
   --row: #d9a441;
   --row-soft: rgba(217, 164, 65, 0.35);
@@ -5947,11 +5908,6 @@ body {
     0 0 0 2px #f0cf7a,
     0 0 0 3px #0a0806,
     0 12px 20px rgba(0, 0, 0, 0.6);
-}
-
-.hand-slot[data-selected="true"] .hand-card::after {
-  border-color: rgba(240, 207, 122, 0.65);
-  filter: none;
 }
 
 .hc-art {
@@ -7073,58 +7029,9 @@ body {
   }
 }
 
-/* ---------- Оплётка карт: резная рама, гранёные самоцветы и ленты имён ---------- */
+/* ---------- Оформление карт: гранёные самоцветы и ленты имён ---------- */
 
-/* 9-slice рама из public/frames/hs-card-frame.png (384×384, растр SVG 96×96) лежит поверх карты и не ловит клики. */
-.card-frame {
-  --card-frame-w: 14px;
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  display: block;
-  pointer-events: none;
-  border: var(--card-frame-w) solid transparent;
-  border-image: url("/frames/hs-card-frame.png") 128 fill / var(--card-frame-w)
-    stretch;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
-}
-
-/* Канон: у карт руки и поля внутренней рамы .card-frame нет — остаётся только внешняя рамка карты.
-   Слой остаётся в разметке, но скрыт во всех состояниях, включая hover, фокус и выбор. */
-.hand-card .card-frame,
-.unit-card .card-frame,
-.hand-card:hover .card-frame,
-.hand-card:focus-within .card-frame,
-.hand-slot[data-selected="true"] .card-frame,
-.unit-card:hover .card-frame,
-.unit-card:focus .card-frame {
-  display: none !important;
-}
-
-.hand-card .card-frame {
-  --card-frame-w: 17px;
-}
-
-.unit-card .card-frame {
-  --card-frame-w: 12px;
-}
-
-.pick-card .card-frame {
-  --card-frame-w: 11px;
-}
-
-.pick-card--special .card-frame {
-  --card-frame-w: 10px;
-}
-
-/* В крупном просмотре рама тоньше относительно карты, а кнопка закрытия остаётся выше неё. */
-.card-zoom .card-frame {
-  --card-frame-w: 28px;
-  z-index: 5;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
-}
-
-/* Сила, способность и метки ряда — поверх рамы, как самоцветы на оплётке. */
+/* Сила, способность и метки ряда — поверх лица карты, как самоцветы на оплётке. */
 .hand-card .hc-top,
 .hand-card .hc-row {
   z-index: 10;
@@ -7240,7 +7147,7 @@ body {
   padding: 0 0.4rem;
 }
 
-/* Имя на металлической ленте с заклёпками: лента во всю ширину перекрывает край портрета и рамы. */
+/* Лента имени с заклёпками во всю ширину перекрывает край портрета. */
 .hand-card .hc-name {
   position: relative;
   z-index: 9;
@@ -7380,124 +7287,14 @@ body {
     inset 0 0 18px rgba(0, 0, 0, 0.35);
 }
 
-/* Портрет в фаске: внутренняя тень по краю поверх изображения. */
-.hc-art-fade {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
-    inset 0 0 14px rgba(0, 0, 0, 0.5);
-}
+/* Лицо карты чистое от края до края: только градиентная подложка текста, без внутренней тени-рамки. */
 
 .unit-card::after {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.65),
-    inset 0 0 14px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
 }
 
-.pick-shade {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
-    inset 0 0 14px rgba(0, 0, 0, 0.45);
-}
-
-.card-zoom .cz-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.75),
-    inset 0 0 24px rgba(0, 0, 0, 0.55);
-}
-
-/* Состояния: выбранная карта светится, недоступная тускнеет, замороженная синеет.
-   Свечение и подсветка — статичные слои, которые проявляются прозрачностью, без пересчёта filter у рамы. */
-.hand-card[data-can-act="false"] .card-frame {
-  opacity: 0.68;
-}
-
-.pick-card[data-locked="true"] .card-frame {
-  opacity: 0.5;
-}
-
-.unit-card--frozen .card-frame {
-  opacity: 0.85;
-}
-
-/* Рама подстраивается под компактные размеры карт; слой стоит после старых медиа-запросов. */
-@media (max-width: 1200px) and (min-width: 761px) {
-  .hand-card .card-frame {
-    --card-frame-w: 16px;
-  }
-}
-
-@media (max-height: 980px) and (min-width: 761px) {
-  .hand-card .card-frame {
-    --card-frame-w: 15px;
-  }
-
-  .unit-card .card-frame {
-    --card-frame-w: 10px;
-  }
-
-  .pick-card .card-frame {
-    --card-frame-w: 10px;
-  }
-
-  .pick-card--special .card-frame {
-    --card-frame-w: 9px;
-  }
-
-  .card-zoom .card-frame {
-    --card-frame-w: 24px;
-  }
-}
-
-@media (min-height: 860px) and (max-height: 980px) and (min-width: 761px) {
-  .hand-card .card-frame {
-    --card-frame-w: 16px;
-  }
-
-  .unit-card .card-frame {
-    --card-frame-w: 11px;
-  }
-}
-
-@media (max-height: 760px) and (min-width: 761px) {
-  .hand-card .card-frame {
-    --card-frame-w: 14px;
-  }
-
-  .unit-card .card-frame {
-    --card-frame-w: 9px;
-  }
-
-  .card-zoom .card-frame {
-    --card-frame-w: 20px;
-  }
-}
-
+/* Состояния: выбранная карта светится, недоступная тускнеет, замороженная синеет. */
 @media (max-width: 760px) {
-  .hand-card .card-frame {
-    --card-frame-w: 14px;
-  }
-
-  .unit-card .card-frame {
-    --card-frame-w: 10px;
-  }
-
-  .pick-card .card-frame {
-    --card-frame-w: 10px;
-  }
-
-  .pick-card--special .card-frame {
-    --card-frame-w: 9px;
-  }
-
-  .card-zoom .card-frame {
-    --card-frame-w: 20px;
-  }
-
   /* На узком экране кнопка закрытия лежит поверх портрета — медальон способности уходит ниже неё. */
   .card-zoom .cz-ability {
     top: 3.15rem;
@@ -11593,11 +11390,6 @@ body {
   background: #0d0b08;
 }
 
-.game-page--battle .hand-card[data-art="true"]::after {
-  content: none;
-  display: none;
-}
-
 .game-page--battle .hand-card[data-art="true"] .hc-art {
   background: #0d0b08;
 }
@@ -12052,11 +11844,6 @@ body {
   opacity: 1;
 }
 
-.game-page--battle .hand-card::after {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-image: none;
-}
-
 .game-page--battle .hand-card[data-can-act="false"] {
   filter: saturate(0.7) brightness(0.82);
   opacity: 0.72;
@@ -12067,21 +11854,9 @@ body {
   border-color: #e6c98e;
 }
 
-.game-page--battle .hand-slot[data-selected="true"] .hand-card::after {
-  border-color: rgba(230, 201, 142, 0.6);
-}
-
 .game-page--battle .hand-slot:hover .hand-card,
 .game-page--battle .hand-slot:focus-within .hand-card {
   border-color: #f4d78f;
-}
-
-.game-page--battle .hand-card .card-frame {
-  --card-frame-w: clamp(6px, 0.95vh, 10px);
-}
-
-.game-page--battle .battle-table .unit-card .card-frame {
-  --card-frame-w: clamp(4px, 0.78vh, 6.5px);
 }
 
 /* Погодные карты и «Ясная погода»: объёмная 3D-сцена в арте — слои неба, облаков, частиц и света на разной глубине. */
@@ -14872,10 +14647,6 @@ html {
     aspect-ratio: 3 / 4.2 !important;
   }
 
-  .menu-page .card-grid--heroes .pick-card--hero .card-frame {
-    --card-frame-w: 6px;
-  }
-
   .menu-page .card-grid--heroes .pick-card--hero .pick-name,
   .menu-page .card-grid--bestiary .beast-name {
     right: 0.28rem;
@@ -14991,10 +14762,6 @@ html {
     padding: 0;
     border: 1px solid rgba(210, 176, 120, 0.38);
     background: #0d0b08;
-  }
-
-  .menu-page .pick-card--special .card-frame {
-    --card-frame-w: 4px;
   }
 
   .menu-page .pick-card--special .pick-media {
