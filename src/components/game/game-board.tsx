@@ -55,7 +55,6 @@ import { ease } from "../../lib/motion";
 import { playSfx } from "../../lib/sfx";
 import { useLiveBackgroundTheme } from "../background-theme";
 import { liveThemeForSide } from "../LiveBackground";
-import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { GameMenu } from "./game-menu";
@@ -1088,8 +1087,10 @@ function WeatherSlot({ side, game }: { side: Side; game: GameState }) {
         // арт: сначала по id карты, потом по строке+источнику (как файлы в public/weather)
         const art =
           weatherArt(id) ??
-          (source ? `/weather/${weatherCardId(row, source)}.jpg` : null) ??
-          `/weather/${weatherCardId(row, side)}.jpg`;
+          (source
+            ? `/weather/${weatherCardId(row, source)}-full.jpeg`
+            : null) ??
+          `/weather/${weatherCardId(row, side)}-full.jpeg`;
         return (
           <div
             key={id}
@@ -1338,7 +1339,6 @@ function BoardUnit({
         </span>
         <span className="unit-name">{def.shortName ?? def.name}</span>
       </span>
-      <CardFrame />
     </div>
   );
 }
@@ -1407,8 +1407,6 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
         </span>
         <span className="hc-name">{def.shortName ?? def.name}</span>
       </span>
-
-      {art ? null : <CardFrame />}
     </>
   );
 }

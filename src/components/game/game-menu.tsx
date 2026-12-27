@@ -32,7 +32,6 @@ import type { CardDef, Row, Side } from "../../game/cards";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { playPageFlipSound } from "../../game/page-flip-sound";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
-import { CardFrame } from "./card-frame";
 import { CardZoom } from "./card-zoom";
 import type { ZoomCard } from "./card-zoom";
 import { useMusicPreference } from "./music-toggle";
@@ -601,7 +600,6 @@ export function GameMenu({
                           <span className="pick-check" aria-hidden="true">
                             ✓
                           </span>
-                          <CardFrame />
                         </button>
                       );
                     })}
@@ -673,7 +671,6 @@ export function GameMenu({
                             <span className="pick-check" aria-hidden="true">
                               ✓
                             </span>
-                            {art ? null : <CardFrame />}
                           </button>
                         );
                       })}

@@ -572,7 +572,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(unit).toContain("ability.text");
     expect(unit).toContain("Q — крупно");
     expect(unit).toContain("Нажмите Q, чтобы рассмотреть карту.");
-    expect(unit).toContain("<CardFrame />");
+    expect(unit).not.toContain("CardFrame");
+    expect(unit).not.toContain("card-frame");
 
     const hidden = block(section, ".card-power,\n.card .hex-badge {");
     expect(hidden).toContain("display: none !important;");
@@ -829,7 +830,8 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(desktopRowPlank).toMatch(/padding: 0 clamp\(0\.24rem/);
 
-    expect(board.match(/<CardFrame \/>/g)).toHaveLength(2);
+    expect(board).not.toContain("<CardFrame");
+    expect(board).not.toContain("card-frame");
   });
 
   it("карты руки — вертикальный формат 5:7: медальон силы, арт и нижние иконки ряда/способности, имя скрыто по умолчанию", () => {
@@ -873,7 +875,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(handFace).toContain('className="hc-sigil"');
     expect(handFace).toContain("cardIcon(def)");
     expect(handFace).toContain("hc-art-img hc-art-img--weather");
-    expect(handFace).toContain("{art ? null : <CardFrame />}");
+    expect(handFace).not.toContain("<CardFrame");
+    expect(handFace).not.toContain("card-frame");
     expect(handFace).toContain("hc-art-fade");
     expect(handFace.indexOf("hc-art-img--weather")).toBeLessThan(
       handFace.indexOf("<WeatherScene def={def} />"),
@@ -1023,9 +1026,10 @@ describe("Деревянный стол в духе Gwent", () => {
     );
     expect(artCard).toContain("border: 0;");
     expect(artCard).toContain("--edge: clamp(0.5rem, 1.05vh, 0.68rem);");
-    expect(
-      block(section, '.game-page--battle .hand-card[data-art="true"]::after {'),
-    ).toContain("content: none;");
+    expect(section).not.toContain(
+      '.game-page--battle .hand-card[data-art="true"]::after',
+    );
+    expect(css).not.toContain(".hand-card::after");
     expect(
       block(
         section,
@@ -1945,6 +1949,11 @@ describe("Деревянный стол в духе Gwent", () => {
       "aria-label={`Погода стороны ${SIDE_INFO[side].name}`}",
     );
     expect(weather).toContain("weatherArt(id)");
+    expect(weather).toContain(
+      "/weather/${weatherCardId(row, source)}-full.jpeg",
+    );
+    expect(weather).toContain("/weather/${weatherCardId(row, side)}-full.jpeg");
+    expect(weather).not.toMatch(/\.jpg/);
     expect(weather).toContain("weatherCardId(row, source)");
     expect(weather).toContain(
       "className={`weather-leader-card weather-leader-card--${side}`}",
