@@ -2387,10 +2387,10 @@ body {
 @keyframes crystal-pulse {
   0%,
   100% {
-    box-shadow: 0 0 10px rgba(245, 196, 81, 0.55);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 18px rgba(245, 196, 81, 0.95);
+    opacity: 0.72;
   }
 }
 
@@ -18402,6 +18402,168 @@ html {
   .game-page--battle .battle-table .unit-card .unit-icon--ability {
     color: #b9e9ff;
     border-color: rgba(150, 220, 255, 0.68);
+  }
+}
+
+/* ============================================================
+   Канон карт 2026-12-27: одна внешняя рамка 2px #c9a86c,
+   свечение только снаружи, без псевдоэлементов-рамок
+   ============================================================ */
+.pick-card,
+.beast-card,
+.game-page--battle .hand-card,
+.game-page--battle .battle-table .unit-card,
+.card-zoom {
+  border: 2px solid #c9a86c !important;
+}
+
+.pick-card,
+.beast-card,
+.game-page--battle .hand-card,
+.game-page--battle .battle-table .unit-card {
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease !important;
+}
+
+.card-zoom {
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.76) !important;
+}
+
+.pick-card {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+.beast-card {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+.game-page--battle .hand-slot .hand-card {
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(201, 168, 108, 0.18) !important;
+}
+
+.game-page--battle .battle-table .table-half .board-row .row-units .unit-card {
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(201, 168, 108, 0.16) !important;
+}
+
+.game-page--battle .hand-slot:hover .hand-card,
+.game-page--battle .hand-slot:focus-within .hand-card,
+.game-page--battle .hand-slot[data-selected="true"] .hand-card,
+.game-page--battle .battle-table .unit-card:hover,
+.game-page--battle .battle-table .unit-card:focus-visible,
+.pick-card:hover:not(:disabled),
+.pick-card[data-selected="true"],
+.beast-card:hover {
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.58),
+    0 0 20px rgba(240, 208, 144, 0.42) !important;
+}
+
+.game-page--battle .hand-slot[data-selected="true"] .hand-card,
+.game-page--battle .hand-slot:hover .hand-card,
+.game-page--battle .hand-slot:focus-within .hand-card,
+.game-page--battle .battle-table .unit-card:hover,
+.game-page--battle .battle-table .unit-card:focus-visible,
+.pick-card:hover:not(:disabled),
+.pick-card[data-selected="true"],
+.pick-card:hover:not(:disabled)::after,
+.pick-card[data-selected="true"]::after,
+.beast-card:hover {
+  border-color: #c9a86c !important;
+}
+
+/* Внутренние подсветки-рамки и свечения-псевдоэлементы отключены. */
+.game-page--battle .hand-slot::after,
+.game-page--battle .hand-slot:hover::after,
+.game-page--battle .hand-slot[data-selected="true"]::after,
+.game-page--battle .hand-slot .hand-card::before,
+.game-page--battle .hand-slot:hover .hand-card::before,
+.game-page--battle .hand-slot[data-selected="true"] .hand-card::before,
+.game-page--battle .battle-table .unit-card::before,
+.pick-card::after,
+.beast-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Кнопки и переходы: анимируем только transform и opacity. */
+.btn-fight,
+.btn-pass,
+.btn-zoom,
+.btn-primary,
+.btn-ghost,
+.modal-close,
+.card-zoom-close {
+  transition:
+    transform 0.14s ease,
+    opacity 0.14s ease !important;
+}
+
+.btn-fight {
+  min-height: 2.75rem;
+  filter: none !important;
+}
+
+.btn-fight:hover:not(:disabled) {
+  filter: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.45),
+    inset 0 -1px 0 rgba(60, 38, 10, 0.55),
+    0 2px 0 #3a2408,
+    0 0 18px rgba(240, 208, 144, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+.btn-zoom,
+.btn-pass,
+.btn-primary,
+.btn-ghost {
+  min-height: 2.75rem;
+}
+
+.btn-zoom {
+  min-width: 2.75rem;
+}
+
+.center-strip .btn-zoom,
+.center-strip .btn-pass,
+.center-actions .btn-zoom,
+.center-actions .btn-pass {
+  min-height: 2.75rem !important;
+  min-width: 2.75rem;
+}
+
+.modal-close,
+.card-zoom-close {
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.pick-card--special {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+/* Меньше движения: все анимации карт, руки, меню и муллигана выключены. */
+@media (prefers-reduced-motion: reduce) {
+  .game-page,
+  .game-page *,
+  .game-page *::before,
+  .game-page *::after,
+  .card-zoom,
+  .card-zoom *,
+  .card-zoom *::before,
+  .card-zoom *::after,
+  .mulligan-hand *,
+  .mulligan-glow {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
