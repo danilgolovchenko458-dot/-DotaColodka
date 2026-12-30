@@ -17781,6 +17781,182 @@ html {
     animation: mulligan-card-in 460ms cubic-bezier(0.2, 0.8, 0.3, 1)
       var(--enter-delay, 0ms) both !important;
   }
+
+  /* Крупная рука и компактное поле: канон размеров, читаемые сила, иконки и имя в две строки. */
+  .game-page.game-page--battle {
+    --hand-card-h: calc(clamp(86px, 10.5vh, 104px) * 7 / 5);
+    --hand-reserve: calc(
+      var(--hand-card-h) + 1.35rem + var(--safe-bottom, 0px)
+    );
+  }
+
+  .game-page--battle .hand-area {
+    --hand-card-h: calc(clamp(86px, 10.5vh, 104px) * 7 / 5);
+  }
+
+  .game-page--battle .hand-fan {
+    --hand-card-w: clamp(86px, 10.5vh, 104px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+    --fan-arc: 0;
+    justify-content: center !important;
+    padding: 0.55rem 0.5rem 0.25rem !important;
+    overflow-x: hidden !important;
+  }
+
+  .game-page--battle .hand-fan:not(:has(.hand-slot:nth-child(3))) {
+    --hand-card-w: clamp(110px, 13vh, 130px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+    --hand-step-ratio: 0.94;
+  }
+
+  .game-page--battle .hand-fan:has(.hand-slot:nth-child(8)) {
+    --hand-card-w: clamp(72px, 8.5vh, 88px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+  }
+
+  .game-page--battle .hand-slot {
+    width: var(--hand-card-w);
+    height: var(--hand-card-h);
+    margin: 0 !important;
+  }
+
+  .game-page--battle .hand-slot + .hand-slot {
+    margin-left: calc(
+      var(--hand-card-w) * (var(--hand-step-ratio) - 1)
+    ) !important;
+  }
+
+  .game-page--battle .hand-slot:hover,
+  .game-page--battle .hand-slot:focus-within {
+    transform: none !important;
+  }
+
+  .game-page--battle .hand-slot[data-selected="true"],
+  .game-page--battle .hand-slot[data-selected="true"]:hover,
+  .game-page--battle .hand-slot[data-selected="true"]:focus-within {
+    transform: translateY(-0.45rem) !important;
+  }
+
+  .game-page--battle .hand-slot[data-selected="true"] .hand-card {
+    transform: none !important;
+  }
+
+  .game-page--battle .hand-card {
+    --power-size: 1.375rem;
+    --edge: 0.24rem;
+    --ribbon-w: 0.64rem;
+  }
+
+  .game-page.game-page--battle .hand-card .hc-power {
+    width: var(--power-size);
+    height: var(--power-size);
+    padding: 0;
+    border: 1.5px solid #c9a86c;
+    background: radial-gradient(
+      circle at 35% 28%,
+      #3b2b18 0%,
+      #1c130b 58%,
+      #090604 100%
+    );
+    box-shadow:
+      inset 0 1px 1px rgba(255, 235, 190, 0.25),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.6),
+      0 2px 5px rgba(0, 0, 0, 0.8);
+    font-size: 1.3rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: #fff8e6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  }
+
+  .game-page.game-page--battle .hand-card .hc-power::before {
+    display: none;
+  }
+
+  .game-page--battle .hand-card .hc-icon {
+    width: 0.9375rem !important;
+    height: 0.9375rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 800;
+  }
+
+  .game-page--battle .hand-card .hc-icon--row {
+    color: #ffe3a0 !important;
+    border-color: rgba(255, 214, 130, 0.72) !important;
+  }
+
+  .game-page--battle .hand-card .hc-icon--ability {
+    color: #b9e9ff !important;
+    border-color: rgba(150, 220, 255, 0.68) !important;
+  }
+
+  .game-page--battle .hand-card .hc-icon--ability[data-ability="clear"] {
+    color: #ffe6a6 !important;
+    border-color: rgba(255, 214, 130, 0.72) !important;
+  }
+
+  .game-page--battle .hand-card .hc-body .hc-name {
+    display: -webkit-box !important;
+    width: max-content !important;
+    max-width: min(10rem, 64vw) !important;
+    min-height: 2.3em !important;
+    padding: 0.1rem 0.26rem !important;
+    font-size: 0.56rem !important;
+    line-height: 1.12 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+  }
+
+  .game-page--battle
+    .battle-table
+    .table-half
+    .board-row
+    .row-units
+    .unit-card {
+    --power-size: 1.1rem;
+    width: auto !important;
+    height: clamp(3.2rem, 7vh, 3.8rem) !important;
+    max-height: none !important;
+    aspect-ratio: 4 / 5.4 !important;
+    transform: none !important;
+  }
+
+  .game-page--battle .battle-table .unit-card:hover,
+  .game-page--battle .battle-table .unit-card:focus-visible {
+    transform: none !important;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-power {
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #fff8e6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon {
+    width: 0.9375rem !important;
+    height: 0.9375rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 800;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon--row {
+    color: #ffe3a0 !important;
+    border-color: rgba(255, 214, 130, 0.72) !important;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon--ability {
+    color: #b9e9ff !important;
+    border-color: rgba(150, 220, 255, 0.68) !important;
+  }
 }
 
 /* Туманные ряды: туман остаётся (канвас), голубая рамка и обводка убираются.
@@ -18035,6 +18211,197 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .game-page--battle .hand-card .hc-name {
     transition: none !important;
+  }
+}
+
+/* ============================================================
+   Канон карт 2026-12-27: рука крупнее поля, читаемые сила и иконки
+   ============================================================ */
+@media (min-width: 761px) and (min-height: 521px) {
+  .game-page.game-page--battle {
+    --hand-card-h: calc(clamp(120px, 13vh, 165px) * 7 / 5);
+    --hand-reserve: calc(var(--hand-card-h) + 2.2rem);
+  }
+
+  .game-page.game-page--battle:not(:has(.hand-fan .hand-slot:nth-child(3))) {
+    --hand-card-h: calc(clamp(150px, 16vh, 190px) * 7 / 5);
+    --hand-reserve: calc(var(--hand-card-h) + 2.2rem);
+  }
+
+  .game-page.game-page--battle:has(.hand-fan .hand-slot:nth-child(8)) {
+    --hand-card-h: calc(clamp(90px, 9vh, 115px) * 7 / 5);
+    --hand-reserve: calc(var(--hand-card-h) + 2.2rem);
+  }
+
+  .game-page--battle .hand-fan {
+    --hand-card-w: clamp(120px, 13vh, 165px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+  }
+
+  .game-page--battle .hand-fan:not(:has(.hand-slot:nth-child(3))) {
+    --hand-card-w: clamp(150px, 16vh, 190px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+    --hand-step-ratio: 0.93;
+  }
+
+  .game-page--battle .hand-fan:has(.hand-slot:nth-child(8)) {
+    --hand-card-w: clamp(90px, 9vh, 115px);
+    --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+  }
+
+  .game-page--battle .hand-slot {
+    width: var(--hand-card-w);
+    height: var(--hand-card-h);
+  }
+
+  .game-page--battle .hand-slot[data-selected="true"] {
+    transform: translateY(calc(var(--hand-card-h, 9.275rem) * -0.045))
+      rotate(0deg);
+  }
+
+  .game-page--battle .hand-slot:hover,
+  .game-page--battle .hand-slot:focus-within {
+    transform: translateY(
+        calc(var(--hand-card-h, 9.275rem) * var(--fan-lift) * -1)
+      )
+      rotate(0deg);
+  }
+
+  .game-page--battle .hand-slot[data-selected="true"] .hand-card {
+    transform: translateY(-10px);
+  }
+
+  .game-page--battle .hand-card {
+    --power-size: clamp(1.3rem, 2.6vh, 1.6rem);
+  }
+
+  .game-page--battle .hand-card .hc-power {
+    width: var(--power-size);
+    height: var(--power-size);
+    padding: 0 0.08rem;
+    border: 1.5px solid #c9a86c;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 35% 28%,
+      #3b2b18 0%,
+      #1c130b 58%,
+      #090604 100%
+    );
+    box-shadow:
+      inset 0 1px 1px rgba(255, 235, 190, 0.25),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.6),
+      0 2px 5px rgba(0, 0, 0, 0.8);
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: #fff8e6;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.95),
+      0 0 6px rgba(255, 220, 150, 0.25);
+    filter: none;
+  }
+
+  .game-page--battle .hand-card .hc-power::before {
+    display: none;
+  }
+
+  .game-page--battle .hand-card .hc-icon {
+    width: 1rem;
+    height: 1rem;
+    border-color: rgba(230, 200, 140, 0.55);
+    font-size: 0.9375rem;
+    font-weight: 800;
+  }
+
+  .game-page--battle .hand-card .hc-icon--row {
+    color: #ffe3a0;
+    border-color: rgba(255, 214, 130, 0.72);
+  }
+
+  .game-page--battle .hand-card .hc-icon--ability {
+    color: #b9e9ff;
+    border-color: rgba(150, 220, 255, 0.68);
+  }
+
+  .game-page--battle .hand-card .hc-icon--ability[data-ability="clear"] {
+    color: #ffe6a6;
+    border-color: rgba(255, 214, 130, 0.72);
+  }
+
+  .game-page--battle .hand-card .hc-body .hc-name {
+    display: -webkit-box !important;
+    width: max-content !important;
+    max-width: min(13rem, 72vw) !important;
+    min-height: 2.3em !important;
+    padding: 0.12rem 0.32rem !important;
+    font-size: 0.62rem !important;
+    line-height: 1.12 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+  }
+
+  .game-page--battle
+    .battle-table
+    .table-half
+    .board-row
+    .row-units
+    .unit-card {
+    --power-size: clamp(0.95rem, 2.1vh, 1.3rem);
+    width: auto !important;
+    height: clamp(4.2rem, 9vh, 5.2rem) !important;
+    max-height: none !important;
+    aspect-ratio: 4 / 5.4 !important;
+    transform: none !important;
+  }
+
+  .game-page--battle
+    .battle-table
+    .table-half
+    .board-row
+    .row-units
+    .unit-card:hover,
+  .game-page--battle
+    .battle-table
+    .table-half
+    .board-row
+    .row-units
+    .unit-card:focus-visible {
+    transform: translateY(-6px) !important;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-power {
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #fff8e6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon {
+    width: 1rem;
+    height: 1rem;
+    border-color: rgba(230, 200, 140, 0.55);
+    font-size: 0.9375rem;
+    font-weight: 800;
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon--row {
+    color: #ffe3a0;
+    border-color: rgba(255, 214, 130, 0.72);
+  }
+
+  .game-page--battle .battle-table .unit-card .unit-icon--ability {
+    color: #b9e9ff;
+    border-color: rgba(150, 220, 255, 0.68);
   }
 }
 
