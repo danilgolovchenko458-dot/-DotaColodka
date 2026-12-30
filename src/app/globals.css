@@ -18567,6 +18567,67 @@ html {
   }
 }
 
+/* ---------- Меню-книга на всю ширину: одна колонка, без левой страницы ---------- */
+.book-stage,
+.book-scene {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding-left: var(--safe-left, 0px) !important;
+  padding-right: var(--safe-right, 0px) !important;
+}
+
+.book-spread {
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: 1fr !important;
+  grid-template-areas:
+    "tabs"
+    "right"
+    "footer" !important;
+  transform: none !important;
+}
+
+.book-page.page-left,
+.book-spine {
+  display: none !important;
+}
+
+.book-page.page-right {
+  width: 100% !important;
+  grid-column: 1 / -1;
+}
+
+/* Лист переворота в одностраничной книге летит через всю страницу. */
+.book-spread .page-flipper {
+  right: 16px;
+  left: 16px;
+}
+
+@media (min-width: 761px) and (min-height: 521px) {
+  .menu-page .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    gap: clamp(0.55rem, 0.8vw, 0.85rem);
+    padding: 0.2rem 0.35rem 0.7rem 0.2rem;
+  }
+
+  .menu-page .card-grid--heroes .pick-card--hero,
+  .menu-page .card-grid--bestiary .beast-card {
+    width: 100% !important;
+    max-width: 190px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 5 / 7 !important;
+    justify-self: center;
+  }
+}
+
+@media (min-width: 1700px) {
+  .menu-page .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+  }
+}
+
 /* ---------- Замена карт перед первым боем: муллиган ---------- */
 .mulligan-overlay {
   position: fixed;

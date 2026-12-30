@@ -698,4 +698,70 @@ describe("Меню-книга", () => {
     expect(mobile).toContain(".btn-fight {");
     expect(mobile).toContain("width: 100%;");
   });
+
+  it("книга на всю ширину: одна колонка без левой страницы, auto-fill сетка и вертикальные карты 5 / 7", () => {
+    const fullMarker =
+      "/* ---------- Меню-книга на всю ширину: одна колонка, без левой страницы ---------- */";
+    const mulliganMarker =
+      "/* ---------- Замена карт перед первым боем: муллиган ---------- */";
+    const fullStart = css.indexOf(fullMarker);
+    expect(fullStart).toBeGreaterThan(battleStart);
+    const fullCss = css.slice(
+      fullStart,
+      css.indexOf(mulliganMarker, fullStart),
+    );
+    const flat = fullCss.replace(/\s+/g, " ");
+
+    expect(flat).toContain(
+      ".book-stage, .book-scene { width: 100% !important; max-width: none !important; margin: 0 !important;",
+    );
+    expect(flat).toContain("padding-left: var(--safe-left, 0px) !important;");
+    expect(flat).toContain("padding-right: var(--safe-right, 0px) !important;");
+
+    const spread = cssBlock(fullCss, ".book-spread {");
+    expect(spread).toContain("width: 100% !important;");
+    expect(spread).toContain("max-width: none !important;");
+    expect(spread).toContain("grid-template-columns: 1fr !important;");
+    expect(spread.replace(/\s+/g, " ")).toContain(
+      'grid-template-areas: "tabs" "right" "footer" !important;',
+    );
+    expect(spread).toContain("transform: none !important;");
+
+    const hidden = cssBlock(fullCss, ".book-page.page-left,");
+    expect(hidden).toContain(".book-spine {");
+    expect(hidden).toContain("display: none !important;");
+
+    const right = cssBlock(fullCss, ".book-page.page-right {");
+    expect(right).toContain("width: 100% !important;");
+    expect(right).toContain("grid-column: 1 / -1;");
+
+    const flipper = cssBlock(fullCss, ".book-spread .page-flipper {");
+    expect(flipper).toContain("right: 16px;");
+    expect(flipper).toContain("left: 16px;");
+    expect(flipper).not.toContain("display: none");
+
+    const gridMedia = cssBlock(
+      fullCss,
+      "@media (min-width: 761px) and (min-height: 521px) {",
+    );
+    const grid = cssBlock(gridMedia, ".menu-page .card-grid {");
+    expect(grid).toContain(
+      "grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;",
+    );
+
+    const cards = cssBlock(
+      gridMedia,
+      ".menu-page .card-grid--heroes .pick-card--hero,",
+    );
+    expect(cards).toContain(".menu-page .card-grid--bestiary .beast-card");
+    expect(cards).toContain("width: 100% !important;");
+    expect(cards).toContain("max-width: 190px !important;");
+    expect(cards).toContain("aspect-ratio: 5 / 7 !important;");
+    expect(cards).toContain("justify-self: center;");
+
+    const wide = cssBlock(fullCss, "@media (min-width: 1700px) {");
+    expect(wide).toContain(
+      "grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;",
+    );
+  });
 });
