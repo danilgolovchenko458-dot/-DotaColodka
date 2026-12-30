@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GAME 1 — иконка приложения">
+  <defs>
+    <radialGradient id="ai-bg" cx="50%" cy="38%" r="78%">
+      <stop offset="0%" stop-color="#1a2a21"/>
+      <stop offset="46%" stop-color="#120f0c"/>
+      <stop offset="100%" stop-color="#050403"/>
+    </radialGradient>
+    <radialGradient id="ai-halo" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#7dffb2" stop-opacity=".72"/>
+      <stop offset="48%" stop-color="#2fb872" stop-opacity=".32"/>
+      <stop offset="100%" stop-color="#0b3d26" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ai-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b8"/>
+      <stop offset="34%" stop-color="#e6b85c"/>
+      <stop offset="68%" stop-color="#a66d22"/>
+      <stop offset="100%" stop-color="#5d360d"/>
+    </linearGradient>
+    <linearGradient id="ai-coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe7a0"/>
+      <stop offset="42%" stop-color="#d9a141"/>
+      <stop offset="100%" stop-color="#7a4a13"/>
+    </linearGradient>
+    <linearGradient id="ai-card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a2417"/>
+      <stop offset="100%" stop-color="#140c08"/>
+    </linearGradient>
+    <linearGradient id="ai-frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f4d488"/>
+      <stop offset="50%" stop-color="#9a6b2a"/>
+      <stop offset="100%" stop-color="#4b2d0d"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="108" fill="url(#ai-bg)"/>
+  <rect x="12" y="12" width="488" height="488" rx="108" fill="none" stroke="url(#ai-frame)" stroke-width="10"/>
+  <rect x="30" y="30" width="452" height="452" rx="92" fill="none" stroke="#0b0805" stroke-width="4" opacity=".9"/>
+  <g transform="translate(96 86) scale(1.6)">
+    <circle cx="100" cy="96" r="92" fill="url(#ai-halo)"/>
+    <path d="M22 152 C40 120 62 138 76 112 C88 90 66 76 84 58" fill="none" stroke="#64d99a" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+    <path d="M178 146 C158 118 142 134 130 106 C120 84 138 70 120 52" fill="none" stroke="#8affc0" stroke-width="3" stroke-linecap="round" opacity=".42"/>
+    <g transform="rotate(-24 100 128)">
+      <rect x="64" y="54" width="64" height="104" rx="9" fill="url(#ai-card)" stroke="url(#ai-gold)" stroke-width="4"/>
+      <rect x="72" y="64" width="48" height="62" rx="4" fill="#1d3a2a" stroke="#c99a4a" stroke-width="1.5" opacity=".9"/>
+      <path d="M86 118 L96 82 L106 118 M90 108 H102" fill="none" stroke="#e9c373" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+    <g transform="rotate(24 100 128)">
+      <rect x="72" y="54" width="64" height="104" rx="9" fill="url(#ai-card)" stroke="url(#ai-gold)" stroke-width="4"/>
+      <rect x="80" y="64" width="48" height="62" rx="4" fill="#351a22" stroke="#c99a4a" stroke-width="1.5" opacity=".9"/>
+      <path d="M100 76 L108 96 L100 116 L92 96 Z" fill="none" stroke="#e9c373" stroke-width="3"/>
+    </g>
+    <rect x="68" y="46" width="64" height="108" rx="9" fill="url(#ai-card)" stroke="url(#ai-gold)" stroke-width="4.5"/>
+    <rect x="76" y="56" width="48" height="64" rx="4" fill="#183024" stroke="#d6a654" stroke-width="1.6"/>
+    <path d="M86 112 C94 102 106 102 114 112" fill="none" stroke="#8ee8b4" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <circle cx="100" cy="108" r="47" fill="url(#ai-coin)" stroke="#3c2308" stroke-width="4"/>
+    <circle cx="100" cy="108" r="39" fill="#23160c" stroke="#f6dc98" stroke-width="2.5"/>
+    <circle cx="100" cy="108" r="33" fill="none" stroke="#c8953f" stroke-width="1.2" stroke-dasharray="3 5" opacity=".8"/>
+    <path d="M100 131 V84 M100 100 C92 93 85 90 78 80 M100 100 C108 93 115 90 122 80 M100 112 C93 107 88 106 82 99 M100 112 C107 107 112 106 118 99 M100 122 C95 119 91 118 88 113 M100 122 C105 119 109 118 112 113" fill="none" stroke="url(#ai-gold)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="100" cy="108" r="47" fill="none" stroke="#fff3c6" stroke-width="1.2" opacity=".55"/>
+    <path d="M62 84 C58 96 58 112 64 126" fill="none" stroke="#fff0b8" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+  </g>
+</svg>
