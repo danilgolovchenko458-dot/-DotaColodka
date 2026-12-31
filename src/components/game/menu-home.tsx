@@ -20,6 +20,8 @@ type MenuHomeProps = {
   profile: MenuProfile;
   onProfileChange: (profile: MenuProfile) => void;
   onOpenBook: (tab: MenuTabId) => void;
+  onOpenTravel?: () => void;
+  onNewJourney?: () => void;
 };
 
 type GlyphName =
@@ -133,6 +135,8 @@ export function MenuHome({
   profile,
   onProfileChange,
   onOpenBook,
+  onOpenTravel,
+  onNewJourney,
 }: MenuHomeProps) {
   const [dialog, setDialog] = useState<HomeDialog>(null);
   const [draftName, setDraftName] = useState(profile.name);
@@ -169,6 +173,7 @@ export function MenuHome({
   };
 
   const startNewGame = () => {
+    onNewJourney?.();
     onProfileChange({
       ...profile,
       name: draftName.trim().slice(0, 24) || "Странник",
@@ -251,7 +256,7 @@ export function MenuHome({
             type="button"
             className="menu-home__btn menu-home__btn--primary"
             data-action="play"
-            onClick={() => onOpenBook("deck")}
+            onClick={() => (onOpenTravel ? onOpenTravel() : onOpenBook("deck"))}
           >
             <span className="menu-home__btn-icon" aria-hidden="true">
               <MenuGlyph name="play" />

@@ -52,19 +52,23 @@ import { RulesList } from "./rules-list";
 import { BestiarySpread } from "./bestiary-spread";
 import { MenuHome } from "./menu-home";
 import { TavernBackdrop } from "./tavern-backdrop";
+import { TravelMap } from "./travel-map";
+import { resetTravelState } from "../../game/travel";
 
 type GameMenuProps = {
   side: Side;
   initialDeck?: string[];
   hotkeysDisabled?: boolean;
+  initialScreen?: "home" | "travel";
   backRef?: { current: (() => boolean) | null };
   onSideChange: (side: Side) => void;
   onStart: (side: Side, deck: string[]) => void;
   onOpenRules: () => void;
+  onStartTravelBattle?: (side: Side, deck: string[], nodeId: string) => void;
 };
 
 type MenuTab = "deck" | "bestiary" | "factions" | "rules" | "settings";
-type MenuScreen = "home" | "book";
+type MenuScreen = "home" | "book" | "travel";
 type PowerBand = "all" | "1-3" | "4-6" | "7+";
 type RowFilter = "all" | Row;
 type CatalogSide = "all" | Side;
@@ -118,13 +122,16 @@ export function GameMenu({
   side,
   initialDeck,
   hotkeysDisabled = false,
+  initialScreen = "home",
   backRef,
   onSideChange,
   onStart,
   onOpenRules,
+  onStartTravelBattle,
 }: GameMenuProps) {
   const [screen, setScreen] = useState<MenuScreen>("home");
   const screenRef = useRef<MenuScreen>("home");
+  const travelInitRef = useRef(false);
   const profile = useSyncExternalStore(
     subscribeMenuProfile,
     getMenuProfileSnapshot,
@@ -164,12 +171,24 @@ export function GameMenu({
         screenRef.current = "home";
         return true;
       }
+      if (screenRef.current === "travel") {
+        setScreen("home");
+        screenRef.current = "home";
+        return true;
+      }
       return false;
     };
     return () => {
       backRef.current = null;
     };
   }, [backRef, zoom]);
+
+  useEffect(() => {
+    if (initialScreen !== "travel" || travelInitRef.current) return;
+    travelInitRef.current = true;
+    screenRef.current = "travel";
+    setScreen("travel");
+  }, [initialScreen]);
 
   useEffect(() => {
     if (musicEnabled) startMenuMusic();
@@ -416,6 +435,14 @@ export function GameMenu({
     setPendingTab(null);
   };
 
+  const openTravel = () => {
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
+    screenRef.current = "travel";
+    setScreen("travel");
+  };
+
   const goHome = () => {
     stopHeroVoice();
     setHoverCard(null);
@@ -423,6 +450,15 @@ export function GameMenu({
     setZoom(null);
     screenRef.current = "home";
     setScreen("home");
+  };
+
+  const startNewJourney = () => {
+    resetTravelState();
+  };
+
+  const startTravelBattle = (nodeId: string) => {
+    if (!onStartTravelBattle) return;
+    onStartTravelBattle(side, deck, nodeId);
   };
 
   const buff = SIDE_BUFF_INFO[side];
@@ -435,7 +471,11 @@ export function GameMenu({
   return (
     <main
       className={`game-page menu-page relative flex min-h-screen flex-col text-zinc-100 ${
-        screen === "home" ? "menu-page--home" : "menu-page--book"
+        screen === "home"
+          ? "menu-page--home"
+          : screen === "travel"
+            ? "menu-page--travel"
+            : "menu-page--book"
       }`}
     >
       <TavernBackdrop />
@@ -444,6 +484,18 @@ export function GameMenu({
           profile={profile}
           onProfileChange={changeProfile}
           onOpenBook={openBook}
+          onOpenTravel={openTravel}
+          onNewJourney={startNewJourney}
+        />
+      ) : screen === "travel" ? (
+        <TravelMap
+          profile={profile}
+          side={side}
+          deck={deck}
+          onProfileChange={changeProfile}
+          onOpenBook={openBook}
+          onGoHome={goHome}
+          onStartBattle={startTravelBattle}
         />
       ) : (
         <div className="book-stage">

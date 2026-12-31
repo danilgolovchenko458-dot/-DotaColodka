@@ -31,7 +31,7 @@ export type MenuDifficultyInfo = {
 };
 
 export const MENU_PROFILE_STORAGE_KEY = "game1.menu-profile";
-export const MENU_PATCH_VERSION = "Этап 1 · Прототип";
+export const MENU_PATCH_VERSION = "Этап 3 · Карта путешествий";
 
 export const MENU_STYLES: readonly MenuStyleInfo[] = [
   {
@@ -82,8 +82,8 @@ export const MENU_NEWS: readonly { title: string; text: string }[] = [
     text: "Лес, Ночь и Ставка — выберите покровителя в главном меню.",
   },
   {
-    title: "Что дальше",
-    text: "Карта путешествий, лавка и улучшения карт — на следующих этапах.",
+    title: "Карта путешествий",
+    text: "RTS-слой «Передышка»: 21 узел-герой, туман войны, алтари, события и боссы.",
   },
 ];
 

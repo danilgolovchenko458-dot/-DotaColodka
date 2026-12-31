@@ -52,8 +52,16 @@ import {
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
-import { readMenuProfile } from "../../game/menu-profile";
+import { readMenuProfile, saveMenuProfile } from "../../game/menu-profile";
 import type { MenuDifficulty } from "../../game/menu-profile";
+import {
+  getTravelNode,
+  isBattleNode,
+  readTravelState,
+  resolveTravelBattle,
+  saveTravelState,
+  type TravelBattleResult,
+} from "../../game/travel";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { ease } from "../../lib/motion";
 import { playSfx } from "../../lib/sfx";
@@ -278,6 +286,8 @@ type MatchSetup = {
   deck: string[];
   bossId: BossId;
   difficulty: MenuDifficulty;
+  travelNodeId?: string;
+  upgrades?: Record<string, number>;
 };
 type Target = { owner: Side | "any"; rows: Row[] };
 
@@ -352,6 +362,9 @@ export function GameBoard() {
   const [hoverCard, setHoverCard] = useState<ZoomCard | null>(null);
   const [focusCard, setFocusCard] = useState<ZoomCard | null>(null);
   const [zoom, setZoom] = useState<ZoomCard | null>(null);
+  const [menuResume, setMenuResume] = useState<"home" | "travel">("home");
+  const [travelReport, setTravelReport] = useState<string | null>(null);
+  const travelResolvedRef = useRef<string | null>(null);
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -462,6 +475,48 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    setMenuResume("home");
+    setTravelReport(null);
+  };
+
+  const startTravelMatch = (side: Side, deck: string[], nodeId: string) => {
+    const node = getTravelNode(nodeId);
+    if (!node || !isBattleNode(node)) return;
+    playSfx("draw");
+    stopHeroVoice();
+    const profile = readMenuProfile();
+    const travel = readTravelState();
+    const boss = node.bossId
+      ? bossById(node.bossId)
+      : bossForStyle(profile.style);
+    const difficulty = profile.difficulty;
+    const upgrades = travel.upgrades;
+    setSetup({
+      side,
+      deck,
+      bossId: boss.id,
+      difficulty,
+      travelNodeId: nodeId,
+      upgrades,
+    });
+    setGame(
+      createGame(Math.random, {
+        playerSide: side,
+        playerDeck: deck,
+        bossId: boss.id,
+        difficulty,
+        upgrades,
+      }),
+    );
+    setMatchId((id) => id + 1);
+    setSelected(null);
+    setMulliganSelected([]);
+    setRulesOpen(false);
+    setHoverCard(null);
+    setFocusCard(null);
+    setZoom(null);
+    setMenuResume("home");
+    setTravelReport(null);
   };
 
   const rematch = () => {
@@ -474,6 +529,7 @@ export function GameBoard() {
         playerDeck: setup.deck,
         bossId: setup.bossId,
         difficulty: setup.difficulty,
+        upgrades: setup.upgrades,
       }),
     );
     setMatchId((id) => id + 1);
@@ -482,10 +538,12 @@ export function GameBoard() {
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    setTravelReport(null);
   };
 
   const backToMenu = () => {
     stopHeroVoice();
+    setMenuResume(setup?.travelNodeId ? "travel" : "home");
     setGame(null);
     setSelected(null);
     setMulliganSelected([]);
@@ -494,6 +552,30 @@ export function GameBoard() {
     setFocusCard(null);
     setZoom(null);
   };
+
+  useEffect(() => {
+    if (!game || game.phase !== "gameOver" || !setup?.travelNodeId) return;
+    const key = `${matchId}:${setup.travelNodeId}`;
+    if (travelResolvedRef.current === key) return;
+    travelResolvedRef.current = key;
+    const result: TravelBattleResult =
+      game.winner === "draw"
+        ? "draw"
+        : game.winner === setup.side
+          ? "victory"
+          : "defeat";
+    const resolved = resolveTravelBattle(
+      readTravelState(),
+      setup.travelNodeId,
+      result,
+      readMenuProfile(),
+    );
+    if (resolved.ok) {
+      saveTravelState(resolved.state);
+      saveMenuProfile(resolved.profile);
+    }
+    setTravelReport(resolved.message);
+  }, [game, setup, matchId]);
 
   const menuBackRef = useRef<(() => boolean) | null>(null);
   const backActionRef = useRef<() => void>(() => {});
@@ -552,10 +634,12 @@ export function GameBoard() {
           side={menuSide}
           initialDeck={setup?.side === menuSide ? setup.deck : undefined}
           hotkeysDisabled={rulesOpen}
+          initialScreen={menuResume}
           backRef={menuBackRef}
           onSideChange={setMenuSide}
           onStart={startMatch}
           onOpenRules={() => setRulesOpen(true)}
+          onStartTravelBattle={startTravelMatch}
         />
         {rulesOpen ? (
           <RulesOverlay onClose={() => setRulesOpen(false)} />
@@ -834,12 +918,17 @@ export function GameBoard() {
                 ? `На этот раз ${SIDE_INFO[enemySide].name} берёт верх. Отыграйся!`
                 : "Никто не уступил. Ещё партию?"}
           </p>
+          {setup?.travelNodeId && travelReport ? (
+            <p className="overlay-line overlay-travel-report" role="status">
+              {travelReport}
+            </p>
+          ) : null}
           <div className="overlay-actions">
             <button type="button" className="btn-primary" onClick={rematch}>
               Реванш
             </button>
             <button type="button" className="btn-ghost" onClick={backToMenu}>
-              В меню
+              {setup?.travelNodeId ? "К карте" : "В меню"}
             </button>
           </div>
         </Overlay>

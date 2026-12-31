@@ -37,6 +37,8 @@ export type Unit = {
   ability: Ability;
   /** Ключевое слово этапа 2; назначается только в матче с боссом. */
   keyword?: BossKeyword;
+  /** Постоянная прибавка от алтарей и кузнеца похода (этап 3), 0…2. */
+  bonus?: number;
 };
 
 export type PlayerState = {
@@ -64,6 +66,8 @@ export type GameSetup = {
   playerDeck?: string[];
   bossId?: BossId;
   difficulty?: BossDifficulty;
+  /** Усиления героев колоды игрока из похода этапа 3: cardId → +1/+2. */
+  upgrades?: Record<string, number>;
 };
 
 export type Phase = "mulligan" | "playing" | "roundEnd" | "gameOver";
@@ -121,14 +125,27 @@ function freshBoard(): Record<Row, Unit[]> {
   return { melee: [], ranged: [] };
 }
 
-function makeUnit(def: CardDef, uid: number, withKeywords = false): Unit {
+const MAX_UPGRADE_BONUS = 2;
+
+function upgradeBonus(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(MAX_UPGRADE_BONUS, Math.max(0, Math.round(value)));
+}
+
+function makeUnit(
+  def: CardDef,
+  uid: number,
+  withKeywords = false,
+  bonus = 0,
+): Unit {
   const unit: Unit = {
     uid: `u${uid}`,
     defId: def.id,
-    power: def.power,
+    power: def.power + bonus,
     row: def.row,
     ability: def.ability,
   };
+  if (bonus > 0) unit.bonus = bonus;
   if (withKeywords && def.kind === "hero") {
     const keyword = keywordForCard(def.id);
     if (keyword) unit.keyword = keyword;
@@ -147,7 +164,7 @@ function rowOf(def: CardDef): Row {
 
 function toDiscard(unit: Unit): Unit {
   const def = cardById(unit.defId);
-  return { ...unit, power: def.power, row: def.row };
+  return { ...unit, power: def.power + (unit.bonus ?? 0), row: def.row };
 }
 
 function drawCards(player: PlayerState, count: number): number {
@@ -224,11 +241,17 @@ export function createGame(
   }
 
   const withKeywords = Boolean(bossConfig);
+  const playerUpgrades = setup.upgrades ?? {};
   let nextUid = 1;
   const makePlayer = (side: Side): PlayerState => {
-    const cards = shuffle(decks[side], rng).map((id) =>
-      makeUnit(cardById(id), nextUid++, withKeywords),
-    );
+    const cards = shuffle(decks[side], rng).map((id) => {
+      const def = cardById(id);
+      const bonus =
+        side === playerSide && def.kind === "hero"
+          ? upgradeBonus(playerUpgrades[id])
+          : 0;
+      return makeUnit(def, nextUid++, withKeywords, bonus);
+    });
     const hand = cards.splice(0, HAND_SIZE);
     return {
       side,
@@ -1011,9 +1034,19 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       const idx = board.findIndex((u) => u.uid === unit.uid);
       if (idx !== -1) {
         const cloneDef = cardById("terrorblade-mirror");
-        const left = makeUnit(cloneDef, state.nextUid++, Boolean(state.boss));
+        const left = makeUnit(
+          cloneDef,
+          state.nextUid++,
+          Boolean(state.boss),
+          unit.bonus ?? 0,
+        );
         left.row = row;
-        const right = makeUnit(cloneDef, state.nextUid++, Boolean(state.boss));
+        const right = makeUnit(
+          cloneDef,
+          state.nextUid++,
+          Boolean(state.boss),
+          unit.bonus ?? 0,
+        );
         right.row = row;
         board.splice(idx, 1, left, unit, right);
         applyEntryBonuses(state, side, left);
