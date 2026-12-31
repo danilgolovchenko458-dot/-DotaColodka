@@ -14,6 +14,8 @@ import {
   type ReactNode,
 } from "react";
 import { applyAiAction, chooseAiAction } from "../../game/ai";
+import { KEYWORDS, bossById, bossForStyle } from "../../game/bosses";
+import type { BossId, KeywordInfo } from "../../game/bosses";
 import type { CardDef, Row, Side } from "../../game/cards";
 import {
   ABILITY_INFO,
@@ -50,6 +52,8 @@ import {
 } from "../../game/engine";
 import type { GameState, PlayerState, Unit } from "../../game/engine";
 import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
+import { readMenuProfile } from "../../game/menu-profile";
+import type { MenuDifficulty } from "../../game/menu-profile";
 import { playHeroVoice, stopHeroVoice, warmHeroVoice } from "../../game/voice";
 import { ease } from "../../lib/motion";
 import { playSfx } from "../../lib/sfx";
@@ -269,7 +273,12 @@ const ROW_ICONS: Record<Row | "siege", string> = {
   siege: "🏰",
 };
 
-type MatchSetup = { side: Side; deck: string[] };
+type MatchSetup = {
+  side: Side;
+  deck: string[];
+  bossId: BossId;
+  difficulty: MenuDifficulty;
+};
 type Target = { owner: Side | "any"; rows: Row[] };
 
 function handZoom(unit: Unit): ZoomCard {
@@ -434,8 +443,18 @@ export function GameBoard() {
   const startMatch = (side: Side, deck: string[]) => {
     playSfx("draw");
     stopHeroVoice();
-    setSetup({ side, deck });
-    setGame(createGame(Math.random, { playerSide: side, playerDeck: deck }));
+    const profile = readMenuProfile();
+    const boss = bossForStyle(profile.style);
+    const difficulty = profile.difficulty;
+    setSetup({ side, deck, bossId: boss.id, difficulty });
+    setGame(
+      createGame(Math.random, {
+        playerSide: side,
+        playerDeck: deck,
+        bossId: boss.id,
+        difficulty,
+      }),
+    );
     setMatchId((id) => id + 1);
     setSelected(null);
     setMulliganSelected([]);
@@ -453,6 +472,8 @@ export function GameBoard() {
       createGame(Math.random, {
         playerSide: setup.side,
         playerDeck: setup.deck,
+        bossId: setup.bossId,
+        difficulty: setup.difficulty,
       }),
     );
     setMatchId((id) => id + 1);
@@ -1134,6 +1155,12 @@ function PlayerCard({
     : active
       ? "table-status--active"
       : "";
+  const boss = game.boss && game.boss.side === side ? game.boss : null;
+  const bossConfig = boss ? bossById(boss.id) : null;
+  const gaugeRatio =
+    boss && boss.maxGauge > 0
+      ? Math.min(1, Math.max(0, boss.gauge / boss.maxGauge))
+      : 0;
 
   return (
     <div
@@ -1188,6 +1215,52 @@ function PlayerCard({
         <span className="table-score-num">{playerPower(game, side)}</span>
         <span className="table-score-label">сила</span>
       </div>
+      {boss && bossConfig ? (
+        <div
+          className="boss-panel"
+          title={`Босс ${bossConfig.name} «${bossConfig.title}» · ${bossConfig.passive.name}: ${bossConfig.passive.text} · ${bossConfig.ultimate.name}: ${bossConfig.ultimate.text}`}
+        >
+          <span className="boss-portrait" aria-hidden="true">
+            <img
+              className="boss-face"
+              src={bossConfig.portrait}
+              alt=""
+              draggable={false}
+            />
+          </span>
+          <span className="boss-info">
+            <span className="boss-name">
+              {bossConfig.name}{" "}
+              <span className="boss-title">«{bossConfig.title}»</span>
+            </span>
+            <span className="boss-passive">
+              {bossConfig.passive.icon} {bossConfig.passive.name} —{" "}
+              {bossConfig.passive.text}
+            </span>
+            <span className="boss-ultimate-row">
+              <span className="boss-ultimate-name">
+                {bossConfig.ultimate.icon} {bossConfig.ultimate.name}
+              </span>
+              <span
+                className="boss-gauge"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={boss.maxGauge}
+                aria-valuenow={boss.gauge}
+                aria-label={`Заряд ультимативной способности: ${boss.gauge} из ${boss.maxGauge}`}
+              >
+                <span
+                  className="boss-gauge-fill"
+                  style={{ transform: `scaleX(${gaugeRatio.toFixed(3)})` }}
+                />
+              </span>
+              <span className="boss-gauge-text">
+                {boss.gauge} / {boss.maxGauge}
+              </span>
+            </span>
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1272,6 +1345,7 @@ function BoardUnit({
 }) {
   const def = cardById(unit.defId);
   const ability = ABILITY_INFO[unit.ability];
+  const keyword = unit.keyword ? KEYWORDS[unit.keyword] : null;
   const row = unit.row ?? def.row;
   const rowIcon = row ? ROW_ICONS[row] : null;
   const powerClass = frozen
@@ -1296,9 +1370,9 @@ function BoardUnit({
   return (
     <div
       className={`unit-card unit-card--${owner} ${row ? `unit-card--${row}` : ""} ${frozen ? "unit-card--frozen" : ""} ${ability.name ? "unit-card--ability" : ""}`}
-      title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""} · Q — крупно`}
+      title={`${def.name} (${def.latin}) — сила ${power}${frozen ? ` (под погодой, запас ${unit.power})` : ""}${ability.name ? ` · ${ability.name}: ${ability.text}` : ""}${keyword ? ` · ${keyword.name}: ${keyword.text}` : ""} · Q — крупно`}
       tabIndex={0}
-      aria-label={`${def.name} (${def.latin}) — сила ${power}${frozen ? ", под погодой" : ""}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}. Нажмите Q, чтобы рассмотреть карту.`}
+      aria-label={`${def.name} (${def.latin}) — сила ${power}${frozen ? ", под погодой" : ""}${ability.name ? `, ${ability.name}: ${ability.text}` : ""}${keyword ? `, ${keyword.name}: ${keyword.text}` : ""}. Нажмите Q, чтобы рассмотреть карту.`}
       onMouseEnter={hover}
       onMouseLeave={leave}
       onFocus={focus}
@@ -1336,6 +1410,16 @@ function BoardUnit({
               {ability.icon}
             </span>
           ) : null}
+          {keyword ? (
+            <span
+              className="unit-icon unit-icon--keyword"
+              data-keyword={keyword.id}
+              title={`${keyword.name}: ${keyword.text}`}
+              aria-label={`${keyword.name}: ${keyword.text}`}
+            >
+              {keyword.icon}
+            </span>
+          ) : null}
         </span>
         <span className="unit-name">{def.shortName ?? def.name}</span>
       </span>
@@ -1343,7 +1427,15 @@ function BoardUnit({
   );
 }
 
-function HandCardFace({ def, power }: { def: CardDef; power: number }) {
+function HandCardFace({
+  def,
+  power,
+  keyword = null,
+}: {
+  def: CardDef;
+  power: number;
+  keyword?: KeywordInfo | null;
+}) {
   const special = def.kind !== "hero";
   const art = weatherArt(def.id);
   const rowIcon = def.row ? ROW_ICONS[def.row] : null;
@@ -1404,6 +1496,16 @@ function HandCardFace({ def, power }: { def: CardDef; power: number }) {
               {abilityIcon}
             </span>
           ) : null}
+          {keyword ? (
+            <span
+              className="hc-icon hc-icon--keyword"
+              data-keyword={keyword.id}
+              title={`${keyword.name}: ${keyword.text}`}
+              aria-label={`${keyword.name}: ${keyword.text}`}
+            >
+              {keyword.icon}
+            </span>
+          ) : null}
         </span>
         <span className="hc-name">{def.shortName ?? def.name}</span>
       </span>
@@ -1449,6 +1551,7 @@ function HandFan({
         {hand.map((unit, index) => {
           const def = cardById(unit.defId);
           const ability = ABILITY_INFO[def.ability];
+          const keyword = unit.keyword ? KEYWORDS[unit.keyword] : null;
           const rule = cardRule(def);
           const specialKind = def.kind === "hero" ? null : def.kind;
           const kindInfo = specialKind ? SPECIAL_INFO[specialKind] : null;
@@ -1458,9 +1561,12 @@ function HandFan({
           const cardMotion = mulligan ? mulliganMotion?.[unit.uid] : undefined;
           const offset = index - mid;
           const arc = maxOffset > 0 ? (offset / maxOffset) ** 2 : 0;
+          const keywordLabel = keyword
+            ? `, ${keyword.name}: ${keyword.text}`
+            : "";
           const ariaLabel = kindInfo
             ? `${def.name}, ${kindInfo.name}: ${rule}`
-            : `${def.name}, сила ${unit.power}, ${cardRowLabel(def)}${ability.name ? `, ${ability.name}: ${rule}` : ""}`;
+            : `${def.name}, сила ${unit.power}, ${cardRowLabel(def)}${ability.name ? `, ${ability.name}: ${rule}` : ""}${keywordLabel}`;
           return (
             <motion.div
               key={unit.uid}
@@ -1500,7 +1606,7 @@ function HandFan({
                 }}
                 onBlur={() => onFocusCard(null)}
               >
-                <HandCardFace def={def} power={unit.power} />
+                <HandCardFace def={def} power={unit.power} keyword={keyword} />
               </button>
               {mulligan ? (
                 <span className="mulligan-glow" aria-hidden="true" />

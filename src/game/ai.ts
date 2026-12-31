@@ -1,3 +1,4 @@
+import { BOSS_DIFFICULTIES } from "./bosses";
 import { cardById } from "./cards";
 import type { Row, Side } from "./cards";
 import { otherSide, pass, playCard, playerPower } from "./engine";
@@ -96,7 +97,11 @@ export function chooseAiAction(state: GameState, side: Side): AiAction | null {
     if (myPower > theirPower) return { type: "pass" };
     const plan = planToOvertake(state, side);
     if (!plan) return { type: "pass" };
-    const budget = mustWin ? Number.POSITIVE_INFINITY : 2;
+    const budget = mustWin
+      ? Number.POSITIVE_INFINITY
+      : state.boss
+        ? BOSS_DIFFICULTIES[state.boss.difficulty].catchUpCards
+        : 2;
     const first = plan[0];
     return plan.length <= budget && first
       ? { type: "play", uid: first.uid }

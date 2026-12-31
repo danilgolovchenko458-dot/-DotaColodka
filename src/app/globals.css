@@ -20121,6 +20121,219 @@ html {
   }
 }
 
+/* ---------- Карточный бой этапа 2: босс, заряд ульты и ключевые слова ---------- */
+.game-page--battle .battle-table .table-player .boss-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.3rem 0.36rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.24rem 0.28rem;
+  border: 1px solid rgba(201, 168, 108, 0.42);
+  border-radius: 0.22rem;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 20, 12, 0.86),
+    rgba(10, 7, 5, 0.9)
+  );
+}
+
+.game-page--battle .battle-table .table-player .boss-portrait {
+  width: clamp(1.9rem, 4.6vh, 2.5rem);
+  height: clamp(1.9rem, 4.6vh, 2.5rem);
+  overflow: hidden;
+  border: 1px solid #c9a86c;
+  border-radius: 0.2rem;
+  background: #0b0806;
+}
+
+.game-page--battle .battle-table .table-player .boss-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.game-page--battle .battle-table .table-player .boss-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.game-page--battle .battle-table .table-player .boss-name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(0.58rem, 1.3vh, 0.72rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ffe7bd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-page--battle .battle-table .table-player .boss-title {
+  color: #c9b48a;
+  font-weight: 600;
+}
+
+.game-page--battle .battle-table .table-player .boss-passive {
+  overflow-wrap: anywhere;
+  font-size: clamp(0.42rem, 0.95vh, 0.54rem);
+  line-height: 1.25;
+  color: #d6c5a4;
+}
+
+.game-page--battle .battle-table .table-player .boss-ultimate-row {
+  display: flex;
+  align-items: center;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.game-page--battle .battle-table .table-player .boss-ultimate-name {
+  flex: 0 0 auto;
+  max-width: 52%;
+  overflow: hidden;
+  font-size: clamp(0.42rem, 0.95vh, 0.54rem);
+  line-height: 1.2;
+  color: #ffe3a0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-page--battle .battle-table .table-player .boss-gauge {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 1.6rem;
+  height: 0.34rem;
+  overflow: hidden;
+  border: 1px solid rgba(201, 168, 108, 0.5);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.game-page--battle .battle-table .table-player .boss-gauge-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #8c5a2b, #f0c36a);
+  transform-origin: left center;
+  transition: transform 0.28s ease;
+}
+
+.game-page--battle .battle-table .table-player .boss-gauge-text {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: clamp(0.42rem, 0.9vh, 0.52rem);
+  font-variant-numeric: tabular-nums;
+  color: #f4e2bd;
+  white-space: nowrap;
+}
+
+.game-page--battle .battle-table .unit-card .unit-icon--keyword,
+.game-page--battle .hand-card .hc-icon--keyword {
+  color: #f1cd7c;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="vampirism"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="vampirism"] {
+  color: #ff9d9d;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="overgrowth"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="overgrowth"] {
+  color: #9fe09b;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="bark"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="bark"] {
+  color: #d5c08a;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="curse"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="curse"] {
+  color: #d7b0ff;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="wager"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="wager"] {
+  color: #ffd166;
+}
+
+.game-page--battle
+  .battle-table
+  .unit-card
+  .unit-icon--keyword[data-keyword="absorb"],
+.game-page--battle .hand-card .hc-icon--keyword[data-keyword="absorb"] {
+  color: #9bdcff;
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 0px) {
+  .game-page--battle .battle-table .table-player .boss-panel {
+    gap: 0.08rem 0.18rem;
+    padding: 0.07rem 0.1rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-portrait {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-info {
+    gap: 0.03rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-name {
+    font-size: 0.46rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-passive {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.34rem;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-ultimate-name {
+    font-size: 0.34rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-gauge {
+    min-width: 1rem;
+    height: 0.24rem;
+  }
+
+  .game-page--battle .battle-table .table-player .boss-gauge-text {
+    font-size: 0.34rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-page--battle .battle-table .table-player .boss-gauge-fill {
+    transition: none;
+  }
+}
+
 /* ---------- Замена карт перед первым боем: муллиган ---------- */
 .mulligan-overlay {
   position: fixed;

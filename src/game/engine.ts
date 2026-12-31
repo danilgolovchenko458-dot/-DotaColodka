@@ -1,4 +1,12 @@
 import {
+  BOSS_DIFFICULTIES,
+  KEYWORDS,
+  bossById,
+  keywordForCard,
+  schoolForCard,
+} from "./bosses";
+import type { BossDifficulty, BossId, BossKeyword } from "./bosses";
+import {
   ROWS,
   ROW_INFO,
   SIDE_INFO,
@@ -17,6 +25,7 @@ export const HAND_SIZE = 10;
 export const DAWN_BONUS = 1;
 export const HARVEST_BONUS = 1;
 export const MULLIGAN_LIMIT = 3;
+export const CURSE_CHAIN_LIMIT = 6;
 
 export type Rng = () => number;
 
@@ -26,6 +35,8 @@ export type Unit = {
   power: number;
   row: Row | null;
   ability: Ability;
+  /** Ключевое слово этапа 2; назначается только в матче с боссом. */
+  keyword?: BossKeyword;
 };
 
 export type PlayerState = {
@@ -39,9 +50,20 @@ export type PlayerState = {
   roundWins: number;
 };
 
+export type BossState = {
+  id: BossId;
+  side: Side;
+  gauge: number;
+  maxGauge: number;
+  uses: number;
+  difficulty: BossDifficulty;
+};
+
 export type GameSetup = {
   playerSide?: Side;
   playerDeck?: string[];
+  bossId?: BossId;
+  difficulty?: BossDifficulty;
 };
 
 export type Phase = "mulligan" | "playing" | "roundEnd" | "gameOver";
@@ -64,8 +86,11 @@ export type GameState = {
   winner: Side | "draw" | null;
   mulliganUsed: Record<Side, boolean>;
   nextUid: number;
+  boss: BossState | null;
   log: LogEntry[];
 };
+
+type DeathSource = "volley" | "curse" | "ultimate" | "bark";
 
 export function otherSide(side: Side): Side {
   return side === "radiant" ? "dire" : "radiant";
@@ -96,14 +121,19 @@ function freshBoard(): Record<Row, Unit[]> {
   return { melee: [], ranged: [] };
 }
 
-function makeUnit(def: CardDef, uid: number): Unit {
-  return {
+function makeUnit(def: CardDef, uid: number, withKeywords = false): Unit {
+  const unit: Unit = {
     uid: `u${uid}`,
     defId: def.id,
     power: def.power,
     row: def.row,
     ability: def.ability,
   };
+  if (withKeywords && def.kind === "hero") {
+    const keyword = keywordForCard(def.id);
+    if (keyword) unit.keyword = keyword;
+  }
+  return unit;
 }
 
 export function unitName(unit: Unit): string {
@@ -169,6 +199,12 @@ export function createGame(
 ): GameState {
   const playerSide = setup.playerSide ?? "radiant";
   const enemySide = otherSide(playerSide);
+  const bossConfig = setup.bossId ? bossById(setup.bossId) : null;
+  const difficulty: BossDifficulty =
+    setup.difficulty && setup.difficulty in BOSS_DIFFICULTIES
+      ? setup.difficulty
+      : "wanderer";
+  const difficultyInfo = BOSS_DIFFICULTIES[difficulty];
   const decks: Record<Side, string[]> = {
     radiant: defaultDeckIds("radiant"),
     dire: defaultDeckIds("dire"),
@@ -178,12 +214,20 @@ export function createGame(
     if (problem) throw new Error(problem);
     decks[playerSide] = [...setup.playerDeck];
   }
-  decks[enemySide] = defaultDeckIds(enemySide);
+  if (bossConfig) {
+    const bossDeck = [...bossConfig.deckIds[enemySide]];
+    const problem = deckProblem(enemySide, bossDeck);
+    if (problem) throw new Error(problem);
+    decks[enemySide] = bossDeck;
+  } else {
+    decks[enemySide] = defaultDeckIds(enemySide);
+  }
 
+  const withKeywords = Boolean(bossConfig);
   let nextUid = 1;
   const makePlayer = (side: Side): PlayerState => {
     const cards = shuffle(decks[side], rng).map((id) =>
-      makeUnit(cardById(id), nextUid++),
+      makeUnit(cardById(id), nextUid++, withKeywords),
     );
     const hand = cards.splice(0, HAND_SIZE);
     return {
@@ -211,6 +255,16 @@ export function createGame(
     winner: null,
     mulliganUsed: { radiant: false, dire: false },
     nextUid,
+    boss: bossConfig
+      ? {
+          id: bossConfig.id,
+          side: enemySide,
+          gauge: difficultyInfo.startGauge,
+          maxGauge: difficultyInfo.maxGauge,
+          uses: 0,
+          difficulty,
+        }
+      : null,
     log: [{ text: "Раздача. Замените до 3 карт или пропустите." }],
   };
   return state;
@@ -330,6 +384,353 @@ function pushLog(state: GameState, text: string, side?: Side): void {
   state.log.push(side ? { text, side } : { text });
 }
 
+function findStrongestUnit(
+  state: GameState,
+  side: Side,
+): { unit: Unit; row: Row } | null {
+  let best: { unit: Unit; row: Row } | null = null;
+  let bestVisible = Number.NEGATIVE_INFINITY;
+  let bestRaw = Number.NEGATIVE_INFINITY;
+  for (const row of ROWS) {
+    for (const unit of state.players[side].board[row]) {
+      const visible = unitPower(state, side, unit);
+      if (
+        !best ||
+        visible > bestVisible ||
+        (visible === bestVisible && unit.power > bestRaw)
+      ) {
+        best = { unit, row };
+        bestVisible = visible;
+        bestRaw = unit.power;
+      }
+    }
+  }
+  return best;
+}
+
+/** Бонусы поля босса при выходе карты на его сторону: пассивка Друида и синергия школы. */
+function applyEntryBonuses(state: GameState, side: Side, unit: Unit): void {
+  const boss = state.boss;
+  if (!boss || boss.side !== side) return;
+  const config = bossById(boss.id);
+
+  if (boss.id === "druid" && unit.keyword) {
+    unit.power += 1;
+    pushLog(
+      state,
+      `${config.name}: «${config.passive.name}» — «${unitName(unit)}» получает +1 к силе.`,
+      side,
+    );
+  }
+
+  const school = schoolForCard(unit.defId);
+  if (school && school === config.school) {
+    let hasSameSchoolAlly = false;
+    for (const row of ROWS) {
+      for (const ally of state.players[side].board[row]) {
+        if (ally.uid !== unit.uid && schoolForCard(ally.defId) === school) {
+          hasSameSchoolAlly = true;
+          break;
+        }
+      }
+      if (hasSameSchoolAlly) break;
+    }
+    if (hasSameSchoolAlly) {
+      unit.power += 1;
+      pushLog(
+        state,
+        `${config.name}: синергия школы «${config.schoolName}» — «${unitName(unit)}» получает +1 к силе.`,
+        side,
+      );
+    }
+  }
+}
+
+/** Ключевые слова, срабатывающие при выходе карты на поле. */
+function applyEntryKeyword(state: GameState, side: Side, unit: Unit): void {
+  const keyword = unit.keyword;
+  if (!keyword) return;
+  const name = unitName(unit);
+  const sideName = SIDE_INFO[side].name;
+  const player = state.players[side];
+
+  if (keyword === "wager") {
+    const enemySide = otherSide(side);
+    const behind = playerPower(state, side) < playerPower(state, enemySide);
+    const bonus = behind ? 3 : 1;
+    unit.power += bonus;
+    pushLog(
+      state,
+      `${sideName}: «${name}» — «${KEYWORDS.wager.name}»: +${bonus} к силе${behind ? " (свои отстают)" : ""}.`,
+      side,
+    );
+    return;
+  }
+
+  if (keyword === "absorb") {
+    let victim: Unit | null = null;
+    let victimRow: Row | null = null;
+    let weakestPower = Number.POSITIVE_INFINITY;
+    for (const row of ROWS) {
+      for (const ally of player.board[row]) {
+        if (ally.uid === unit.uid) continue;
+        if (!victim || ally.power < weakestPower) {
+          victim = ally;
+          victimRow = row;
+          weakestPower = ally.power;
+        }
+      }
+    }
+    if (!victim || !victimRow) {
+      pushLog(
+        state,
+        `${sideName}: «${name}» — «${KEYWORDS.absorb.name}»: на поле нет других союзных карт.`,
+        side,
+      );
+      return;
+    }
+    const victimName = unitName(victim);
+    const gained = victim.power;
+    unit.power += gained;
+    player.board[victimRow] = player.board[victimRow].filter(
+      (u) => u.uid !== victim.uid,
+    );
+    if (!cardById(victim.defId).token) {
+      player.discard.push(toDiscard(victim));
+    }
+    pushLog(
+      state,
+      `${sideName}: «${name}» — «${KEYWORDS.absorb.name}»: поглощает «${victimName}» и получает +${gained} к силе.`,
+      side,
+    );
+  }
+}
+
+/**
+ * Эффекты уничтожения карты: «Кровопийца» стороны-убийцы, пассивка Вампира
+ * и предсмертное «Проклятие» погибшей карты.
+ */
+function triggerDeathEffects(
+  state: GameState,
+  ownerSide: Side,
+  row: Row,
+  dead: Unit,
+  killerSide: Side | undefined,
+  source: DeathSource,
+  attacker?: Unit,
+  curseDepth = 0,
+): void {
+  if (killerSide && killerSide !== ownerSide) {
+    const killer = state.players[killerSide];
+    const vampires = ROWS.flatMap((r) => killer.board[r]).filter(
+      (unit) => unit.keyword === "vampirism",
+    );
+    for (const vamp of vampires) {
+      const bonus =
+        source === "volley" && attacker && vamp.uid === attacker.uid ? 2 : 1;
+      vamp.power += bonus;
+      pushLog(
+        state,
+        `${SIDE_INFO[killerSide].name}: «${unitName(vamp)}» — «${KEYWORDS.vampirism.name}»: +${bonus} к силе.`,
+        killerSide,
+      );
+    }
+  }
+
+  const boss = state.boss;
+  if (boss && boss.id === "vampire" && ownerSide !== boss.side) {
+    const strongest = findStrongestUnit(state, boss.side);
+    if (strongest) {
+      const config = bossById(boss.id);
+      strongest.unit.power += 1;
+      pushLog(
+        state,
+        `${config.name}: «${config.passive.name}» — «${unitName(strongest.unit)}» получает +1 к силе.`,
+        boss.side,
+      );
+    }
+  }
+
+  if (dead.keyword === "curse" && curseDepth < CURSE_CHAIN_LIMIT) {
+    const enemySide = otherSide(ownerSide);
+    const enemy = state.players[enemySide];
+    const targets = enemy.board[row];
+    const deadName = unitName(dead);
+    if (targets.length === 0) {
+      pushLog(
+        state,
+        `${SIDE_INFO[ownerSide].name}: «${deadName}» — «${KEYWORDS.curse.name}», но в ряду «${ROW_INFO[row].name}» нет врагов.`,
+        ownerSide,
+      );
+      return;
+    }
+    let target = targets[0];
+    for (const candidate of targets) {
+      const visible = unitPower(state, enemySide, candidate);
+      const bestVisible = unitPower(state, enemySide, target);
+      if (
+        visible > bestVisible ||
+        (visible === bestVisible && candidate.power > target.power)
+      ) {
+        target = candidate;
+      }
+    }
+    const targetName = unitName(target);
+    target.power -= 2;
+    if (target.power <= 0) {
+      enemy.board[row] = targets.filter((u) => u.uid !== target.uid);
+      if (!cardById(target.defId).token) {
+        enemy.discard.push(toDiscard(target));
+      }
+      pushLog(
+        state,
+        `${SIDE_INFO[ownerSide].name}: «${deadName}» — «${KEYWORDS.curse.name}»: «${targetName}» уничтожен.`,
+        ownerSide,
+      );
+      triggerDeathEffects(
+        state,
+        enemySide,
+        row,
+        target,
+        ownerSide,
+        "curse",
+        undefined,
+        curseDepth + 1,
+      );
+    } else {
+      pushLog(
+        state,
+        `${SIDE_INFO[ownerSide].name}: «${deadName}» — «${KEYWORDS.curse.name}»: «${targetName}» теряет 2 силы, осталось ${unitPower(state, enemySide, target)}.`,
+        ownerSide,
+      );
+    }
+  }
+}
+
+function triggerBossUltimate(state: GameState, boss: BossState): void {
+  const config = bossById(boss.id);
+  const enemySide = otherSide(boss.side);
+
+  if (boss.id === "druid") {
+    pushLog(
+      state,
+      `${config.name}: «${config.ultimate.name}» — все карты ${config.name}а получают +2 к силе.`,
+      boss.side,
+    );
+    for (const row of ROWS) {
+      for (const unit of state.players[boss.side].board[row]) {
+        unit.power += 2;
+      }
+    }
+    return;
+  }
+
+  if (boss.id === "vampire") {
+    pushLog(
+      state,
+      `${config.name}: «${config.ultimate.name}» — все вражеские карты теряют 1 силу, а карты ${config.name}а получают +1 к силе.`,
+      boss.side,
+    );
+    for (const row of ROWS) {
+      const victims = [...state.players[enemySide].board[row]];
+      for (const victim of victims) {
+        if (
+          !state.players[enemySide].board[row].some(
+            (unit) => unit.uid === victim.uid,
+          )
+        ) {
+          continue;
+        }
+        victim.power -= 1;
+        if (victim.power <= 0) {
+          state.players[enemySide].board[row] = state.players[enemySide].board[
+            row
+          ].filter((unit) => unit.uid !== victim.uid);
+          if (!cardById(victim.defId).token) {
+            state.players[enemySide].discard.push(toDiscard(victim));
+          }
+          pushLog(
+            state,
+            `${SIDE_INFO[enemySide].name}: «${unitName(victim)}» уничтожен «${config.ultimate.name}».`,
+            enemySide,
+          );
+          triggerDeathEffects(
+            state,
+            enemySide,
+            row,
+            victim,
+            boss.side,
+            "ultimate",
+            undefined,
+            0,
+          );
+        }
+      }
+    }
+    for (const row of ROWS) {
+      for (const unit of state.players[boss.side].board[row]) {
+        unit.power += 1;
+      }
+    }
+    return;
+  }
+
+  const behind = playerPower(state, boss.side) < playerPower(state, enemySide);
+  const bonus = behind ? 3 : 1;
+  pushLog(
+    state,
+    `${config.name}: «${config.ultimate.name}» — все карты босса получают +${bonus} к силе.`,
+    boss.side,
+  );
+  for (const row of ROWS) {
+    for (const unit of state.players[boss.side].board[row]) {
+      unit.power += bonus;
+    }
+  }
+}
+
+/** Начало хода стороны: заряд и ульта босса, пассивка купца, «Разрастание». */
+function beginTurn(state: GameState, side: Side): void {
+  const boss = state.boss;
+  if (boss && boss.side === side) {
+    const difficulty = BOSS_DIFFICULTIES[boss.difficulty];
+    boss.gauge += difficulty.step;
+    if (boss.gauge >= boss.maxGauge) {
+      boss.gauge = 0;
+      boss.uses += 1;
+      triggerBossUltimate(state, boss);
+    }
+    if (boss.id === "merchant") {
+      const enemySide = otherSide(side);
+      if (playerPower(state, side) < playerPower(state, enemySide)) {
+        const strongest = findStrongestUnit(state, side);
+        if (strongest) {
+          const config = bossById(boss.id);
+          strongest.unit.power += 1;
+          pushLog(
+            state,
+            `${config.name}: «${config.passive.name}» — «${unitName(strongest.unit)}» получает +1 к силе.`,
+            side,
+          );
+        }
+      }
+    }
+  }
+
+  for (const row of ROWS) {
+    for (const unit of state.players[side].board[row]) {
+      if (unit.keyword === "overgrowth") {
+        unit.power += 1;
+        pushLog(
+          state,
+          `${SIDE_INFO[side].name}: «${unitName(unit)}» — «${KEYWORDS.overgrowth.name}»: +1 к силе.`,
+          side,
+        );
+      }
+    }
+  }
+}
+
 export function canPlayCard(
   state: GameState,
   side: Side,
@@ -410,7 +811,9 @@ export function playCard(
           );
         }
         placeOnBoard(player, row, unit);
+        applyEntryBonuses(next, side, unit);
         applyAbility(next, side, unit);
+        applyEntryKeyword(next, side, unit);
       }
       break;
     }
@@ -508,7 +911,16 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
         }
       }
       const targetName = unitName(target);
-      target.power -= 2;
+      const hasBark = target.keyword === "bark";
+      const damage = hasBark ? 1 : 2;
+      target.power -= damage;
+      if (hasBark) {
+        pushLog(
+          state,
+          `${sideName}: «${name}» — «${KEYWORDS.bark.name}»: залп по «${targetName}» наносит 1 урон вместо 2.`,
+          side,
+        );
+      }
       if (target.power <= 0) {
         enemy.board[row] = targets.filter((u) => u.uid !== target.uid);
         if (!cardById(target.defId).token) {
@@ -527,12 +939,41 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
             side,
           );
         }
+        triggerDeathEffects(
+          state,
+          enemy.side,
+          row,
+          target,
+          side,
+          "volley",
+          unit,
+        );
       } else {
         pushLog(
           state,
-          `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) теряет 2 силы, осталось ${unitPower(state, enemy.side, target)}.`,
+          `${sideName}: «${name}» — залп: «${targetName}» (${SIDE_INFO[enemy.side].name}) теряет ${damage === 1 ? "1 силу" : "2 силы"}, осталось ${unitPower(state, enemy.side, target)}.`,
           side,
         );
+      }
+      if (hasBark) {
+        const alive = player.board[row].some((u) => u.uid === unit.uid);
+        if (alive) {
+          unit.power -= 1;
+          pushLog(
+            state,
+            `${sideName}: «${name}» — «${KEYWORDS.bark.name}»: стрелок теряет 1 силу${unit.power <= 0 ? " и уничтожен" : ""}.`,
+            side,
+          );
+          if (unit.power <= 0) {
+            player.board[row] = player.board[row].filter(
+              (u) => u.uid !== unit.uid,
+            );
+            if (!cardById(unit.defId).token) {
+              player.discard.push(toDiscard(unit));
+            }
+            triggerDeathEffects(state, side, row, unit, enemy.side, "bark");
+          }
+        }
       }
       break;
     }
@@ -561,6 +1002,8 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
         `${sideName}: «${name}» — лекарь возвращает «${unitName(revived)}» в ряд «${rowName}».`,
         side,
       );
+      applyEntryBonuses(state, side, revived);
+      applyEntryKeyword(state, side, revived);
       break;
     }
     case "mirror": {
@@ -568,11 +1011,15 @@ function applyAbility(state: GameState, side: Side, unit: Unit): void {
       const idx = board.findIndex((u) => u.uid === unit.uid);
       if (idx !== -1) {
         const cloneDef = cardById("terrorblade-mirror");
-        const left = makeUnit(cloneDef, state.nextUid++);
+        const left = makeUnit(cloneDef, state.nextUid++, Boolean(state.boss));
         left.row = row;
-        const right = makeUnit(cloneDef, state.nextUid++);
+        const right = makeUnit(cloneDef, state.nextUid++, Boolean(state.boss));
         right.row = row;
         board.splice(idx, 1, left, unit, right);
+        applyEntryBonuses(state, side, left);
+        applyEntryKeyword(state, side, left);
+        applyEntryBonuses(state, side, right);
+        applyEntryKeyword(state, side, right);
       }
       pushLog(
         state,
@@ -619,6 +1066,7 @@ function settle(state: GameState): void {
   if (state.players[state.turn].passed) {
     state.turn = otherSide(state.turn);
   }
+  beginTurn(state, state.turn);
 }
 
 function finishRound(state: GameState): void {
