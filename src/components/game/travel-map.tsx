@@ -57,6 +57,7 @@ import {
   saveTravelState,
   subscribeTravel,
   takeBreather,
+  travelNodeDistance,
   travelNodeStatus,
   type TravelEventEffects,
   type TravelNodeInfo,
@@ -152,7 +153,19 @@ const REGION_LABEL_AT: Record<TravelRegionId, { x: number; y: number }> = {
   ruins: { x: 822, y: 536 },
 };
 
-const ZOOM_STEPS = [1, 1.25, 1.5] as const;
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 2;
+const ZOOM_STEP = 0.2;
+
+type TravelRoadKind =
+  "traversed" | "available" | "open" | "frontier" | "hidden";
+
+function clampZoom(value: number) {
+  return Math.min(
+    ZOOM_MAX,
+    Math.max(ZOOM_MIN, Math.round(value * 1000) / 1000),
+  );
+}
 
 function worldPercent(x: number, y: number) {
   return {
@@ -208,6 +221,7 @@ export function TravelMap({
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [marching, setMarching] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const caravanRef = useRef<HTMLSpanElement | null>(null);
   const prevCurrentRef = useRef(travel.currentId);
@@ -272,6 +286,66 @@ export function TravelMap({
   const cameraStyle = {
     transform: `translate(${cameraTx.toFixed(2)}%, ${cameraTy.toFixed(2)}%) scale(${zoom})`,
   };
+  const nodeDistances = useMemo(() => {
+    const distances: Record<string, number> = {};
+    for (const node of TRAVEL_NODES) {
+      distances[node.id] = travelNodeDistance(travel, node.id);
+    }
+    return distances;
+  }, [travel]);
+  const roadEdges = useMemo(() => {
+    const edges: Array<{
+      key: string;
+      d: string;
+      a: { x: number; y: number };
+      b: { x: number; y: number };
+      kind: TravelRoadKind;
+      active: boolean;
+    }> = [];
+    for (const node of TRAVEL_NODES) {
+      for (const neighborId of node.neighbors) {
+        if (node.id >= neighborId) continue;
+        const other = getTravelNode(neighborId);
+        if (!other) continue;
+        const a = projectTravelPoint(node.x, node.y);
+        const b = projectTravelPoint(other.x, other.y);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const bend = ((node.id.length + neighborId.length) % 3) * 10 - 10;
+        const cx = (a.x + b.x) / 2 + (-dy / length) * bend;
+        const cy = (a.y + b.y) / 2 + (dx / length) * bend;
+        const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+        const nodeRevealed = travel.revealed.includes(node.id);
+        const otherRevealed = travel.revealed.includes(neighborId);
+        const bothOpen = nodeRevealed && otherRevealed;
+        const frontier = !bothOpen && (nodeRevealed || otherRevealed);
+        const bothVisited =
+          travel.visited.includes(node.id) &&
+          travel.visited.includes(neighborId);
+        const active =
+          node.id === travel.currentId || neighborId === travel.currentId;
+        const kind: TravelRoadKind = bothVisited
+          ? "traversed"
+          : bothOpen && active
+            ? "available"
+            : bothOpen
+              ? "open"
+              : frontier
+                ? "frontier"
+                : "hidden";
+        edges.push({
+          key: `${node.id}-${neighborId}`,
+          d,
+          a,
+          b,
+          kind,
+          active,
+        });
+      }
+    }
+    return edges;
+  }, [travel]);
   const resources: ResourceItem[] = [
     {
       stat: "candles",
@@ -381,6 +455,20 @@ export function TravelMap({
   }, [dialog]);
 
   useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 32 : 1;
+      const delta = -event.deltaY * unit * 0.0012;
+      setZoom((previous) => clampZoom(previous + delta));
+    };
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, []);
+
+  useEffect(() => {
     const previousId = prevCurrentRef.current;
     prevCurrentRef.current = travel.currentId;
     if (previousId === travel.currentId) return;
@@ -469,13 +557,8 @@ export function TravelMap({
     runAction(takeBreather(travel, profile));
   };
 
-  const changeZoom = (delta: number) => {
-    const index = ZOOM_STEPS.findIndex((step) => step === zoom);
-    const nextIndex = Math.min(
-      ZOOM_STEPS.length - 1,
-      Math.max(0, (index < 0 ? 0 : index) + delta),
-    );
-    setZoom(ZOOM_STEPS[nextIndex]);
+  const changeZoom = (direction: number) => {
+    setZoom((previous) => clampZoom(previous + direction * ZOOM_STEP));
   };
 
   const openDialog = (next: TravelDialog) => {
@@ -845,7 +928,7 @@ export function TravelMap({
       <div className="travel-layout">
         <div className="travel-map-col">
           <div className="travel-board" aria-label="Карта регионов и узлов">
-            <div className="travel-viewport">
+            <div className="travel-viewport" ref={viewportRef}>
               <div className="travel-camera" style={cameraStyle}>
                 <div className="travel-world" ref={worldRef}>
                   <TravelGround />
@@ -856,65 +939,54 @@ export function TravelMap({
                     aria-hidden="true"
                     focusable="false"
                   >
-                    {TRAVEL_NODES.flatMap((node) =>
-                      node.neighbors
-                        .filter((neighborId) => node.id < neighborId)
-                        .map((neighborId) => {
-                          const other = getTravelNode(neighborId);
-                          if (!other) return null;
-                          const a = projectTravelPoint(node.x, node.y);
-                          const b = projectTravelPoint(other.x, other.y);
-                          const dx = b.x - a.x;
-                          const dy = b.y - a.y;
-                          const length = Math.hypot(dx, dy) || 1;
-                          const bend =
-                            ((node.id.length + neighborId.length) % 3) * 10 -
-                            10;
-                          const cx = (a.x + b.x) / 2 + (-dy / length) * bend;
-                          const cy = (a.y + b.y) / 2 + (dx / length) * bend;
-                          const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-                          const nodeRevealed = travel.revealed.includes(
-                            node.id,
-                          );
-                          const otherRevealed =
-                            travel.revealed.includes(neighborId);
-                          const bothOpen = nodeRevealed && otherRevealed;
-                          const frontier =
-                            !bothOpen && (nodeRevealed || otherRevealed);
-                          const bothVisited =
-                            travel.visited.includes(node.id) &&
-                            travel.visited.includes(neighborId);
-                          const active =
-                            node.id === travel.currentId ||
-                            neighborId === travel.currentId;
-                          const kind = bothVisited
-                            ? "traversed"
-                            : bothOpen && active
-                              ? "available"
-                              : bothOpen
-                                ? "open"
-                                : frontier
-                                  ? "frontier"
-                                  : "hidden";
-                          return (
-                            <g
-                              key={`${node.id}-${neighborId}`}
-                              className={`travel-road-group travel-road-group--${kind}`}
-                            >
-                              <path
-                                d={d}
-                                className={`travel-road travel-road--${kind}${active ? " travel-road--active" : ""}`}
-                                vectorEffect="non-scaling-stroke"
-                              />
-                              <path
-                                d={d}
-                                className={`travel-road__stones travel-road__stones--${kind}`}
-                                vectorEffect="non-scaling-stroke"
-                              />
-                            </g>
-                          );
-                        }),
-                    )}
+                    {roadEdges.map((edge) => (
+                      <g
+                        key={edge.key}
+                        className={`travel-road-group travel-road-group--${edge.kind}`}
+                      >
+                        <path
+                          d={edge.d}
+                          className={`travel-road__bank travel-road__bank--${edge.kind}`}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        <path
+                          d={edge.d}
+                          className={`travel-road travel-road--${edge.kind}${edge.active ? " travel-road--active" : ""}`}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        <path
+                          d={edge.d}
+                          className={`travel-road__crown travel-road__crown--${edge.kind}`}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        <path
+                          d={edge.d}
+                          className={`travel-road__stones travel-road__stones--${edge.kind}`}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        {edge.kind === "traversed" ? (
+                          <>
+                            <path
+                              d={edge.d}
+                              className="travel-road__glow"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                            <path
+                              d={edge.d}
+                              className="travel-road__lights travel-road__lights--traversed"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          </>
+                        ) : null}
+                        {edge.kind === "available" ? (
+                          <path
+                            d={edge.d}
+                            className="travel-road__lights travel-road__lights--available"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        ) : null}
+                      </g>
+                    ))}
                   </svg>
                   {TRAVEL_REGIONS.map((region) => {
                     const anchor = REGION_LABEL_AT[region.id];
@@ -939,10 +1011,14 @@ export function TravelMap({
                       const point = projectTravelPoint(node.x, node.y);
                       const active =
                         hoverId === node.id || node.id === selectedNode.id;
+                      const distance = nodeDistances[node.id] ?? 0;
+                      const current = node.id === travel.currentId;
+                      const hazy = !current && distance === 2;
+                      const far = !current && distance >= 3;
                       return (
                         <span
                           key={`${node.id}-landmark`}
-                          className={`travel-node__landmark${active ? " is-active" : ""}`}
+                          className={`travel-node__landmark${active ? " is-active" : ""}${hazy ? " travel-node__landmark--haze" : ""}${far ? " travel-node__landmark--far" : ""}`}
                           style={{
                             ...worldPercent(point.x, point.y),
                             zIndex: Math.round(point.y),
@@ -963,6 +1039,9 @@ export function TravelMap({
                     const resolved = isNodeResolved(travel, node.id);
                     const threat = TRAVEL_THREAT[node.type];
                     const upgrade = travel.upgrades[node.heroId] ?? 0;
+                    const distance = nodeDistances[node.id] ?? 0;
+                    const hazy = !fog && !current && distance === 2;
+                    const far = !fog && !current && distance >= 3;
                     const label = fog
                       ? "Неизвестный узел в тумане войны"
                       : `${typeInfo.name}: ${node.name}. Регион ${regionInfo.name}. Угроза ${threat}.${
@@ -980,7 +1059,7 @@ export function TravelMap({
                       <button
                         key={`${node.id}-${fog ? "fog" : "open"}`}
                         type="button"
-                        className={`travel-node travel-node--${node.type} travel-node--${status}${isSelected ? " is-selected" : ""}${current ? " travel-node--current" : ""}`}
+                        className={`travel-node travel-node--${node.type} travel-node--${status}${isSelected ? " is-selected" : ""}${current ? " travel-node--current" : ""}${hazy ? " travel-node--haze" : ""}${far ? " travel-node--far" : ""}`}
                         style={projectedPercent(node.x, node.y)}
                         data-node={node.id}
                         data-type={node.type}
@@ -1005,18 +1084,16 @@ export function TravelMap({
                               className="travel-node__fog"
                               aria-hidden="true"
                             >
+                              <span className="travel-node__fog-puff travel-node__fog-puff--1" />
+                              <span className="travel-node__fog-puff travel-node__fog-puff--2" />
+                              <span className="travel-node__fog-puff travel-node__fog-puff--3" />
+                              <span className="travel-node__fog-puff travel-node__fog-puff--4" />
                               <span className="travel-node__fog-mark">?</span>
                             </span>
                           ) : (
-                            <span className="travel-node__card">
-                              <img
-                                className="travel-node__art"
-                                src={cardArt(node.heroId)}
-                                alt=""
-                                draggable={false}
-                              />
+                            <>
                               <span
-                                className="travel-node__shade"
+                                className="travel-node__ring"
                                 aria-hidden="true"
                               />
                               <span
@@ -1061,7 +1138,7 @@ export function TravelMap({
                                   {regionInfo.icon}
                                 </span>
                               </span>
-                            </span>
+                            </>
                           )}
                         </span>
                         {!fog ? (
@@ -1147,6 +1224,50 @@ export function TravelMap({
               </div>
             </div>
             <div className="travel-board__fog" aria-hidden="true" />
+            <div
+              className="travel-minimap"
+              role="img"
+              aria-label={`Миникарта похода: открыто ${travel.revealed.length} из ${TRAVEL_NODE_COUNT}, текущий узел — ${currentTravelNode.name}`}
+            >
+              <svg
+                viewBox={`0 0 ${TRAVEL_WORLD_WIDTH / 10} ${TRAVEL_WORLD_HEIGHT / 10}`}
+                aria-hidden="true"
+                focusable="false"
+              >
+                {roadEdges.map((edge) => (
+                  <line
+                    key={`mini-road-${edge.key}`}
+                    x1={(edge.a.x / 10).toFixed(1)}
+                    y1={(edge.a.y / 10).toFixed(1)}
+                    x2={(edge.b.x / 10).toFixed(1)}
+                    y2={(edge.b.y / 10).toFixed(1)}
+                    className={`travel-minimap__road travel-minimap__road--${edge.kind}`}
+                  />
+                ))}
+                {TRAVEL_NODES.map((node) => {
+                  const status = travelNodeStatus(travel, node.id);
+                  const point = projectTravelPoint(node.x, node.y);
+                  const current = node.id === travel.currentId;
+                  const visited = travel.visited.includes(node.id);
+                  const marker = current
+                    ? "current"
+                    : status === "fog"
+                      ? "fog"
+                      : visited
+                        ? "visited"
+                        : "open";
+                  return (
+                    <circle
+                      key={`mini-node-${node.id}`}
+                      cx={(point.x / 10).toFixed(1)}
+                      cy={(point.y / 10).toFixed(1)}
+                      r={node.type === "boss" ? 2.6 : 1.9}
+                      className={`travel-minimap__node travel-minimap__node--${marker}${node.type === "boss" ? " travel-minimap__node--boss" : ""}`}
+                    />
+                  );
+                })}
+              </svg>
+            </div>
             <div className="travel-region-badge" aria-hidden="true">
               <span className="travel-region-badge__icon">
                 {currentRegion.icon}
@@ -1166,12 +1287,13 @@ export function TravelMap({
               className="travel-zoom"
               role="group"
               aria-label="Масштаб карты"
+              title="Колесо мыши — плавный зум 100–200%"
             >
               <button
                 type="button"
                 className="travel-zoom-btn"
                 onClick={() => changeZoom(-1)}
-                disabled={zoom <= ZOOM_STEPS[0]}
+                disabled={zoom <= ZOOM_MIN + 0.0001}
                 aria-label="Уменьшить масштаб"
               >
                 −
@@ -1179,16 +1301,16 @@ export function TravelMap({
               <button
                 type="button"
                 className="travel-zoom-btn travel-zoom-btn--value"
-                onClick={() => setZoom(1)}
+                onClick={() => setZoom(ZOOM_MIN)}
                 aria-label="Сбросить масштаб"
               >
-                100%
+                {Math.round(zoom * 100)}%
               </button>
               <button
                 type="button"
                 className="travel-zoom-btn"
                 onClick={() => changeZoom(1)}
-                disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                disabled={zoom >= ZOOM_MAX - 0.0001}
                 aria-label="Приблизить карту"
               >
                 +
@@ -1213,7 +1335,16 @@ export function TravelMap({
               Туман войны
             </span>
             <span className="travel-legend__item travel-legend__item--story">
-              📜 События · ⚖ Базар · 🌿 Алтарь · 👑 Босс
+              📜 События
+            </span>
+            <span className="travel-legend__item travel-legend__item--story">
+              ⚖ Базар
+            </span>
+            <span className="travel-legend__item travel-legend__item--story">
+              🌿 Алтарь
+            </span>
+            <span className="travel-legend__item travel-legend__item--story">
+              👑 Босс
             </span>
           </div>
         </div>

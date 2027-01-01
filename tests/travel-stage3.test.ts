@@ -1606,13 +1606,18 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-board",
       "travel-panel",
       "travel-node",
-      "travel-node__card",
+      "travel-node__ring",
       "travel-node__power",
       "travel-node__icons",
       "travel-node__name",
       "travel-node__fog",
+      "travel-node__fog-puff",
+      "travel-node__fog-mark",
       "travel-node__figure",
       "travel-node__landmark",
+      "travel-node__landmark--far",
+      "travel-node--haze",
+      "travel-node--far",
       "travel-node--current",
       "travel-node--${node.type}",
       "travel-node--${status}",
@@ -1626,6 +1631,9 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-zoom-btn",
       "travel-region-badge",
       "travel-compass",
+      "travel-minimap",
+      "travel-minimap__road--${edge.kind}",
+      "travel-minimap__node--${marker}",
       "TravelGround",
       "TravelLandmark",
       "TravelHeroToken",
@@ -1634,7 +1642,6 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-caravan__token",
       "travel-caravan--moving",
       "travel-btn--breather",
-      "cardArt(node.heroId)",
       "cardArt(selectedNode.heroId)",
       "travel-panel__hero",
       "travel-panel__hero-art",
@@ -1643,12 +1650,42 @@ describe("интерфейс, интеграция, CSS и документац�
       "TRAVEL_THREAT",
       "travel-region",
       "travel-road",
-      "travel-road--${kind}",
-      "travel-road__stones--${kind}",
+      "travel-road__bank",
+      "travel-road__crown",
+      "travel-road__glow",
+      "travel-road__lights",
+      "travel-road__lights--traversed",
+      "travel-road__lights--available",
+      "travel-road--${edge.kind}",
+      "travel-road__stones--${edge.kind}",
       "travel-road--active",
+      "travel-road__bank--${edge.kind}",
+      "travel-road__crown--${edge.kind}",
+      "travel-road__stones--${edge.kind}",
       '? "traversed"',
       '? "available"',
       ': "hidden"',
+      "travelNodeDistance",
+      "nodeDistances",
+      "roadEdges",
+      "useMemo",
+      'addEventListener("wheel"',
+      "passive: false",
+      "preventDefault",
+      "ZOOM_MIN",
+      "ZOOM_MAX",
+      "ZOOM_STEP",
+      "Math.round(zoom * 100)",
+      "Колесо мыши — плавный зум 100–200%",
+      "Пройденный тракт",
+      "Доступный шаг",
+      "Дорога в туман",
+      "Туман войны",
+      "События",
+      "Базар",
+      "Алтарь",
+      "Босс",
+      "travel-legend__item--story",
       "projectTravelPoint",
       "canTakeBreather",
       "takeBreather",
@@ -1704,6 +1741,15 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(travelMap).not.toMatch(/\bfilter\s*:/);
     expect(travelMap).not.toContain("backdrop-filter");
     expect(travelMap).not.toContain("100dvh");
+    expect(travelMap).not.toContain("travel-node__card");
+    expect(travelMap).not.toContain("travel-node__art");
+    expect(travelMap).not.toContain("travel-node__shade");
+    expect(travelMap).not.toContain("travel-grid");
+    expect(
+      (travelMap.match(/className="travel-legend__item/g) ?? []).length,
+    ).toBe(8);
+    expect(travelMap).toContain('{edge.kind === "traversed" ?');
+    expect(travelMap).toContain('{edge.kind === "available" ?');
 
     for (const phrase of [
       "travel-landmark",
@@ -1716,10 +1762,27 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-res-icon",
       "travel-ground",
       "travel-biome",
+      "travel-terrain",
+      "travel-hills",
+      "travel-snow",
+      "travel-river",
+      "travel-swamp",
+      "travel-ravines",
       "travel-decor",
       "travel-wall",
+      "travel-bridge",
+      "travel-light",
+      "travel-mist__puff",
       "travel-fireflies",
+      "travel-ember",
+      "travel-snowflake",
+      "travel-snow-streak",
+      "travel-dust-mote",
+      "travel-cobweb",
       "travel-ghost",
+      "organicBlobPath",
+      "PARTICLE_BUDGET",
+      "memo(",
       "TravelLandmark",
       "TravelHeroToken",
       "TravelResourceIcon",
@@ -1728,11 +1791,40 @@ describe("интерфейс, интеграция, CSS и документац�
     ]) {
       expect(travelLandmarks, phrase).toContain(phrase);
     }
+    expect(travelLandmarks).toContain("export const PARTICLE_BUDGET = 48;");
+    expect(travelLandmarks).toContain("function organicBlobPath(");
     expect(travelLandmarks).toMatch(/viewBox="0 0 90 120"/);
     expect(travelLandmarks).not.toMatch(/\bfilter\s*:/);
     expect(travelLandmarks).not.toContain("backdrop-filter");
     expect(travelLandmarks).not.toContain("100dvh");
     expect(travelLandmarks).not.toContain("<image");
+    expect(travelLandmarks).not.toContain("travel-grid");
+    expect(travelLandmarks).not.toContain("regionBlob");
+
+    const groundStart = travelLandmarks.indexOf("export const PARTICLE_BUDGET");
+    expect(groundStart).toBeGreaterThan(0);
+    const ground = travelLandmarks.slice(groundStart);
+    const particleArrays = [
+      ground.match(/const MIST_PUFFS[\s\S]*?\n\];/)?.[0] ?? "",
+      ground.match(/const FIREFLY_POINTS[\s\S]*?\n\];/)?.[0] ?? "",
+      ground.match(/const EMBER_POINTS[\s\S]*?\n\];/)?.[0] ?? "",
+      ground.match(/const SNOWFLAKES[\s\S]*?\n\];/)?.[0] ?? "",
+      ground.match(/const BLIZZARD_STREAKS[\s\S]*?\n\];/)?.[0] ?? "",
+      ground.match(/const DUST_MOTES[\s\S]*?\n\];/)?.[0] ?? "",
+    ];
+    const particleCount = particleArrays.reduce(
+      (total, block) => total + (block.match(/\{\s*x:/g) ?? []).length,
+      0,
+    );
+    expect(particleCount).toBeGreaterThan(0);
+    expect(particleCount).toBeLessThanOrEqual(48);
+    expect(ground).toContain("<radialGradient");
+    expect(ground).toContain("travel-biome--${biome.id}");
+    expect(ground).not.toContain("TRAVEL_REGION_BOUNDS");
+    expect(ground).not.toContain("travel-grid");
+    expect(ground).not.toContain(
+      '<ellipse\n            className="travel-biome',
+    );
   });
 
   it("GameMenu/MenuHome/GameBoard: экран travel, возврат из боя на карту, сброс похода и сохранение контрактов", () => {
@@ -1817,12 +1909,21 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(stage3).toContain(".travel-stage");
     expect(stage3).toContain(".travel-board");
     expect(stage3).toContain(".travel-node");
-    expect(stage3).toContain(".travel-node__card");
+    expect(stage3).toContain(".travel-node__ring");
+    expect(stage3).not.toContain(".travel-node__card");
+    expect(stage3).not.toContain("travel-grid");
     expect(stage3).toContain("border: 2px solid #c9a86c;");
     expect(stage3).toContain(".travel-node__power");
     expect(stage3).toContain(".travel-node__icons");
     expect(stage3).toContain(".travel-node__landmark");
+    expect(stage3).toContain(".travel-node__landmark--haze");
+    expect(stage3).toContain(".travel-node__landmark--far");
+    expect(stage3).toContain(".travel-node--haze");
+    expect(stage3).toContain(".travel-node--far");
     expect(stage3).toContain(".travel-node--fog");
+    expect(stage3).toContain(".travel-node__fog-puff");
+    expect(stage3).toContain(".travel-node__fog-puff--1");
+    expect(stage3).toContain(".travel-node__fog-mark");
     expect(stage3).toContain(".travel-caravan");
     expect(stage3).toContain(".travel-caravan__token");
     expect(stage3).toContain(".travel-viewport");
@@ -1833,14 +1934,43 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(stage3).toContain(".travel-zoom-btn");
     expect(stage3).toContain(".travel-region-badge");
     expect(stage3).toContain(".travel-compass");
+    expect(stage3).toContain(".travel-minimap");
+    expect(stage3).toContain(".travel-minimap__road--traversed");
+    expect(stage3).toContain(".travel-minimap__road--available");
+    expect(stage3).toContain(".travel-minimap__road--hidden");
+    expect(stage3).toContain(".travel-minimap__node--current");
+    expect(stage3).toContain(".travel-minimap__node--visited");
+    expect(stage3).toContain(".travel-minimap__node--open");
+    expect(stage3).toContain(".travel-minimap__node--fog");
+    expect(stage3).toContain(".travel-road__bank");
+    expect(stage3).toContain(".travel-road__crown");
+    expect(stage3).toContain(".travel-road__lights");
+    expect(stage3).toContain(".travel-road__lights--traversed");
+    expect(stage3).toContain(".travel-road__lights--available");
+    expect(stage3).toContain(".travel-road__glow");
     expect(stage3).toContain(".travel-road--traversed");
     expect(stage3).toContain(".travel-road--available");
     expect(stage3).toContain(".travel-road--hidden");
+    expect(stage3).toContain(".travel-light");
+    expect(stage3).toContain(".travel-mist__puff");
+    expect(stage3).toContain(".travel-ember");
+    expect(stage3).toContain(".travel-snowflake");
+    expect(stage3).toContain(".travel-snow-streak");
+    expect(stage3).toContain(".travel-dust-mote");
     expect(stage3).toContain(".travel-panel__hero-art");
+    expect(stage3).toContain(".travel-panel > * {\n  flex: 0 0 auto;\n}");
     expect(stage3).toContain(".travel-btn--breather");
     expect(stage3).toContain(".travel-dialog");
     expect(stage3).toContain("prefers-reduced-motion: reduce");
     expect(stage3).toContain("transition: none !important;");
+    expect(stage3).toContain("@keyframes travel-fog-puff");
+    expect(stage3).toContain("@keyframes travel-mist-drift");
+    expect(stage3).toContain("@keyframes travel-ember-rise");
+    expect(stage3).toContain("@keyframes travel-snowfall");
+    expect(stage3).toContain("@keyframes travel-blizzard-streak");
+    expect(stage3).toContain("@keyframes travel-dust-float");
+    expect(stage3).toContain("@keyframes travel-light-pulse");
+    expect(stage3).toContain("@keyframes travel-road-glimmer");
     expect(stage3).toContain(
       "@media (orientation: landscape) and (max-height: 520px) and (min-width: 0px) {",
     );
@@ -1848,6 +1978,12 @@ describe("интерфейс, интеграция, CSS и документац�
       "@media (orientation: landscape) and (max-height: 520px) {",
     );
     expect(stage3).toContain("@media (max-width: 900px)");
+    expect(stage3).toContain(
+      "grid-template-rows: auto auto;\n    align-content: start;\n    flex: 1 0 auto;",
+    );
+    expect(stage3).toContain(
+      "flex: 0 0 auto;\n    height: auto;\n    min-height: 100vh;\n    overflow: visible;",
+    );
     expect(stage3).not.toContain("filter:");
     expect(stage3).not.toContain("backdrop-filter");
     expect(stage3).not.toContain("100dvh");
@@ -1859,7 +1995,7 @@ describe("интерфейс, интеграция, CSS и документац�
         /@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
       ),
     ];
-    expect(keyframes.length).toBeGreaterThanOrEqual(8);
+    expect(keyframes.length).toBeGreaterThanOrEqual(16);
     for (const frame of keyframes) {
       const body = frame[0];
       const declarations = [...body.matchAll(/([a-z-]+)\s*:/g)].map(
@@ -1871,6 +2007,21 @@ describe("интерфейс, интеграция, CSS и документац�
       }
     }
     expect(stage3).toContain("animation: none !important;");
+    const reducedMotion = stage3.slice(
+      stage3.indexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+    for (const selector of [
+      ".travel-node__fog-puff",
+      ".travel-node__ring",
+      ".travel-road__lights",
+      ".travel-mist__puff",
+      ".travel-ember",
+      ".travel-snowflake",
+      ".travel-dust-mote",
+      ".travel-light",
+    ]) {
+      expect(reducedMotion).toContain(selector);
+    }
     expect(stage3).not.toContain("TODO");
     expect(stage3).not.toContain("FIXME");
     expect(stage3).not.toContain("HACK");
@@ -1912,8 +2063,18 @@ describe("интерфейс, интеграция, CSS и документац�
       "Инквизиция",
       "Древнему проклятию",
       "Тёмного купца",
-      "шаблону героев",
+      "шаблон героев",
       "21 узел",
+      "organicBlobPath",
+      "PARTICLE_BUDGET",
+      "travel-minimap",
+      "travel-node__ring",
+      "travel-node__fog-puff",
+      "travel-node__landmark--far",
+      "travel-road__bank",
+      "travel-road__lights",
+      "travelNodeDistance",
+      "preventDefault",
       "Тёмный лес",
       "Готический город",
       "Перевал",
@@ -1939,7 +2100,9 @@ describe("интерфейс, интеграция, CSS и документац�
     }
     expect(read("docs/README.md")).toContain("[travel.md](travel.md)");
     expect(read("docs/README.md")).toContain("⚖️ travel-stage3");
+    expect(read("docs/README.md")).toContain("⚖️ travel-stage3-iteration2");
     expect(read("docs/journal.md")).toContain("⚖️ travel-stage3");
+    expect(read("docs/journal.md")).toContain("⚖️ travel-stage3-iteration2");
     expect(read("docs/journal.md")).toContain("⚖️ travel-stage3-homm-map");
     expect(read("docs/journal.md")).toContain("по шаблоном героев");
     expect(read("docs/menu.md")).toContain("[travel.md](travel.md)");

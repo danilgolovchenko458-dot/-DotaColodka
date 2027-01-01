@@ -20587,14 +20587,14 @@ html {
   border: 2px solid #c9a86c;
   border-radius: 0.4rem;
   background:
-    radial-gradient(circle at 22% 56%, rgba(70, 96, 52, 0.32), transparent 46%),
-    radial-gradient(circle at 56% 44%, rgba(84, 70, 118, 0.3), transparent 44%),
+    radial-gradient(circle at 22% 58%, rgba(74, 104, 58, 0.42), transparent 46%),
+    radial-gradient(circle at 58% 44%, rgba(96, 78, 130, 0.34), transparent 44%),
     radial-gradient(
-      circle at 86% 74%,
-      rgba(128, 82, 44, 0.32),
+      circle at 82% 72%,
+      rgba(136, 86, 44, 0.38),
       transparent 46%
     ),
-    linear-gradient(135deg, #1c1812 0%, #100e0b 48%, #1a120c 100%);
+    linear-gradient(150deg, #1c2116 0%, #17140f 48%, #22160e 100%);
   box-shadow:
     inset 0 0 0 1px rgba(10, 8, 6, 0.9),
     0 12px 30px rgba(0, 0, 0, 0.55);
@@ -20642,19 +20642,19 @@ html {
       transparent 46%
     ),
     radial-gradient(
-      ellipse at 4% 96%,
-      rgba(160, 172, 150, 0.14),
+      ellipse at 8% 96%,
+      rgba(120, 162, 124, 0.18),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 98% 14%,
+      rgba(150, 140, 176, 0.12),
       transparent 34%
     ),
     radial-gradient(
-      ellipse at 98% 12%,
-      rgba(150, 140, 176, 0.12),
-      transparent 32%
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.012) 0 1px,
-      transparent 1px 5px
+      ellipse at 86% 88%,
+      rgba(190, 140, 96, 0.12),
+      transparent 36%
     );
   opacity: 0.7;
   pointer-events: none;
@@ -20756,6 +20756,40 @@ html {
   animation: travel-rune-pulse 2.8s ease-in-out infinite alternate;
 }
 
+.travel-mist__puff,
+.travel-ember,
+.travel-snowflake,
+.travel-snow-streak,
+.travel-dust-mote,
+.travel-light {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.travel-mist__puff {
+  animation: travel-mist-drift 7.4s ease-in-out infinite alternate;
+}
+
+.travel-ember {
+  animation: travel-ember-rise 3.2s ease-out infinite;
+}
+
+.travel-snowflake {
+  animation: travel-snowfall 6.2s linear infinite;
+}
+
+.travel-snow-streak {
+  animation: travel-blizzard-streak 2.6s ease-in-out infinite alternate;
+}
+
+.travel-dust-mote {
+  animation: travel-dust-float 5.8s ease-in-out infinite alternate;
+}
+
+.travel-light {
+  animation: travel-light-pulse 4.2s ease-in-out infinite alternate;
+}
+
 .travel-region {
   position: absolute;
   z-index: 1;
@@ -20814,6 +20848,21 @@ html {
   pointer-events: none;
 }
 
+.travel-road__bank {
+  fill: none;
+  stroke: #120d09;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 11;
+  opacity: 0.58;
+  pointer-events: none;
+}
+
+.travel-road__bank--frontier,
+.travel-road__bank--hidden {
+  opacity: 0;
+}
+
 .travel-road {
   fill: none;
   stroke: #40301c;
@@ -20824,13 +20873,13 @@ html {
 }
 
 .travel-road--traversed {
-  stroke: #4a3718;
-  opacity: 0.95;
+  stroke: #57401c;
+  opacity: 0.98;
 }
 
 .travel-road--available {
-  stroke: #6d5224;
-  opacity: 0.95;
+  stroke: #7a5b26;
+  opacity: 0.98;
 }
 
 .travel-road--open {
@@ -20858,6 +20907,35 @@ html {
 
 .travel-road--frontier.travel-road--active {
   stroke: rgba(214, 184, 124, 0.78);
+}
+
+.travel-road__crown {
+  fill: none;
+  stroke: #b8945a;
+  stroke-linecap: round;
+  stroke-width: 2.1;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.travel-road__crown--traversed {
+  stroke: #d6b56a;
+  opacity: 0.55;
+}
+
+.travel-road__crown--available {
+  stroke: #f0d28a;
+  opacity: 0.6;
+}
+
+.travel-road__crown--open {
+  stroke: #c2a068;
+  opacity: 0.32;
+}
+
+.travel-road__crown--frontier,
+.travel-road__crown--hidden {
+  opacity: 0;
 }
 
 .travel-road__stones {
@@ -20892,6 +20970,38 @@ html {
 .travel-road__stones--frontier,
 .travel-road__stones--hidden {
   opacity: 0;
+}
+
+.travel-road__glow {
+  fill: none;
+  stroke: #7fca86;
+  stroke-linecap: round;
+  stroke-width: 5.4;
+  stroke-dasharray: 1 11;
+  opacity: 0.5;
+  pointer-events: none;
+  animation: travel-road-glimmer 3.8s ease-in-out infinite alternate;
+}
+
+.travel-road__lights {
+  fill: none;
+  stroke: #ffd979;
+  stroke-linecap: round;
+  stroke-width: 4.2;
+  stroke-dasharray: 0.4 11;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.travel-road__lights--traversed {
+  stroke: #ffe39c;
+  animation: travel-road-glimmer 3.8s ease-in-out infinite alternate;
+}
+
+.travel-road__lights--available {
+  stroke: #fff0be;
+  opacity: 0.95;
+  animation: travel-road-pulse 1.7s ease-in-out infinite alternate;
 }
 
 .travel-compass {
@@ -21013,6 +21123,83 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+.travel-minimap {
+  position: absolute;
+  bottom: 3.35rem;
+  left: 0.55rem;
+  z-index: 5;
+  width: 6.4rem;
+  padding: 0.2rem;
+  border: 1px solid rgba(201, 168, 108, 0.42);
+  border-radius: 0.3rem;
+  background: rgba(8, 6, 4, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.travel-minimap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.travel-minimap__road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 1;
+}
+
+.travel-minimap__road--traversed {
+  stroke: #d9b869;
+  stroke-width: 1.3;
+}
+
+.travel-minimap__road--available {
+  stroke: #ffe39c;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 1;
+}
+
+.travel-minimap__road--open {
+  stroke: rgba(180, 152, 100, 0.62);
+}
+
+.travel-minimap__road--frontier {
+  stroke: rgba(164, 138, 92, 0.44);
+  stroke-dasharray: 1 1;
+}
+
+.travel-minimap__road--hidden {
+  stroke: rgba(126, 104, 72, 0.22);
+  stroke-dasharray: 1 2;
+}
+
+.travel-minimap__node {
+  stroke: rgba(8, 6, 4, 0.9);
+  stroke-width: 0.6;
+}
+
+.travel-minimap__node--current {
+  fill: #ffe39c;
+  stroke: #fff6d8;
+}
+
+.travel-minimap__node--visited {
+  fill: #8fd08f;
+}
+
+.travel-minimap__node--open {
+  fill: #d9c08a;
+}
+
+.travel-minimap__node--fog {
+  fill: rgba(136, 150, 138, 0.45);
+}
+
+.travel-minimap__node--boss {
+  stroke: #d9785a;
+}
+
 .travel-node {
   position: absolute;
   z-index: 4;
@@ -21060,6 +21247,7 @@ html {
   position: relative;
   display: block;
   width: 100%;
+  height: 2.6rem;
 }
 
 .travel-landmarks {
@@ -21078,7 +21266,20 @@ html {
   transform-origin: 50% 88%;
   transition:
     transform 0.18s ease,
-    opacity 0.18s ease;
+    opacity 0.24s ease;
+}
+
+.travel-node__landmark--haze {
+  opacity: 0.78;
+}
+
+.travel-node__landmark--far {
+  opacity: 0.55;
+}
+
+.travel-node__landmark.is-active {
+  opacity: 1;
+  transform: translate(-50%, -100%) translateY(-0.3rem) scale(1.04);
 }
 
 .travel-node__landmark .travel-landmark {
@@ -21090,52 +21291,72 @@ html {
   animation: travel-reveal 0.52s ease-out;
 }
 
-.travel-node__landmark.is-active {
-  transform: translate(-50%, -100%) translateY(-0.3rem) scale(1.04);
+.travel-node__landmark--far .travel-landmark .travel-smoke,
+.travel-node__landmark--far .travel-landmark .travel-fireflies,
+.travel-node__landmark--far .travel-landmark .travel-ghost {
+  display: none;
 }
 
-.travel-node__card {
-  position: relative;
-  z-index: 1;
+.travel-node__landmark--far .travel-landmark .travel-firefly,
+.travel-node__landmark--far .travel-landmark .travel-flame,
+.travel-node__landmark--far .travel-landmark .travel-window,
+.travel-node__landmark--far .travel-landmark .travel-eye,
+.travel-node__landmark--far .travel-landmark .travel-wisp,
+.travel-node__landmark--far .travel-landmark .travel-rune,
+.travel-node__landmark--far .travel-landmark .travel-foliage {
+  animation: none;
+}
+
+.travel-node__ring {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 50%;
   display: block;
-  width: 100%;
-  aspect-ratio: 5 / 7;
-  overflow: hidden;
-  border: 2px solid #c9a86c;
-  border-radius: 0.28rem;
-  background: #15100b;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
-  animation: travel-reveal 0.5s ease-out;
+  width: 2.7rem;
+  height: 1.05rem;
+  border: 1px solid rgba(201, 168, 108, 0.48);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(255, 224, 156, 0.14),
+    transparent 70%
+  );
+  opacity: 0.55;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
 }
 
-.travel-node:focus-visible .travel-node__card {
+.travel-node:hover:not(:disabled) .travel-node__ring,
+.travel-node--current .travel-node__ring,
+.travel-node.is-selected .travel-node__ring {
+  opacity: 1;
+}
+
+.travel-node--current .travel-node__ring {
+  border-color: #f0cf7a;
+  box-shadow: 0 0 0 2px rgba(240, 207, 122, 0.22);
+  transform: translateX(-50%) scale(1.06);
+}
+
+.travel-node.is-selected .travel-node__ring {
+  border-color: #ffe39c;
+  box-shadow: 0 0 0 3px rgba(240, 207, 122, 0.26);
+  transform: translateX(-50%) scale(1.12);
+}
+
+.travel-node:focus-visible .travel-node__ring {
   outline: 2px solid #f0cf7a;
   outline-offset: 2px;
 }
 
-.travel-node__art {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
-}
-
-.travel-node__shade {
-  position: absolute;
-  inset: 42% 0 0;
-  background: linear-gradient(180deg, transparent, rgba(6, 4, 3, 0.86));
-  pointer-events: none;
-}
-
 .travel-node__power {
   position: absolute;
-  top: 0.12rem;
-  left: 0.12rem;
-  z-index: 1;
+  top: 0;
+  left: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21143,7 +21364,7 @@ html {
   height: 1.35rem;
   border: 1px solid #f0cf7a;
   border-radius: 50%;
-  background: rgba(10, 7, 5, 0.9);
+  background: rgba(10, 7, 5, 0.92);
   color: #fff0c4;
   font-family: var(--font-display), serif;
   font-size: 0.68rem;
@@ -21152,18 +21373,18 @@ html {
 
 .travel-node__crown {
   position: absolute;
-  top: 0.08rem;
-  right: 0.08rem;
-  z-index: 1;
+  top: 0;
+  right: 0;
+  z-index: 2;
   font-size: 0.72rem;
   line-height: 1;
 }
 
 .travel-node__done {
   position: absolute;
-  bottom: 1.35rem;
-  left: 0.1rem;
-  z-index: 1;
+  top: 1.45rem;
+  left: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21179,9 +21400,9 @@ html {
 
 .travel-node__upgrade {
   position: absolute;
-  top: 1.55rem;
-  right: 0.08rem;
-  z-index: 1;
+  top: 1.45rem;
+  right: 0;
+  z-index: 2;
   padding: 0.02rem 0.2rem;
   border: 1px solid #c9a86c;
   border-radius: 0.2rem;
@@ -21194,16 +21415,16 @@ html {
 
 .travel-node__icons {
   position: absolute;
-  right: 0.12rem;
-  bottom: 0.12rem;
-  left: 0.12rem;
-  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.08rem;
+  justify-content: center;
+  gap: 0.14rem;
   font-size: 0.66rem;
   line-height: 1;
+  transform: translateX(-50%);
 }
 
 .travel-node__icon {
@@ -21233,6 +21454,7 @@ html {
   text-align: center;
   text-shadow: 0 1px 2px #000;
   animation: travel-reveal 0.5s ease-out;
+  transition: opacity 0.24s ease;
 }
 
 .travel-node.is-selected .travel-node__name,
@@ -21241,42 +21463,87 @@ html {
   color: #ffe7ae;
 }
 
+.travel-node--haze .travel-node__name {
+  opacity: 0.82;
+}
+
+.travel-node--far .travel-node__name {
+  opacity: 0.62;
+}
+
 .travel-node--fog .travel-node__fog {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 86%;
-  aspect-ratio: 5 / 7;
-  margin: 0 auto;
-  overflow: hidden;
-  border: 1px dashed rgba(203, 190, 162, 0.42);
-  border-radius: 45% 55% 52% 48% / 50% 46% 54% 50%;
-  background:
-    radial-gradient(
-      ellipse at 34% 28%,
-      rgba(218, 214, 204, 0.26),
-      transparent 56%
-    ),
-    radial-gradient(
-      ellipse at 68% 68%,
-      rgba(150, 158, 178, 0.22),
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse at 50% 50%,
-      rgba(88, 86, 88, 0.34),
-      rgba(22, 20, 20, 0.3) 80%
-    );
-  color: rgba(232, 216, 180, 0.66);
+  width: 3.2rem;
+  height: 2.3rem;
+  margin: 0.1rem auto 0.35rem;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 46% 48%,
+    rgba(146, 184, 140, 0.52),
+    rgba(64, 88, 74, 0.34) 56%,
+    rgba(20, 24, 22, 0.08) 78%
+  );
+  color: rgba(238, 228, 200, 0.86);
   font-family: var(--font-display), serif;
   font-size: 0.96rem;
+  text-shadow: 0 1px 4px rgba(6, 10, 8, 0.8);
   animation:
     travel-reveal 0.4s ease-out,
     travel-fog-drift 3.8s ease-in-out infinite alternate;
 }
 
+.travel-node__fog-puff {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 46% 44%,
+    rgba(184, 198, 186, 0.5),
+    rgba(116, 140, 122, 0.22) 58%,
+    transparent 76%
+  );
+  pointer-events: none;
+  animation: travel-fog-puff 4.6s ease-in-out infinite alternate;
+}
+
+.travel-node__fog-puff--1 {
+  top: 0.1rem;
+  left: 0.15rem;
+  width: 1.5rem;
+  height: 1.3rem;
+}
+
+.travel-node__fog-puff--2 {
+  top: 0.35rem;
+  right: 0.1rem;
+  width: 1.7rem;
+  height: 1.45rem;
+  animation-delay: -1.4s;
+}
+
+.travel-node__fog-puff--3 {
+  bottom: 0.1rem;
+  left: 0.55rem;
+  width: 1.9rem;
+  height: 1.4rem;
+  animation-delay: -2.6s;
+}
+
+.travel-node__fog-puff--4 {
+  top: 0.5rem;
+  left: 1.1rem;
+  width: 1.25rem;
+  height: 1.1rem;
+  animation-delay: -3.4s;
+}
+
 .travel-node__fog-mark {
+  position: relative;
+  z-index: 1;
   line-height: 1;
   text-shadow: 0 0 10px rgba(232, 220, 190, 0.3);
 }
@@ -21677,6 +21944,98 @@ html {
   }
 }
 
+@keyframes travel-fog-puff {
+  from {
+    opacity: 0.48;
+    transform: translateY(0.08rem) scale(0.96);
+  }
+  to {
+    opacity: 0.92;
+    transform: translateY(-0.08rem) scale(1.05);
+  }
+}
+
+@keyframes travel-mist-drift {
+  from {
+    opacity: 0.34;
+    transform: translateX(-14px) scale(1);
+  }
+  to {
+    opacity: 0.62;
+    transform: translateX(14px) scale(1.05);
+  }
+}
+
+@keyframes travel-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -30px) scale(0.4);
+  }
+}
+
+@keyframes travel-snowfall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-16px, 34px);
+  }
+}
+
+@keyframes travel-blizzard-streak {
+  from {
+    opacity: 0.12;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 0.44;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes travel-dust-float {
+  from {
+    opacity: 0.18;
+    transform: translate(0, 0) scale(0.9);
+  }
+  to {
+    opacity: 0.58;
+    transform: translate(5px, -12px) scale(1.1);
+  }
+}
+
+@keyframes travel-light-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes travel-road-glimmer {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .travel-panel {
   display: flex;
   flex-direction: column;
@@ -21696,6 +22055,10 @@ html {
     inset 0 0 0 1px rgba(10, 8, 6, 0.9),
     0 12px 30px rgba(0, 0, 0, 0.5);
   scrollbar-width: thin;
+}
+
+.travel-panel > * {
+  flex: 0 0 auto;
 }
 
 .travel-panel__head {
@@ -22367,6 +22730,7 @@ html {
   }
 
   .travel-stage {
+    flex: 0 0 auto;
     height: auto;
     min-height: 100vh;
     overflow: visible;
@@ -22374,6 +22738,9 @@ html {
 
   .travel-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    flex: 1 0 auto;
   }
 
   .travel-board {
@@ -22594,13 +22961,21 @@ html {
     width: calc(var(--travel-node-w) * 1.62);
   }
 
-  .travel-node__card {
-    width: 2.2rem;
-    height: 3.08rem;
-    aspect-ratio: auto;
-    margin: 0 auto;
-    border-width: 2px;
-    border-radius: 0.2rem;
+  .travel-node__figure {
+    height: 2.75rem;
+  }
+
+  .travel-node__ring {
+    bottom: 0.42rem;
+    width: 2.5rem;
+    height: 0.85rem;
+  }
+
+  .travel-minimap {
+    bottom: 2.9rem;
+    left: 0.3rem;
+    width: 4.2rem;
+    padding: 0.12rem;
   }
 
   .travel-tooltip {
@@ -22676,11 +23051,9 @@ html {
   }
 
   .travel-node--fog .travel-node__fog {
-    width: 2rem;
-    height: 2.8rem;
-    aspect-ratio: auto;
-    margin: 0 auto;
-    border-width: 1px;
+    width: 2.4rem;
+    height: 1.7rem;
+    margin: 0.15rem auto 0.35rem;
     font-size: 0.66rem;
   }
 
@@ -22878,8 +23251,10 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .travel-node,
   .travel-node__landmark,
-  .travel-node__card,
+  .travel-node__ring,
+  .travel-node__name,
   .travel-node__fog,
+  .travel-node__fog-puff,
   .travel-caravan,
   .travel-caravan__token,
   .travel-camera,
@@ -22895,9 +23270,9 @@ html {
 
   .travel-node__landmark,
   .travel-node__landmark .travel-landmark,
-  .travel-node__card,
   .travel-node__name,
   .travel-node__fog,
+  .travel-node__fog-puff,
   .travel-caravan__token,
   .travel-hero-token__lantern,
   .travel-wall-glow,
@@ -22911,7 +23286,15 @@ html {
   .travel-wisp,
   .travel-rune,
   .travel-road__stones,
-  .travel-board__fog {
+  .travel-road__glow,
+  .travel-road__lights,
+  .travel-board__fog,
+  .travel-mist__puff,
+  .travel-ember,
+  .travel-snowflake,
+  .travel-snow-streak,
+  .travel-dust-mote,
+  .travel-light {
     animation: none !important;
   }
 }

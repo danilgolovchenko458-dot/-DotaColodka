@@ -1,9 +1,8 @@
 /* Псевдо-3D ориентиры, фон и фишка героя для карты путешествий (этап 3).
    Только SVG/CSS и существующие арты героев: без растровых новинок и filter. */
 
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import {
-  TRAVEL_REGION_BOUNDS,
   TRAVEL_WORLD_HEIGHT,
   TRAVEL_WORLD_WIDTH,
   projectTravelPoint,
@@ -1441,7 +1440,11 @@ function sceneForKind(kind: TravelLandmarkKind): ReactNode {
   }
 }
 
-export function TravelLandmark({ node }: { node: TravelNodeInfo }) {
+export const TravelLandmark = memo(function TravelLandmark({
+  node,
+}: {
+  node: TravelNodeInfo;
+}) {
   const kind = landmarkKindFor(node);
   return (
     <svg
@@ -1460,11 +1463,11 @@ export function TravelLandmark({ node }: { node: TravelNodeInfo }) {
       <g className="travel-landmark__art">{sceneForKind(kind)}</g>
     </svg>
   );
-}
+});
 
 /* ---------- Фишка героя ---------- */
 
-export function TravelHeroToken() {
+export const TravelHeroToken = memo(function TravelHeroToken() {
   return (
     <svg
       className="travel-hero-token"
@@ -1551,7 +1554,7 @@ export function TravelHeroToken() {
       </g>
     </svg>
   );
-}
+});
 
 /* ---------- Ресурсные иконки HUD ---------- */
 
@@ -1701,31 +1704,41 @@ export function TravelResourceIcon({ kind }: { kind: TravelResourceKind }) {
 
 type Point = { x: number; y: number };
 
-function regionBlob(id: TravelRegionId): {
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
-} {
-  const b = TRAVEL_REGION_BOUNDS[id];
-  const corners = [
-    projectTravelPoint(b.left, b.top),
-    projectTravelPoint(b.left + b.width, b.top),
-    projectTravelPoint(b.left, b.top + b.height),
-    projectTravelPoint(b.left + b.width, b.top + b.height),
-  ];
-  const xs = corners.map((p) => p.x);
-  const ys = corners.map((p) => p.y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  return {
-    cx: (minX + maxX) / 2,
-    cy: (minY + maxY) / 2,
-    rx: ((maxX - minX) / 2) * 1.06,
-    ry: ((maxY - minY) / 2) * 0.96,
-  };
+/** Бюджет одновременных частиц земли (мгла, светлячки, угли, снег, пыль). */
+export const PARTICLE_BUDGET = 48;
+
+/** Органичный замкнутый контур биома: замкнутый сплайн Катмулла — Рома. */
+function organicBlobPath(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  seed = 1,
+  lobes = 10,
+): string {
+  const points: Point[] = [];
+  for (let i = 0; i < lobes; i += 1) {
+    const angle = (i / lobes) * Math.PI * 2;
+    const wobble =
+      1 +
+      Math.sin(angle * 3 + seed * 1.7) * 0.11 +
+      Math.cos(angle * 2 - seed * 0.9) * 0.07;
+    points.push({
+      x: cx + Math.cos(angle) * rx * wobble,
+      y: cy + Math.sin(angle) * ry * wobble,
+    });
+  }
+  const fixed = (value: number) => value.toFixed(1);
+  const count = points.length;
+  let d = `M${fixed(points[0].x)} ${fixed(points[0].y)}`;
+  for (let i = 0; i < count; i += 1) {
+    const p0 = points[(i - 1 + count) % count];
+    const p1 = points[i];
+    const p2 = points[(i + 1) % count];
+    const p3 = points[(i + 2) % count];
+    d += ` C${fixed(p1.x + (p2.x - p0.x) / 6)} ${fixed(p1.y + (p2.y - p0.y) / 6)} ${fixed(p2.x - (p3.x - p1.x) / 6)} ${fixed(p2.y - (p3.y - p1.y) / 6)} ${fixed(p2.x)} ${fixed(p2.y)}`;
+  }
+  return `${d} Z`;
 }
 
 function GroundSignpost({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
@@ -1823,6 +1836,254 @@ function GroundGhost({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   );
 }
 
+function GroundHill({
+  x,
+  y,
+  rx,
+  ry,
+  tone = "#2a3a26",
+}: {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  tone?: string;
+}) {
+  return (
+    <g transform={`translate(${x} ${y})`} className="travel-hill">
+      <ellipse
+        cx="0"
+        cy={ry * 0.36}
+        rx={rx}
+        ry={ry * 0.7}
+        fill="#000000"
+        opacity="0.16"
+      />
+      <ellipse cx="0" cy="0" rx={rx} ry={ry} fill={tone} opacity="0.72" />
+      <path
+        d={`M${(-rx * 0.86).toFixed(1)} ${(ry * 0.12).toFixed(1)} Q0 ${(-ry * 1.25).toFixed(1)} ${(rx * 0.86).toFixed(1)} ${(ry * 0.12).toFixed(1)}`}
+        fill="none"
+        stroke="#efe2bb"
+        strokeWidth="1.4"
+        opacity="0.16"
+      />
+      <ellipse
+        cx={rx * 0.22}
+        cy={ry * 0.34}
+        rx={rx * 0.62}
+        ry={ry * 0.4}
+        fill="#000000"
+        opacity="0.18"
+      />
+    </g>
+  );
+}
+
+function GroundMossStone({
+  x,
+  y,
+  s = 1,
+}: {
+  x: number;
+  y: number;
+  s?: number;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="5" rx="15" ry="4.5" fill="#000000" opacity="0.34" />
+      <polygon points="-13,3 -10,-7 2,-11 12,-5 14,3" fill="#4b4d46" />
+      <polygon points="-10,-7 2,-11 4,-2 -9,-1" fill="#66695c" />
+      <polygon points="-8,-6 -3,-8 0,-4 -6,-3" fill="#5b8a4a" opacity="0.85" />
+      <polygon points="4,-4 10,-5 8,-1 3,-1" fill="#4c7a41" opacity="0.7" />
+      <polygon points="12,-5 14,3 6,4 7,-2" fill="#35362f" />
+    </g>
+  );
+}
+
+function GroundReeds({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${s})`}
+      stroke="#7e9a5c"
+      strokeWidth="1.6"
+      fill="none"
+      opacity="0.7"
+      strokeLinecap="round"
+    >
+      <path d="M-9 2 Q-10 -8 -6 -15 M-3 3 Q-4 -7 0 -16 M3 3 Q4 -6 8 -13 M9 2 Q10 -5 13 -10" />
+      <ellipse cx="-6" cy="-16" rx="1.8" ry="4" fill="#a98352" stroke="none" />
+      <ellipse cx="0" cy="-17" rx="1.8" ry="4" fill="#a98352" stroke="none" />
+    </g>
+  );
+}
+
+function GroundBrokenColumn({
+  x,
+  y,
+  s = 1,
+  tilt = 0,
+}: {
+  x: number;
+  y: number;
+  s?: number;
+  tilt?: number;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="6" rx="18" ry="5" fill="#000000" opacity="0.32" />
+      <rect x="-14" y="-4" width="28" height="8" rx="2" fill="#5a5145" />
+      <g transform={`rotate(${tilt} 0 0)`}>
+        <rect x="-9" y="-34" width="18" height="30" fill="#7c705f" />
+        <rect
+          x="-9"
+          y="-34"
+          width="6"
+          height="30"
+          fill="#938672"
+          opacity="0.6"
+        />
+        <line
+          x1="-3"
+          y1="-33"
+          x2="-3"
+          y2="-5"
+          stroke="#4f473b"
+          strokeWidth="1.4"
+        />
+        <line
+          x1="2"
+          y1="-33"
+          x2="2"
+          y2="-5"
+          stroke="#4f473b"
+          strokeWidth="1.4"
+        />
+        <ellipse cx="0" cy="-34" rx="9" ry="3.4" fill="#a2947f" />
+      </g>
+      <path d="M13 3 Q22 0 28 4 L24 7 L14 6 Z" fill="#5f564a" />
+    </g>
+  );
+}
+
+function GroundBrokenArch({
+  x,
+  y,
+  s = 1,
+}: {
+  x: number;
+  y: number;
+  s?: number;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="4" rx="34" ry="8" fill="#000000" opacity="0.28" />
+      <rect x="-30" y="-30" width="10" height="34" fill="#6b6154" />
+      <rect x="20" y="-22" width="10" height="26" fill="#5a5147" />
+      <path
+        d="M-30 -30 Q-26 -52 -4 -58 L-4 -48 Q-18 -44 -20 -28 Z"
+        fill="#7b6f5f"
+      />
+      <path
+        d="M20 -22 Q24 -42 31 -49 L33 -39 Q27 -30 30 -20 Z"
+        fill="#655b4e"
+      />
+      <path
+        d="M-20 -30 Q0 -48 20 -22"
+        fill="none"
+        stroke="#8b7e6b"
+        strokeWidth="2"
+        opacity="0.45"
+      />
+    </g>
+  );
+}
+
+function GroundGothicArch({
+  x,
+  y,
+  s = 1,
+  flip = false,
+}: {
+  x: number;
+  y: number;
+  s?: number;
+  flip?: boolean;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
+      <ellipse cx="0" cy="4" rx="22" ry="5" fill="#000000" opacity="0.3" />
+      <path
+        d="M-17 2 L-17 -26 Q-17 -42 0 -52 Q17 -42 17 -26 L17 2 L10 2 L10 -25 Q10 -35 0 -43 Q-10 -35 -10 -25 L-10 2 Z"
+        fill="#3d3552"
+      />
+      <path
+        d="M-10 -25 Q-10 -35 0 -43 Q10 -35 10 -25 L10 0 L-10 0 Z"
+        fill="#261f36"
+      />
+      <polygon
+        points="0,-40 0,-21 -8,-21"
+        fill="#b25a7e"
+        className="travel-window"
+        opacity="0.75"
+      />
+      <polygon
+        points="0,-40 0,-21 8,-21"
+        fill="#5f8fb8"
+        className="travel-window travel-window--late"
+        opacity="0.72"
+      />
+      <polygon points="0,-20 0,-6 -8,-11" fill="#d1a04c" opacity="0.7" />
+      <polygon points="0,-20 0,-6 8,-11" fill="#8b4d88" opacity="0.65" />
+      <circle cx="0" cy="-4" r="4.2" fill="#ffcf6e" opacity="0.5" />
+      <rect x="-3" y="-2" width="6" height="6" fill="#e8d8b0" />
+    </g>
+  );
+}
+
+function GroundCandles({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="2" rx="11" ry="4" fill="#ffcf6e" opacity="0.14" />
+      <rect x="-7" y="-7" width="4" height="9" fill="#e6d7ae" />
+      <rect x="0" y="-10" width="4" height="12" fill="#f0e3c2" />
+      <rect x="6" y="-5" width="3.5" height="7" fill="#d9c79f" />
+      <ellipse
+        cx="-5"
+        cy="-10"
+        rx="2"
+        ry="3.4"
+        fill="#ffd27a"
+        className="travel-flame"
+      />
+      <ellipse
+        cx="2"
+        cy="-13"
+        rx="2"
+        ry="3.4"
+        fill="#ffe08a"
+        className="travel-flame"
+      />
+    </g>
+  );
+}
+
+function GroundCobweb({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${s})`}
+      className="travel-cobweb"
+      fill="none"
+      stroke="#d8d2c4"
+      strokeWidth="1"
+      opacity="0.32"
+    >
+      <path d="M0 0 L-20 -12 M0 0 L-6 -22 M0 0 L10 -18 M0 0 L18 -4" />
+      <path d="M-14 -8 Q-9 -13 -5 -15 M-4 -15 Q0 -17 5 -13 M4 -13 Q8 -10 11 -6" />
+      <path d="M-17 -11 Q-12 -18 -10 -20 M-10 -20 Q-2 -23 6 -19" />
+    </g>
+  );
+}
+
 const FOREST_BACK_TREES: Point[] = [
   { x: 118, y: 214 },
   { x: 156, y: 330 },
@@ -1853,31 +2114,137 @@ const FIREFLY_POINTS: Array<{
   { x: 224, y: 300, tone: "#b9f2a0", mod: 1 },
 ];
 
-export function TravelGround() {
-  const blobs: Array<{ id: TravelRegionId; fill: string }> = [
-    { id: "tavern", fill: "url(#tg-tavern)" },
-    { id: "forest", fill: "url(#tg-forest)" },
-    { id: "city", fill: "url(#tg-city)" },
-    { id: "pass", fill: "url(#tg-pass)" },
-    { id: "ruins", fill: "url(#tg-ruins)" },
+/* Частицы земли: 6 мгл + 7 светлячков + 6 углей + 12 снежинок + 4 позёмки + 6 пылинок = 41 ≤ PARTICLE_BUDGET. */
+const MIST_PUFFS: Array<{
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  delay: number;
+}> = [
+  { x: 236, y: 446, rx: 76, ry: 24, delay: 0 },
+  { x: 336, y: 528, rx: 88, ry: 26, delay: -2.4 },
+  { x: 404, y: 462, rx: 62, ry: 21, delay: -4.1 },
+  { x: 466, y: 236, rx: 54, ry: 18, delay: -1.3 },
+  { x: 632, y: 304, rx: 58, ry: 20, delay: -3.2 },
+  { x: 760, y: 348, rx: 74, ry: 22, delay: -1.8 },
+];
+
+const EMBER_POINTS: Array<{ x: number; y: number; delay: number }> = [
+  { x: 314, y: 238, delay: 0 },
+  { x: 322, y: 236, delay: -0.8 },
+  { x: 329, y: 240, delay: -1.5 },
+  { x: 318, y: 232, delay: -2.1 },
+  { x: 326, y: 230, delay: -2.8 },
+  { x: 334, y: 236, delay: -3.4 },
+];
+
+const SNOWFLAKES: Array<{
+  x: number;
+  y: number;
+  r: number;
+  delay: number;
+}> = [
+  { x: 664, y: 120, r: 1.6, delay: 0 },
+  { x: 702, y: 170, r: 1.2, delay: -1.1 },
+  { x: 736, y: 112, r: 1.8, delay: -2.2 },
+  { x: 770, y: 186, r: 1.4, delay: -0.6 },
+  { x: 804, y: 132, r: 1.7, delay: -3 },
+  { x: 838, y: 214, r: 1.2, delay: -1.7 },
+  { x: 868, y: 118, r: 1.9, delay: -2.6 },
+  { x: 902, y: 176, r: 1.4, delay: -0.9 },
+  { x: 930, y: 244, r: 1.6, delay: -3.3 },
+  { x: 956, y: 156, r: 1.3, delay: -1.4 },
+  { x: 884, y: 286, r: 1.5, delay: -2 },
+  { x: 736, y: 252, r: 1.3, delay: -3.7 },
+];
+
+const BLIZZARD_STREAKS: Array<{
+  x: number;
+  y: number;
+  len: number;
+  delay: number;
+}> = [
+  { x: 690, y: 148, len: 46, delay: 0 },
+  { x: 812, y: 172, len: 58, delay: -1.4 },
+  { x: 904, y: 214, len: 52, delay: -2.7 },
+  { x: 756, y: 232, len: 40, delay: -3.6 },
+];
+
+const DUST_MOTES: Array<{
+  x: number;
+  y: number;
+  r: number;
+  delay: number;
+}> = [
+  { x: 676, y: 430, r: 2, delay: 0 },
+  { x: 716, y: 404, r: 1.5, delay: -1.2 },
+  { x: 754, y: 456, r: 2.2, delay: -2.1 },
+  { x: 802, y: 412, r: 1.6, delay: -0.7 },
+  { x: 846, y: 528, r: 2, delay: -2.9 },
+  { x: 902, y: 456, r: 1.5, delay: -1.8 },
+];
+
+export const TravelGround = memo(function TravelGround() {
+  const biomeShapes: Array<{
+    id: TravelRegionId;
+    fill: string;
+    path: string;
+  }> = [
+    {
+      id: "tavern",
+      fill: "url(#tg-tavern)",
+      path: organicBlobPath(150, 292, 158, 198, 1.3),
+    },
+    {
+      id: "forest",
+      fill: "url(#tg-forest)",
+      path: organicBlobPath(278, 330, 224, 286, 2.1, 12),
+    },
+    {
+      id: "city",
+      fill: "url(#tg-city)",
+      path: organicBlobPath(544, 300, 172, 236, 3.4, 11),
+    },
+    {
+      id: "pass",
+      fill: "url(#tg-pass)",
+      path: organicBlobPath(806, 220, 216, 174, 4.2, 11),
+    },
+    {
+      id: "ruins",
+      fill: "url(#tg-ruins)",
+      path: organicBlobPath(820, 488, 202, 176, 5.3, 12),
+    },
   ];
-  const wallTop = projectTravelPoint(38, 0);
-  const wallMid = projectTravelPoint(35, 50);
-  const wallBottom = projectTravelPoint(38, 100);
-  const wallPath = `M${wallTop.x} ${wallTop.y} Q${wallMid.x} ${wallMid.y} ${wallBottom.x} ${wallBottom.y}`;
-  const borderRootTop = projectTravelPoint(11, 0);
-  const borderRootMid = projectTravelPoint(13, 50);
-  const borderRootBottom = projectTravelPoint(11, 100);
-  const forestEdgePath = `M${borderRootTop.x} ${borderRootTop.y} Q${borderRootMid.x} ${borderRootMid.y} ${borderRootBottom.x} ${borderRootBottom.y}`;
-  const grid: ReactNode[] = [];
-  for (let i = 0; i <= 100; i += 10) {
-    const a = projectTravelPoint(i, 0);
-    const b = projectTravelPoint(i, 100);
-    grid.push(<line key={`gx-${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />);
-    const c = projectTravelPoint(0, i);
-    const d = projectTravelPoint(100, i);
-    grid.push(<line key={`gy-${i}`} x1={c.x} y1={c.y} x2={d.x} y2={d.y} />);
-  }
+  const terrainPatches: Array<{ fill: string; path: string }> = [
+    { fill: "#26331f", path: organicBlobPath(250, 300, 170, 190, 6.1) },
+    { fill: "#2d2438", path: organicBlobPath(548, 290, 138, 190, 7.4) },
+    { fill: "#39485a", path: organicBlobPath(830, 188, 170, 120, 8.2) },
+    { fill: "#4b3220", path: organicBlobPath(838, 506, 160, 122, 9.1) },
+    { fill: "#3b2c1b", path: organicBlobPath(130, 320, 130, 170, 10.3) },
+  ];
+  const snowDrifts: Array<{ path: string; opacity: number }> = [
+    { path: organicBlobPath(716, 150, 52, 18, 1.2), opacity: 0.42 },
+    { path: organicBlobPath(864, 238, 64, 20, 2.8), opacity: 0.36 },
+    { path: organicBlobPath(928, 196, 44, 16, 3.7), opacity: 0.34 },
+    { path: organicBlobPath(786, 116, 46, 14, 4.4), opacity: 0.3 },
+  ];
+  const swampShapes: string[] = [
+    organicBlobPath(392, 424, 62, 30, 2.3),
+    organicBlobPath(342, 476, 46, 22, 4.1),
+    organicBlobPath(446, 486, 32, 16, 5.2),
+  ];
+  const riverMain =
+    "M556 28 C542 90 528 128 508 166 C488 206 472 238 456 272 C438 310 430 334 422 360 C408 402 392 442 372 486 C356 522 344 562 336 628";
+  const riverGlint =
+    "M550 36 C536 96 522 134 502 172 C482 212 466 242 450 276 C432 314 424 338 416 364 C402 406 386 446 366 490 C350 526 338 566 330 624";
+  const forestEdgePath =
+    "M298 61 C288 118 270 158 255 208 C240 252 232 276 222 318 C212 360 196 404 176 446 C162 474 148 500 138 558";
+  const wallPath =
+    "M508 60 C506 126 492 184 472 238 C454 292 442 342 422 402 C404 452 388 502 366 584";
+  const mistBorderPath =
+    "M648 318 C712 330 786 344 866 356 C904 362 940 368 978 378";
   const sign = projectTravelPoint(10, 42);
   const fire = projectTravelPoint(21, 39);
   const chest = projectTravelPoint(59, 64);
@@ -1885,6 +2252,12 @@ export function TravelGround() {
   const graves = projectTravelPoint(83, 61);
   const ghostA = projectTravelPoint(72, 59);
   const ghostB = projectTravelPoint(31, 58);
+  const tavernPoint = projectTravelPoint(5, 50);
+  const cityLightA = projectTravelPoint(49, 22);
+  const cityLightB = projectTravelPoint(54, 48);
+  const forestAltarPoint = projectTravelPoint(30, 22);
+  const passAltarPoint = projectTravelPoint(81, 30);
+  const ruinsAltarPoint = projectTravelPoint(88, 46);
   return (
     <svg
       className="travel-ground"
@@ -1895,38 +2268,78 @@ export function TravelGround() {
     >
       <defs>
         <linearGradient id="tg-night" x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#0b1014" />
-          <stop offset="52%" stopColor="#14120f" />
-          <stop offset="100%" stopColor="#1c130d" />
+          <stop offset="0%" stopColor="#0d1311" />
+          <stop offset="48%" stopColor="#16140f" />
+          <stop offset="100%" stopColor="#21160e" />
         </linearGradient>
         <radialGradient id="tg-tavern" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#c79a55" stopOpacity="0.55" />
-          <stop offset="70%" stopColor="#7a5a2b" stopOpacity="0.18" />
+          <stop offset="68%" stopColor="#7a5a2b" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#7a5a2b" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-forest" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#2f6038" stopOpacity="0.72" />
-          <stop offset="72%" stopColor="#1c3c25" stopOpacity="0.42" />
+          <stop offset="0%" stopColor="#2f6038" stopOpacity="0.76" />
+          <stop offset="68%" stopColor="#1c3c25" stopOpacity="0.44" />
           <stop offset="100%" stopColor="#1c3c25" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-city" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#5d4f7c" stopOpacity="0.68" />
-          <stop offset="72%" stopColor="#3a2f4f" stopOpacity="0.38" />
+          <stop offset="0%" stopColor="#5d4f7c" stopOpacity="0.72" />
+          <stop offset="68%" stopColor="#3a2f4f" stopOpacity="0.4" />
           <stop offset="100%" stopColor="#3a2f4f" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-pass" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#8296ab" stopOpacity="0.58" />
-          <stop offset="72%" stopColor="#516171" stopOpacity="0.3" />
+          <stop offset="0%" stopColor="#8296ab" stopOpacity="0.64" />
+          <stop offset="68%" stopColor="#516171" stopOpacity="0.34" />
           <stop offset="100%" stopColor="#516171" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-ruins" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#8a5a36" stopOpacity="0.62" />
-          <stop offset="72%" stopColor="#54331d" stopOpacity="0.34" />
+          <stop offset="0%" stopColor="#8a5a36" stopOpacity="0.66" />
+          <stop offset="68%" stopColor="#54331d" stopOpacity="0.36" />
           <stop offset="100%" stopColor="#54331d" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="tg-river" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#27424d" />
+          <stop offset="52%" stopColor="#3a6574" />
+          <stop offset="100%" stopColor="#22323e" />
+        </linearGradient>
+        <radialGradient id="tg-swamp" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#4a5c34" stopOpacity="0.74" />
+          <stop offset="62%" stopColor="#253a26" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#1b2a1c" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-snow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#e3edf5" stopOpacity="0.58" />
+          <stop offset="68%" stopColor="#b9c9d8" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#b9c9d8" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-green-mist" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#9fce9d" stopOpacity="0.4" />
+          <stop offset="56%" stopColor="#5a8a66" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#3a5a44" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-vignette" cx="50%" cy="48%" r="72%">
           <stop offset="55%" stopColor="#050403" stopOpacity="0" />
           <stop offset="100%" stopColor="#050403" stopOpacity="0.72" />
+        </radialGradient>
+        <radialGradient id="tg-light-warm" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffca78" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#ffca78" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-light-green" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#9fe0a2" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#9fe0a2" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-light-violet" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#a584d8" stopOpacity="0.44" />
+          <stop offset="100%" stopColor="#a584d8" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-light-cold" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#b8d4ee" stopOpacity="0.44" />
+          <stop offset="100%" stopColor="#b8d4ee" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-light-amber" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#f0a85c" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#f0a85c" stopOpacity="0" />
         </radialGradient>
       </defs>
       <rect
@@ -1936,30 +2349,121 @@ export function TravelGround() {
         height={TRAVEL_WORLD_HEIGHT}
         fill="url(#tg-night)"
       />
-      <g
-        className="travel-grid"
-        stroke="rgba(214, 186, 128, 0.07)"
-        strokeWidth="1"
-      >
-        {grid}
+      <g className="travel-terrain">
+        {terrainPatches.map((patch, index) => (
+          <path
+            key={`terrain-${index}`}
+            d={patch.path}
+            fill={patch.fill}
+            opacity="0.34"
+          />
+        ))}
       </g>
       <g className="travel-biomes">
-        {blobs.map(({ id, fill }) => {
-          const blob = regionBlob(id);
-          return (
-            <ellipse
-              key={id}
-              className={`travel-biome travel-biome--${id}`}
-              cx={blob.cx}
-              cy={blob.cy}
-              rx={blob.rx}
-              ry={blob.ry}
-              fill={fill}
-            />
-          );
-        })}
+        {biomeShapes.map((biome) => (
+          <path
+            key={biome.id}
+            className={`travel-biome travel-biome--${biome.id}`}
+            d={biome.path}
+            fill={biome.fill}
+          />
+        ))}
       </g>
-      {/* дальние ели Тёмного леса */}
+      <g className="travel-hills">
+        <GroundHill x={126} y={404} rx={64} ry={26} tone="#24351f" />
+        <GroundHill x={208} y={222} rx={54} ry={22} tone="#263a22" />
+        <GroundHill x={312} y={196} rx={66} ry={24} tone="#203420" />
+        <GroundHill x={446} y={404} rx={50} ry={20} tone="#2a3a22" />
+        <GroundHill x={606} y={178} rx={58} ry={20} tone="#2c2740" />
+        <GroundHill x={616} y={430} rx={62} ry={22} tone="#2a2638" />
+        <GroundHill x={682} y={252} rx={56} ry={20} tone="#3f4d5e" />
+        <GroundHill x={868} y={300} rx={62} ry={22} tone="#3b4857" />
+        <GroundHill x={742} y={592} rx={72} ry={24} tone="#4a3221" />
+        <GroundHill x={938} y={466} rx={52} ry={20} tone="#45301f" />
+        <GroundHill x={660} y={438} rx={54} ry={20} tone="#3d2c1e" />
+        <GroundHill x={120} y={350} rx={62} ry={24} tone="#3a2c1c" />
+        <GroundHill x={200} y={190} rx={46} ry={18} tone="#332a1a" />
+      </g>
+      {/* биом Перевала: снежные наносы */}
+      <g className="travel-snow">
+        {snowDrifts.map((drift, index) => (
+          <path
+            key={`snow-${index}`}
+            d={drift.path}
+            fill="url(#tg-snow)"
+            opacity={drift.opacity}
+          />
+        ))}
+      </g>
+      {/* река и болото между Тёмным лесом и Готическим городом */}
+      <g className="travel-river">
+        <path
+          d={riverMain}
+          fill="none"
+          stroke="#0f1a1e"
+          strokeWidth="27"
+          strokeLinecap="round"
+          opacity="0.5"
+        />
+        <path
+          d={riverMain}
+          fill="none"
+          stroke="url(#tg-river)"
+          strokeWidth="19"
+          strokeLinecap="round"
+          opacity="0.88"
+        />
+        <path
+          d={riverGlint}
+          fill="none"
+          stroke="#a7c9d9"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          opacity="0.3"
+          strokeDasharray="16 22"
+        />
+        {swampShapes.map((shape, index) => (
+          <path
+            key={`swamp-${index}`}
+            className="travel-swamp"
+            d={shape}
+            fill="url(#tg-swamp)"
+          />
+        ))}
+      </g>
+      {/* овраги */}
+      <g className="travel-ravines">
+        <path
+          d="M530 540 L566 558 L594 580 L650 592 L676 610 L640 606 L584 592 L554 568 Z"
+          fill="#080807"
+          opacity="0.78"
+        />
+        <path
+          d="M530 540 L566 558 L594 580 L650 592 L676 610"
+          fill="none"
+          stroke="#9a7f57"
+          strokeWidth="1.6"
+          opacity="0.32"
+        />
+        <path
+          d="M640 188 Q662 202 684 230 L694 248 L684 246 Q662 220 634 198 Z"
+          fill="#0a0908"
+          opacity="0.72"
+        />
+        <path
+          d="M640 188 Q662 202 684 230"
+          fill="none"
+          stroke="#d8c9a4"
+          strokeWidth="1.4"
+          opacity="0.26"
+        />
+        <path
+          d="M90 430 L128 446 L166 478 L146 482 L112 462 L86 446 Z"
+          fill="#090b08"
+          opacity="0.68"
+        />
+      </g>
+      {/* мшистые валуны и кривые ели Тёмного леса */}
       <g className="travel-decor travel-decor--forest">
         {FOREST_BACK_TREES.map((tree, index) => (
           <Fir
@@ -1970,8 +2474,12 @@ export function TravelGround() {
             className="travel-foliage travel-foliage--far"
           />
         ))}
+        <GroundMossStone x={190} y={330} s={0.9} />
+        <GroundMossStone x={350} y={400} s={0.75} />
+        <GroundMossStone x={280} y={500} s={1.05} />
+        <GroundMossStone x={395} y={235} s={0.7} />
       </g>
-      {/* далёкие шпили Готического города */}
+      {/* далёкие шпили, готические арки, витражи и свечи */}
       <g className="travel-decor travel-decor--skyline" fill="#171320">
         <polygon points="468,176 468,132 478,104 488,132 488,176" />
         <polygon points="492,176 492,142 500,118 508,142 508,176" />
@@ -1981,7 +2489,50 @@ export function TravelGround() {
         <polygon points="600,176 600,146 608,124 616,146 616,176" />
         <polygon points="630,176 630,138 640,112 650,138 650,176" />
       </g>
-      {/* снежные пики Перевала */}
+      <g className="travel-decor travel-decor--city">
+        <GroundGothicArch x={526} y={174} s={0.95} />
+        <GroundGothicArch x={628} y={256} s={0.86} flip />
+        <GroundCandles x={558} y={244} s={0.95} />
+        <GroundCandles x={606} y={360} s={0.85} />
+      </g>
+      {/* горные гряды и снежные пики Перевала */}
+      <g className="travel-decor travel-decor--ridges">
+        <path
+          d="M610 190 L652 128 L692 164 L730 104 L774 182 L610 196 Z"
+          fill="#344151"
+          opacity="0.88"
+        />
+        <path
+          d="M652 128 L672 160 L654 166 L642 152 L634 162 Z"
+          fill="#d7e2ec"
+          opacity="0.85"
+        />
+        <path
+          d="M730 104 L756 150 L740 156 L730 142 L716 150 Z"
+          fill="#e1eaf2"
+          opacity="0.85"
+        />
+        <path
+          d="M720 196 L770 146 L808 178 L850 122 L900 190 L720 202 Z"
+          fill="#3c4b5d"
+          opacity="0.82"
+        />
+        <path
+          d="M770 146 L792 172 L778 176 L768 166 L756 172 Z"
+          fill="#d6e1eb"
+          opacity="0.8"
+        />
+        <path
+          d="M850 122 L876 158 L862 164 L850 150 L838 160 Z"
+          fill="#e4edf4"
+          opacity="0.84"
+        />
+        <path
+          d="M780 300 L826 262 L874 292 L924 254 L984 312 L780 318 Z"
+          fill="#2f3a48"
+          opacity="0.62"
+        />
+      </g>
       <g className="travel-decor travel-decor--peaks">
         <polygon points="806,196 840,136 874,196" fill="#4e5d6e" />
         <polygon
@@ -1999,7 +2550,7 @@ export function TravelGround() {
           fill="#d9e3ec"
         />
       </g>
-      {/* руины: трещины и обломки */}
+      {/* руины: трещины, обломки, колонны, арки, могильники */}
       <g
         className="travel-decor travel-decor--ruins"
         fill="none"
@@ -2011,12 +2562,21 @@ export function TravelGround() {
         <path d="M744 430 L754 438 M846 476 L858 482" strokeWidth="1.4" />
         <path d="M908 420 L924 446" />
       </g>
-      {/* магическая граница Ковена и Кланов: корни и туманное свечение */}
+      <g className="travel-decor travel-decor--ruins-structures">
+        <GroundBrokenColumn x={668} y={548} s={0.95} tilt={-6} />
+        <GroundBrokenColumn x={806} y={590} s={1.05} tilt={8} />
+        <GroundBrokenColumn x={918} y={508} s={0.85} tilt={-3} />
+        <GroundBrokenArch x={908} y={410} s={0.95} />
+        <GroundBrokenArch x={742} y={566} s={0.82} />
+        <GroundCobweb x={922} y={396} s={1.05} />
+        <GroundCobweb x={704} y={556} s={0.85} />
+      </g>
+      {/* магические границы: корни и туман Ковена, мгла Перевала и Руин */}
       <g className="travel-wall">
         <path
           d={forestEdgePath}
-          stroke="#2a2016"
-          strokeWidth="7"
+          stroke="#241b12"
+          strokeWidth="8"
           fill="none"
           opacity="0.55"
           strokeLinecap="round"
@@ -2032,16 +2592,16 @@ export function TravelGround() {
         />
         <path
           d={wallPath}
-          stroke="#2a1b12"
-          strokeWidth="12"
+          stroke="#241811"
+          strokeWidth="11"
           fill="none"
-          opacity="0.75"
+          opacity="0.68"
           strokeLinecap="round"
         />
         <path
           d={wallPath}
           stroke="#3f6f5a"
-          strokeWidth="6"
+          strokeWidth="5.5"
           fill="none"
           opacity="0.55"
           strokeDasharray="14 8"
@@ -2064,27 +2624,137 @@ export function TravelGround() {
           strokeLinecap="round"
           opacity="0.7"
         />
+        <path
+          d="M262 150 Q244 146 232 160 M232 292 Q214 300 206 318 M196 428 Q176 430 166 446"
+          stroke="#1d2b1c"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+        <path
+          d={mistBorderPath}
+          stroke="#c8d6e6"
+          strokeWidth="24"
+          fill="none"
+          opacity="0.1"
+          strokeLinecap="round"
+        />
+        <path
+          d={mistBorderPath}
+          stroke="#dce6f0"
+          strokeWidth="1.6"
+          fill="none"
+          opacity="0.36"
+          strokeDasharray="5 10"
+          className="travel-wall-glow travel-wall-glow--soft"
+        />
       </g>
-      {/* тёплое пятно таверны */}
-      <ellipse
-        cx={projectTravelPoint(5, 50).x}
-        cy={projectTravelPoint(5, 50).y - 14}
-        rx="104"
-        ry="88"
-        fill="url(#tg-tavern)"
-        opacity="0.8"
-      />
-      {/* декор: указатель, костёр, сундук, статуя, могилы, духи */}
+      {/* мост через реку на дороге к городу */}
+      <g className="travel-bridge">
+        <path
+          d="M424 320 Q450 302 478 316"
+          fill="none"
+          stroke="#5c4a32"
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+        <path
+          d="M424 316 Q450 299 477 312"
+          fill="none"
+          stroke="#b8a17a"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+        <path
+          d="M430 320 L430 330 M450 310 L450 320 M470 314 L470 324"
+          stroke="#6b583f"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      </g>
+      {/* декор: указатель, костёр, сундук, статуя, могилы, духи, камыши */}
       <g className="travel-props">
         <GroundSignpost x={sign.x} y={sign.y} s={0.92} />
         <GroundFire x={fire.x} y={fire.y} s={0.95} />
         <GroundChest x={chest.x} y={chest.y} s={0.9} />
         <GroundStatue x={statue.x} y={statue.y} s={0.95} />
         <GroundGraves x={graves.x} y={graves.y} s={0.9} />
+        <GroundReeds x={368} y={426} s={0.95} />
+        <GroundReeds x={414} y={444} s={0.85} />
+        <GroundReeds x={332} y={474} s={0.9} />
         <g className="travel-decor travel-decor--ghosts">
           <GroundGhost x={ghostA.x} y={ghostA.y} s={0.82} />
           <GroundGhost x={ghostB.x} y={ghostB.y} s={0.62} />
         </g>
+      </g>
+      {/* динамические источники света: окна таверны, костёр, алтари, город */}
+      <g className="travel-lights">
+        <circle
+          className="travel-light travel-light--warm"
+          cx={tavernPoint.x}
+          cy={tavernPoint.y - 8}
+          r="104"
+          fill="url(#tg-light-warm)"
+        />
+        <circle
+          className="travel-light travel-light--warm"
+          cx={fire.x}
+          cy={fire.y - 4}
+          r="44"
+          fill="url(#tg-light-warm)"
+        />
+        <circle
+          className="travel-light travel-light--green"
+          cx={forestAltarPoint.x}
+          cy={forestAltarPoint.y}
+          r="52"
+          fill="url(#tg-light-green)"
+        />
+        <circle
+          className="travel-light travel-light--violet"
+          cx={cityLightA.x}
+          cy={cityLightA.y}
+          r="60"
+          fill="url(#tg-light-violet)"
+        />
+        <circle
+          className="travel-light travel-light--violet"
+          cx={cityLightB.x}
+          cy={cityLightB.y}
+          r="58"
+          fill="url(#tg-light-violet)"
+        />
+        <circle
+          className="travel-light travel-light--cold"
+          cx={passAltarPoint.x}
+          cy={passAltarPoint.y}
+          r="48"
+          fill="url(#tg-light-cold)"
+        />
+        <circle
+          className="travel-light travel-light--amber"
+          cx={ruinsAltarPoint.x}
+          cy={ruinsAltarPoint.y}
+          r="52"
+          fill="url(#tg-light-amber)"
+        />
+      </g>
+      {/* VFX: зелёная мгла низин и границ */}
+      <g className="travel-mist">
+        {MIST_PUFFS.map((puff, index) => (
+          <ellipse
+            key={`mist-${index}`}
+            className="travel-mist__puff"
+            cx={puff.x}
+            cy={puff.y}
+            rx={puff.rx}
+            ry={puff.ry}
+            fill="url(#tg-green-mist)"
+            style={{ animationDelay: `${puff.delay}s` }}
+          />
+        ))}
       </g>
       <g className="travel-fireflies travel-fireflies--ground">
         {FIREFLY_POINTS.map((fly, index) => (
@@ -2098,6 +2768,60 @@ export function TravelGround() {
           />
         ))}
       </g>
+      {/* VFX: угли и искры костра */}
+      <g className="travel-embers">
+        {EMBER_POINTS.map((ember, index) => (
+          <circle
+            key={`ember-${index}`}
+            className="travel-ember"
+            cx={ember.x}
+            cy={ember.y}
+            r={index % 2 === 0 ? 1.7 : 1.3}
+            fill={index % 2 === 0 ? "#ffb14a" : "#ffe08a"}
+            style={{ animationDelay: `${ember.delay}s` }}
+          />
+        ))}
+      </g>
+      {/* VFX: снег и метель Перевала */}
+      <g className="travel-snowfall">
+        {BLIZZARD_STREAKS.map((streak, index) => (
+          <path
+            key={`blizzard-${index}`}
+            className="travel-snow-streak"
+            d={`M${streak.x} ${streak.y} l${streak.len} -8`}
+            stroke="#e6f0f8"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.3"
+            style={{ animationDelay: `${streak.delay}s` }}
+          />
+        ))}
+        {SNOWFLAKES.map((flake, index) => (
+          <circle
+            key={`snow-${index}`}
+            className="travel-snowflake"
+            cx={flake.x}
+            cy={flake.y}
+            r={flake.r}
+            fill="#eef5fb"
+            style={{ animationDelay: `${flake.delay}s` }}
+          />
+        ))}
+      </g>
+      {/* VFX: пыль и паутина Руин */}
+      <g className="travel-dust">
+        {DUST_MOTES.map((mote, index) => (
+          <circle
+            key={`dust-${index}`}
+            className="travel-dust-mote"
+            cx={mote.x}
+            cy={mote.y}
+            r={mote.r}
+            fill="#e0c9a2"
+            style={{ animationDelay: `${mote.delay}s` }}
+          />
+        ))}
+      </g>
       <rect
         x="0"
         y="0"
@@ -2108,4 +2832,4 @@ export function TravelGround() {
       />
     </svg>
   );
-}
+});
