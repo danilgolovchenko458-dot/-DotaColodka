@@ -64,6 +64,7 @@ import {
   getTravelEvent,
   getTravelMarketItem,
   getTravelNode,
+  getTravelNodeStakes,
   getTravelNodeType,
   getTravelRegion,
   getTravelServerSnapshot,
@@ -84,6 +85,7 @@ import {
   saveTravelState,
   subscribeTravel,
   takeBreather,
+  travelNodeDistance,
   travelNodeStatus,
   type TravelState,
 } from "../src/game/travel";
@@ -1452,6 +1454,149 @@ describe("усиления похода в движке боя (GameSetup.upgrad
   });
 });
 
+describe("итерация 1: старт, тултипы, кнопка «Идти» и автосохранение ночлега", () => {
+  it("старт, сброс и очистка дают свечи и силы, первый шаг доступен и списывает ресурсы", () => {
+    const fresh = createDefaultTravelState();
+    const clean = sanitizeTravelState(null);
+    const brokenPristine = sanitizeTravelState({
+      currentId: "tavern",
+      visited: ["tavern"],
+      candles: 0,
+      provisions: 0,
+      health: 0,
+      vigor: 0,
+      steps: 0,
+    });
+    for (const start of [fresh, clean, brokenPristine]) {
+      expect(start.currentId).toBe("tavern");
+      expect(start.candles).toBe(TRAVEL_START_CANDLES);
+      expect(start.vigor).toBe(TRAVEL_START_VIGOR);
+      expect(start.candles).toBeGreaterThan(0);
+      expect(start.vigor).toBeGreaterThan(0);
+      const check = canMoveTo(start, "forest-edge", profile());
+      expect(check.ok).toBe(true);
+      const step = moveTo(start, "forest-edge", profile());
+      expect(step.ok).toBe(true);
+      expect(step.state.currentId).toBe("forest-edge");
+      expect(step.state.candles).toBe(start.candles - TRAVEL_STEP_CANDLES);
+      expect(step.state.vigor).toBe(start.vigor - TRAVEL_STEP_VIGOR);
+      expect(step.state.provisions).toBe(
+        start.provisions - TRAVEL_STEP_PROVISIONS,
+      );
+    }
+    const midJourney = sanitizeTravelState({
+      currentId: "forest-camp",
+      visited: ["tavern", "forest-edge", "forest-camp"],
+      candles: 0,
+      vigor: 0,
+      steps: 2,
+    });
+    expect(midJourney.candles).toBe(0);
+    expect(midJourney.vigor).toBe(0);
+  });
+
+  it("тултип каждого открытого узла знает награду, расплату и шанс засады из данных", () => {
+    for (const node of TRAVEL_NODES) {
+      const stakes = getTravelNodeStakes(node.id);
+      expect(stakes.reward, node.id).not.toBe("");
+      expect(stakes.penalty, node.id).not.toBe("");
+    }
+    const ambushNodes = TRAVEL_NODES.filter(
+      (node) => node.ambushChance !== undefined,
+    );
+    expect(ambushNodes.length).toBeGreaterThanOrEqual(6);
+    for (const node of ambushNodes) {
+      expect(node.ambushChance).toBeGreaterThan(0);
+      expect(node.ambushChance).toBeLessThanOrEqual(100);
+      expect(isBattleNode(node)).toBe(true);
+    }
+    expect(getTravelNodeStakes("forest-edge").reward).toContain("+20 золота");
+    expect(getTravelNodeStakes("forest-edge").penalty).toContain("−3 здоровья");
+    expect(getTravelNodeStakes("forest-glade").reward).toContain("+1 улика");
+    expect(getTravelNodeStakes("tavern").reward).toContain("+3 свечи");
+    expect(getTravelNodeStakes("tavern").penalty).toContain("6 золота");
+    expect(travelNodeDistance(createDefaultTravelState(), "tavern")).toBe(0);
+    expect(travelNodeDistance(createDefaultTravelState(), "forest-edge")).toBe(
+      1,
+    );
+    expect(travelNodeDistance(createDefaultTravelState(), "forest-camp")).toBe(
+      2,
+    );
+  });
+
+  it("ночлег в таверне восстанавливает здоровье и силы, пополняет припасы и сохраняется", () => {
+    const tired = withState({
+      currentId: "tavern",
+      health: 3,
+      vigor: 0,
+      candles: 6,
+      provisions: 6,
+    });
+    const rested = restAt(tired, "tavern", profile());
+    expect(rested.ok).toBe(true);
+    expect(rested.state.health).toBe(TRAVEL_MAX_HEALTH);
+    expect(rested.state.vigor).toBe(TRAVEL_MAX_VIGOR);
+    expect(rested.state.candles).toBe(TRAVEL_MAX_CANDLES);
+    expect(rested.state.provisions).toBe(TRAVEL_MAX_PROVISIONS);
+
+    const storage = new Map<string, string>();
+    const fakeWindow = {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storage.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storage.delete(key);
+        },
+      },
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    const previousWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = fakeWindow;
+    try {
+      saveTravelState(rested.state);
+      const saved = JSON.parse(storage.get(TRAVEL_STORAGE_KEY) ?? "{}");
+      expect(saved.health).toBe(TRAVEL_MAX_HEALTH);
+      expect(saved.vigor).toBe(TRAVEL_MAX_VIGOR);
+      expect(saved.candles).toBe(TRAVEL_MAX_CANDLES);
+      expect(saved.provisions).toBe(TRAVEL_MAX_PROVISIONS);
+      expect(readTravelState().health).toBe(TRAVEL_MAX_HEALTH);
+      expect(readTravelState().vigor).toBe(TRAVEL_MAX_VIGOR);
+    } finally {
+      (globalThis as { window?: unknown }).window = previousWindow;
+    }
+  });
+
+  it("разметка: одна подсказка о не-соседнем узле, кнопка «Идти» со стоимостью, поля тултипа", () => {
+    const hint =
+      "Узел не соседний с текущим. Двигайтесь по дорогам шаг за шагом.";
+    expect(travelMap.split(hint).length - 1).toBe(1);
+    for (const phrase of [
+      "Идти (стоимость:",
+      "formatStepCostWords(moveCheck.cost)",
+      "Купить/продать",
+      "travel-tooltip__stakes",
+      "Награда:",
+      "Расплата:",
+      "Шанс засады:",
+      "getTravelNodeStakes",
+      "const chooseNode = (node: TravelNodeInfo) => {",
+    ]) {
+      expect(travelMap, phrase).toContain(phrase);
+    }
+    expect(travelMap).not.toContain("В путь ·");
+    expect(travelMap).not.toContain(">Торговать<");
+    // Клик по узлу только выбирает его; шаг делает кнопка «Идти» через moveTo.
+    expect(travelMap).toContain("onClick={moveToSelected}");
+    expect(
+      travelMap.match(/runAction\(restAt\(travel, node\.id, profile\)\)/g)
+        ?.length ?? 0,
+    ).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe("интерфейс, интеграция, CSS и документация этапа 3", () => {
   it("TravelMap: RTS-карта по шаблону героев, узлы-карты, туман, HUD, панель и диалоги", () => {
     for (const phrase of [
@@ -1476,6 +1621,7 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-world",
       "travel-landmark",
       "travel-tooltip",
+      "travel-tooltip__stakes",
       'role="tooltip"',
       "travel-zoom-btn",
       "travel-region-badge",
@@ -1525,9 +1671,9 @@ describe("интерфейс, интеграция, CSS и документац�
       "Главное меню",
       "Колода",
       "Новый поход",
-      "В путь",
+      "Идти (стоимость:",
       "В бой",
-      "Торговать",
+      "Купить/продать",
       "Отдохнуть у костра",
       "Прикоснуться к алтарю",
       "Выслушать и выбрать",

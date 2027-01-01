@@ -21393,6 +21393,45 @@ html {
   line-height: 1.34;
 }
 
+.travel-tooltip__stakes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin: 0 0 0.22rem;
+  padding: 0.22rem 0.28rem;
+  border: 1px solid rgba(201, 168, 108, 0.2);
+  border-radius: 0.22rem;
+  background: rgba(201, 168, 108, 0.06);
+  font-size: 0.6rem;
+  line-height: 1.28;
+}
+
+.travel-tooltip__reward,
+.travel-tooltip__penalty,
+.travel-tooltip__ambush {
+  margin: 0;
+}
+
+.travel-tooltip__reward {
+  color: #c6e2b2;
+}
+
+.travel-tooltip__penalty {
+  color: #f0b79b;
+}
+
+.travel-tooltip__stakes span {
+  color: #c9a86c;
+  font-weight: 700;
+}
+
+.travel-tooltip__ambush {
+  margin-bottom: 0.2rem;
+  color: #f0cf7a;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
 .travel-tooltip__step {
   margin: 0;
   padding-top: 0.2rem;

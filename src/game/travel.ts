@@ -60,6 +60,8 @@ export type TravelNodeInfo = {
   quote?: TravelQuote;
   bossId?: BossId;
   requiresClues?: number;
+  /** Шанс засады в процентах (0…100); показывается в тултипе узла. */
+  ambushChance?: number;
 };
 
 export type TravelEventEffects = {
@@ -303,6 +305,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     neighbors: ["tavern", "forest-camp", "forest-glade"],
     description:
       "Тропа в Тёмный лес уходит под сень. Кто-то следит из-под крон, и дорогу преграждают клинки.",
+    ambushChance: 35,
   },
   {
     id: "forest-camp",
@@ -365,6 +368,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     neighbors: ["forest-camp", "forest-boss"],
     description:
       "Оборотень с волчьей стаей перекрыл лесную дорогу. Здесь легко остаться без припасов и без головы.",
+    ambushChance: 45,
   },
   {
     id: "forest-boss",
@@ -382,6 +386,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
       text: "Ты пришёл с огнём Инквизиции? Тогда роща ответит.",
     },
     bossId: "druid",
+    ambushChance: 50,
   },
   {
     id: "city-gate",
@@ -468,6 +473,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     neighbors: ["city-market", "city-altar", "city-boss"],
     description:
       "Охотник за кровью устроил засаду в переулке. Его трофей — чужие страхи.",
+    ambushChance: 40,
   },
   {
     id: "city-boss",
@@ -485,6 +491,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
       text: "Кровь ночи не делится властью с чужаками.",
     },
     bossId: "vampire",
+    ambushChance: 50,
   },
   {
     id: "pass-camp",
@@ -519,6 +526,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     ],
     description:
       "Узкая тропа над пропастью: камни осыпаются под ногами, а впереди уже ждут чужие клинки.",
+    ambushChance: 30,
   },
   {
     id: "pass-event",
@@ -559,6 +567,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     neighbors: ["pass-ridge", "ruins-market", "ruins-altar"],
     description:
       "Нежить в ржавых латах охраняет пролом в древней стене. За ней начинаются владения купца.",
+    ambushChance: 40,
   },
   {
     id: "ruins-market",
@@ -609,6 +618,7 @@ export const TRAVEL_NODES: readonly TravelNodeInfo[] = [
     },
     bossId: "merchant",
     requiresClues: TRAVEL_FINAL_CLUES,
+    ambushChance: 55,
   },
 ];
 
@@ -821,6 +831,122 @@ export function isBattleNode(node: TravelNodeInfo): boolean {
 
 export function travelNodeThreat(node: TravelNodeInfo): number {
   return TRAVEL_THREAT[node.type];
+}
+
+const STAKE_EFFECT_WORDS: Record<
+  keyof TravelEventEffects,
+  { one: string; many: string }
+> = {
+  gold: { one: "золото", many: "золота" },
+  essence: { one: "эссенция", many: "эссенции" },
+  clues: { one: "улика", many: "улик" },
+  health: { one: "здоровье", many: "здоровья" },
+  vigor: { one: "сила", many: "сил" },
+  candles: { one: "свеча", many: "свечей" },
+  provisions: { one: "провизия", many: "провизии" },
+};
+
+function formatStakeEffects(
+  effects: TravelEventEffects,
+  sign: 1 | -1,
+): string[] {
+  const parts: string[] = [];
+  for (const key of Object.keys(
+    STAKE_EFFECT_WORDS,
+  ) as (keyof TravelEventEffects)[]) {
+    const value = effects[key];
+    if (!value || Math.sign(value) !== sign) continue;
+    const abs = Math.abs(value);
+    const words = STAKE_EFFECT_WORDS[key];
+    parts.push(
+      `${sign > 0 ? "+" : "−"}${abs} ${abs === 1 ? words.one : words.many}`,
+    );
+  }
+  return parts;
+}
+
+export type TravelNodeStakes = {
+  reward: string;
+  penalty: string;
+};
+
+/** Короткая сводка награды и расплаты узла для тултипа. */
+export function getTravelNodeStakes(nodeId: string): TravelNodeStakes {
+  const node = getTravelNode(nodeId);
+  if (!node) return { reward: "", penalty: "" };
+  if (isBattleNode(node)) {
+    const reward =
+      TRAVEL_BATTLE_REWARD[node.type as "battle" | "elite" | "boss"];
+    const rewardParts = [`+${reward.gold} золота`];
+    if (reward.essence > 0) rewardParts.push(`+${reward.essence} эссенции`);
+    if (reward.levels > 0) rewardParts.push(`+${reward.levels} уровень`);
+    return {
+      reward: `Победа: ${rewardParts.join(", ")}`,
+      penalty: `Поражение: −${TRAVEL_DEFEAT_HEALTH} здоровья; при 0 — возврат в таверну и −${TRAVEL_DEFEAT_GOLD} золота`,
+    };
+  }
+  switch (node.type) {
+    case "tavern":
+      return {
+        reward: `Ночлег: здоровье и силы до максимума, +${TRAVEL_TAVERN_CANDLES} свечи, +${TRAVEL_TAVERN_PROVISIONS} провизии`,
+        penalty: `Ночлег стоит ${TRAVEL_TAVERN_REST_GOLD} золота`,
+      };
+    case "camp":
+      return {
+        reward: `Отдых: +${TRAVEL_CAMP_HEALTH} здоровья, +${TRAVEL_CAMP_VIGOR} силы, +${TRAVEL_CAMP_CANDLES} свеча, +${TRAVEL_CAMP_PROVISIONS} провизии`,
+        penalty: "Отдых один раз на узел",
+      };
+    case "market":
+      return {
+        reward: "Припасы, зелья, настой, эссенция и усиление героя",
+        penalty: `Покупки за золото; продажа эссенции +${TRAVEL_SELL_ESSENCE_GOLD} золота`,
+      };
+    case "altar":
+      return {
+        reward: `Путь Леса: +1 к силе героя за ${TRAVEL_ALTAR_FOREST_ESSENCE} эссенцию; Путь Крови: +1 эссенция и +1 обет`,
+        penalty: `Путь Крови: −${TRAVEL_ALTAR_BLOOD_HEALTH} здоровья; выбор один на узел`,
+      };
+    case "event": {
+      const event = getTravelEvent(node.id);
+      if (!event) return { reward: "", penalty: "" };
+      const rewards = new Set<string>();
+      const penalties = new Set<string>();
+      for (const choice of event.choices) {
+        for (const part of formatStakeEffects(choice.effects, 1)) {
+          rewards.add(part);
+        }
+        for (const part of formatStakeEffects(choice.effects, -1)) {
+          penalties.add(part);
+        }
+      }
+      return {
+        reward: [...rewards].join(", ") || "Сюжетный выбор",
+        penalty: [...penalties].join(", ") || "Без расплаты",
+      };
+    }
+    default:
+      return { reward: "", penalty: "" };
+  }
+}
+
+/** Кратчайшее число шагов по дорогам от текущего узла (Infinity — недостижим). */
+export function travelNodeDistance(state: TravelState, nodeId: string): number {
+  if (!NODE_ID_SET.has(nodeId)) return Number.POSITIVE_INFINITY;
+  const distances = new Map<string, number>([[state.currentId, 0]]);
+  const queue: string[] = [state.currentId];
+  for (let index = 0; index < queue.length; index += 1) {
+    const id = queue[index];
+    const distance = distances.get(id) ?? 0;
+    if (id === nodeId) return distance;
+    const node = getTravelNode(id);
+    if (!node) continue;
+    for (const neighbor of node.neighbors) {
+      if (distances.has(neighbor)) continue;
+      distances.set(neighbor, distance + 1);
+      queue.push(neighbor);
+    }
+  }
+  return Number.POSITIVE_INFINITY;
 }
 
 /** Логическое поле карты (x/y 0…100) переводится в мир 1000×640 наклонной аксонометрией. */
@@ -1043,58 +1169,91 @@ export function sanitizeTravelState(value: unknown): TravelState {
     : [];
   const log = logSource.length > 0 ? logSource : base.log;
 
+  const orderedVisited = orderedNodes(visited);
+  const orderedRevealed = orderedNodes(revealedSet);
+  const orderedCleared = orderedNodes(cleared);
+  const orderedRested = orderedNodes(rested);
+  const orderedBreathers = orderedNodes(breathers);
+  const bloodOath = clampInt(
+    typeof source.bloodOath === "number" ? source.bloodOath : 0,
+    0,
+    TRAVEL_MAX_BLOOD_OATH,
+  );
+  const clues = clampInt(
+    typeof source.clues === "number" ? source.clues : 0,
+    0,
+    TRAVEL_MAX_CLUES,
+  );
+  let candles = clampInt(
+    typeof source.candles === "number" ? source.candles : base.candles,
+    0,
+    TRAVEL_MAX_CANDLES,
+  );
+  let provisions = clampInt(
+    typeof source.provisions === "number" ? source.provisions : base.provisions,
+    0,
+    TRAVEL_MAX_PROVISIONS,
+  );
+  let health = clampInt(
+    typeof source.health === "number" ? source.health : base.health,
+    0,
+    TRAVEL_MAX_HEALTH,
+  );
+  let vigor = clampInt(
+    typeof source.vigor === "number" ? source.vigor : base.vigor,
+    0,
+    TRAVEL_MAX_VIGOR,
+  );
+  const steps = clampInt(
+    typeof source.steps === "number" ? source.steps : 0,
+    0,
+    Number.MAX_SAFE_INTEGER,
+  );
+  const victories = clampInt(
+    typeof source.victories === "number" ? source.victories : 0,
+    0,
+    Number.MAX_SAFE_INTEGER,
+  );
+
+  // Испорченный/устаревший старт у таверны (0 свечей или 0 сил до первого шага)
+  // лечим стартовыми припасами, но не трогаем честные нули в середине похода.
+  const pristineStart =
+    currentId === TRAVEL_START_NODE &&
+    orderedVisited.length === 1 &&
+    orderedVisited[0] === TRAVEL_START_NODE &&
+    orderedCleared.length === 0 &&
+    orderedRested.length === 0 &&
+    orderedBreathers.length === 0 &&
+    Object.keys(altarChoices).length === 0 &&
+    Object.keys(eventChoices).length === 0 &&
+    Object.keys(upgrades).length === 0 &&
+    steps === 0 &&
+    victories === 0;
+  if (pristineStart) {
+    if (candles < 1) candles = TRAVEL_START_CANDLES;
+    if (vigor < 1) vigor = TRAVEL_START_VIGOR;
+    if (provisions < 1) provisions = TRAVEL_START_PROVISIONS;
+    if (health < 1) health = TRAVEL_START_HEALTH;
+  }
+
   return {
     currentId,
-    visited: orderedNodes(visited),
-    revealed: orderedNodes(revealedSet),
-    cleared: orderedNodes(cleared),
-    rested: orderedNodes(rested),
-    breathers: orderedNodes(breathers),
+    visited: orderedVisited,
+    revealed: orderedRevealed,
+    cleared: orderedCleared,
+    rested: orderedRested,
+    breathers: orderedBreathers,
     altarChoices,
     eventChoices,
     upgrades,
-    bloodOath: clampInt(
-      typeof source.bloodOath === "number" ? source.bloodOath : 0,
-      0,
-      TRAVEL_MAX_BLOOD_OATH,
-    ),
-    clues: clampInt(
-      typeof source.clues === "number" ? source.clues : 0,
-      0,
-      TRAVEL_MAX_CLUES,
-    ),
-    candles: clampInt(
-      typeof source.candles === "number" ? source.candles : base.candles,
-      0,
-      TRAVEL_MAX_CANDLES,
-    ),
-    provisions: clampInt(
-      typeof source.provisions === "number"
-        ? source.provisions
-        : base.provisions,
-      0,
-      TRAVEL_MAX_PROVISIONS,
-    ),
-    health: clampInt(
-      typeof source.health === "number" ? source.health : base.health,
-      0,
-      TRAVEL_MAX_HEALTH,
-    ),
-    vigor: clampInt(
-      typeof source.vigor === "number" ? source.vigor : base.vigor,
-      0,
-      TRAVEL_MAX_VIGOR,
-    ),
-    steps: clampInt(
-      typeof source.steps === "number" ? source.steps : 0,
-      0,
-      Number.MAX_SAFE_INTEGER,
-    ),
-    victories: clampInt(
-      typeof source.victories === "number" ? source.victories : 0,
-      0,
-      Number.MAX_SAFE_INTEGER,
-    ),
+    bloodOath,
+    clues,
+    candles,
+    provisions,
+    health,
+    vigor,
+    steps,
+    victories,
     log,
   };
 }

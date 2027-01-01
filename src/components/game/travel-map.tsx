@@ -39,6 +39,7 @@ import {
   getCardDisplayName,
   getTravelEvent,
   getTravelNode,
+  getTravelNodeStakes,
   getTravelNodeType,
   getTravelRegion,
   getTravelSnapshot,
@@ -125,6 +126,22 @@ function formatMoveCost(cost: TravelStepCost): string {
   if (cost.provisions > 0) parts.push(`${cost.provisions} 🍖`);
   if (cost.gold > 0) parts.push(`${cost.gold} золота`);
   return parts.join(" · ");
+}
+
+function pluralRu(count: number, one: string, few: string, many: string) {
+  const mod10 = Math.abs(count) % 10;
+  const mod100 = Math.abs(count) % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+/** Стоимость шага в словах для кнопки «Идти»: «1 свеча / 1 сила». */
+function formatStepCostWords(cost: TravelStepCost): string {
+  return [
+    `${cost.candles} ${pluralRu(cost.candles, "свеча", "свечи", "свечей")}`,
+    `${cost.vigor} ${pluralRu(cost.vigor, "сила", "силы", "сил")}`,
+  ].join(" / ");
 }
 
 const REGION_LABEL_AT: Record<TravelRegionId, { x: number; y: number }> = {
@@ -342,6 +359,8 @@ export function TravelMap({
           regionInfo: getTravelRegion(hoveredNode.region),
           threat: TRAVEL_THREAT[hoveredNode.type],
           statusLabel: stateLabel(travel, hoveredNode),
+          stakes: getTravelNodeStakes(hoveredNode.id),
+          ambushChance: hoveredNode.ambushChance,
           check,
           adjacent,
           atCurrent: hoveredNode.id === travel.currentId,
@@ -432,26 +451,8 @@ export function TravelMap({
   };
 
   const chooseNode = (node: TravelNodeInfo) => {
-    setSelectedId(node.id);
-    if (node.id === travel.currentId) {
-      setNotice({ text: `Вы здесь: ${node.name}.`, kind: "info" });
-      return;
-    }
     if (!travel.revealed.includes(node.id)) return;
-    const adjacent = currentTravelNode.neighbors.includes(node.id);
-    if (!adjacent) {
-      setNotice({
-        text: "Узел не соседний с текущим. Двигайтесь по дорогам шаг за шагом.",
-        kind: "info",
-      });
-      return;
-    }
-    const result = moveTo(travel, node.id, profile);
-    if (result.ok) {
-      runAction(result, () => setSelectedId(node.id));
-    } else {
-      setNotice({ text: result.message, kind: "warn" });
-    }
+    setSelectedId(node.id);
   };
 
   const moveToSelected = () => {
@@ -654,7 +655,7 @@ export function TravelMap({
             className="travel-btn travel-btn--primary"
             onClick={() => openDialog("market")}
           >
-            Торговать
+            Купить/продать
           </button>
           <p className="travel-hint">
             Припасы, эссенция, усиление героев и продажа эссенции. Золото и
@@ -766,7 +767,7 @@ export function TravelMap({
             disabled={!moveCheck.ok}
             onClick={moveToSelected}
           >
-            В путь · {formatMoveCost(moveCheck.cost)}
+            Идти (стоимость: {formatStepCostWords(moveCheck.cost)})
           </button>
           <p
             className={`travel-hint ${moveCheck.ok ? "" : "travel-hint--warn"}`}
@@ -775,8 +776,8 @@ export function TravelMap({
               ? moveCheck.cost.usesGoldForProvisions
                 ? "Провизии нет: вместо неё оплата 4 золота."
                 : moveCheck.cost.gold > 0
-                  ? `Включая пошлину региона ${getTravelRegion(selectedNode.region).name}: ${moveCheck.cost.gold} золота.`
-                  : "Внутри региона пошлины нет."
+                  ? `Провизия: ${moveCheck.cost.provisions}. Включая пошлину региона ${getTravelRegion(selectedNode.region).name}: ${moveCheck.cost.gold} золота.`
+                  : `Провизия: ${moveCheck.cost.provisions}. Внутри региона пошлины нет.`
               : moveCheck.reason}
           </p>
           {!moveCheck.ok ? renderBreatherAction(false) : null}
@@ -1104,6 +1105,25 @@ export function TravelMap({
                       <p className="travel-tooltip__desc">
                         {tooltip.node.description}
                       </p>
+                      {tooltip.stakes.reward || tooltip.stakes.penalty ? (
+                        <div className="travel-tooltip__stakes">
+                          {tooltip.stakes.reward ? (
+                            <p className="travel-tooltip__reward">
+                              <span>Награда:</span> {tooltip.stakes.reward}
+                            </p>
+                          ) : null}
+                          {tooltip.stakes.penalty ? (
+                            <p className="travel-tooltip__penalty">
+                              <span>Расплата:</span> {tooltip.stakes.penalty}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {tooltip.ambushChance !== undefined ? (
+                        <p className="travel-tooltip__ambush">
+                          Шанс засады: {tooltip.ambushChance}%
+                        </p>
+                      ) : null}
                       <p
                         className={`travel-tooltip__step${
                           !tooltip.atCurrent &&
