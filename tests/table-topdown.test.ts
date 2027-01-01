@@ -2620,8 +2620,8 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(compact).not.toContain("88vw");
   });
 
-  it("канон размеров: карта руки крупнее поля, без scale(), читаемые сила и иконки, имя в две строки", () => {
-    const marker = "Канон карт 2026-12-27: рука крупнее поля";
+  it("канон размеров: рука читаемая, карта поля снова растёт от высоты ряда, без scale()", () => {
+    const marker = "Канон карт 2026-12-27: рука читаемая, поле от высоты ряда";
     const start = css.lastIndexOf(marker);
     expect(start).toBeGreaterThan(0);
     const end = css.indexOf("одна внешняя рамка 2px", start);
@@ -2629,11 +2629,23 @@ describe("Деревянный стол в духе Gwent", () => {
     const block = css.slice(start, end);
     const flat = block.replace(/\s+/g, " ");
 
+    const rowStart = css.indexOf("Карты на поле — крупные");
+    const rowEnd = css.indexOf("Дождь:", rowStart);
+    const rowBlock = css.slice(rowStart, rowEnd).replace(/\s+/g, " ");
+    expect(rowBlock).toContain("height: calc(100% - 0.5rem) !important;");
+    expect(rowBlock).toContain("aspect-ratio: 4 / 5.4 !important;");
+    expect(rowBlock).toContain("min-height: 6.2rem !important;");
+
     expect(flat).toContain("--hand-card-w: clamp(120px, 13vh, 165px);");
     expect(flat).toContain("--hand-card-w: clamp(150px, 16vh, 190px);");
     expect(flat).toContain("--hand-card-w: clamp(90px, 9vh, 115px);");
-    expect(flat).toContain("height: clamp(4.2rem, 9vh, 5.2rem) !important;");
-    expect(flat).toContain("aspect-ratio: 4 / 5.4 !important;");
+    expect(flat).not.toContain(
+      "height: clamp(4.2rem, 9vh, 5.2rem) !important;",
+    );
+    expect(flat).not.toContain(
+      "height: clamp(3.2rem, 7vh, 3.8rem) !important;",
+    );
+    expect(flat).not.toContain("aspect-ratio: 4 / 5.4 !important;");
     expect(flat).toContain("transform: none !important;");
     expect(flat).toContain("font-variant-numeric: tabular-nums;");
     expect(flat).toContain("font-weight: 900;");
@@ -2647,16 +2659,18 @@ describe("Деревянный стол в духе Gwent", () => {
     expect(flat).not.toContain("scale(");
     expect(flat).not.toMatch(/filter:\s*(?:blur|brightness|saturate)/);
 
-    const compactStart = css.indexOf("Крупная рука и компактное поле");
+    const compactStart = css.indexOf("Крупная рука и поле от высоты ряда");
     const compactEnd = css.indexOf("Туманные ряды", compactStart);
     const compact = css.slice(compactStart, compactEnd);
     const compactFlat = compact.replace(/\s+/g, " ");
     expect(compactFlat).toContain("--hand-card-w: clamp(86px, 10.5vh, 104px);");
     expect(compactFlat).toContain("--hand-card-w: clamp(110px, 13vh, 130px);");
     expect(compactFlat).toContain("--hand-card-w: clamp(72px, 8.5vh, 88px);");
-    expect(compactFlat).toContain(
+    expect(compactFlat).not.toContain(
       "height: clamp(3.2rem, 7vh, 3.8rem) !important;",
     );
+    expect(compactFlat).not.toContain("height: clamp(4.2rem");
+    expect(compactFlat).toContain("--power-size: 1.1rem;");
   });
 
   it("муллиган перед первым раундом: экран замены, выбор до 3 карт, «Подтвердить» и «Пропустить»", () => {
