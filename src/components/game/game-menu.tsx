@@ -132,6 +132,8 @@ export function GameMenu({
   const [screen, setScreen] = useState<MenuScreen>("home");
   const screenRef = useRef<MenuScreen>("home");
   const travelInitRef = useRef(false);
+  const bookReturnRef = useRef<"home" | "travel">("home");
+  const [bookReturn, setBookReturn] = useState<"home" | "travel">("home");
   const profile = useSyncExternalStore(
     subscribeMenuProfile,
     getMenuProfileSnapshot,
@@ -167,8 +169,9 @@ export function GameMenu({
       if (screenRef.current === "book") {
         setHoverCard(null);
         setFocusCard(null);
-        setScreen("home");
-        screenRef.current = "home";
+        const back = bookReturnRef.current === "travel" ? "travel" : "home";
+        setScreen(back);
+        screenRef.current = back;
         return true;
       }
       if (screenRef.current === "travel") {
@@ -429,6 +432,9 @@ export function GameMenu({
     setHoverCard(null);
     setFocusCard(null);
     setZoom(null);
+    const returnTo = screenRef.current === "travel" ? "travel" : "home";
+    bookReturnRef.current = returnTo;
+    setBookReturn(returnTo);
     screenRef.current = "book";
     setScreen("book");
     setTab(nextTab);
@@ -450,6 +456,14 @@ export function GameMenu({
     setZoom(null);
     screenRef.current = "home";
     setScreen("home");
+  };
+
+  const leaveBook = () => {
+    if (bookReturnRef.current === "travel") {
+      openTravel();
+    } else {
+      goHome();
+    }
   };
 
   const startNewJourney = () => {
@@ -980,9 +994,10 @@ export function GameMenu({
                 <button
                   type="button"
                   className="btn-ghost book-home-btn"
-                  onClick={goHome}
+                  onClick={leaveBook}
                 >
-                  <span aria-hidden="true">←</span> Главное меню
+                  <span aria-hidden="true">←</span>{" "}
+                  {bookReturn === "travel" ? "К карте" : "Главное меню"}
                 </button>
                 <span
                   className={`deck-status ${problem ? "deck-status--wait" : ""}`}

@@ -2,7 +2,13 @@
 
 /* eslint-disable @next/next/no-img-element -- иллюстрации героев — локальные статические JPEG из public/heroes, оптимизатор Next для них не нужен */
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { BOSS_CONFIGS, bossForStyle } from "../../game/bosses";
 import { cardArt, cardById } from "../../game/cards";
 import type { Side } from "../../game/cards";
@@ -11,6 +17,7 @@ import {
   TRAVEL_ALTAR_CHOICES,
   TRAVEL_ALTAR_BLOOD_HEALTH,
   TRAVEL_ALTAR_FOREST_ESSENCE,
+  TRAVEL_BATTLE_REWARD,
   TRAVEL_MARKET_ITEMS,
   TRAVEL_MAX_BLOOD_OATH,
   TRAVEL_MAX_CANDLES,
@@ -20,11 +27,13 @@ import {
   TRAVEL_MAX_VIGOR,
   TRAVEL_NODES,
   TRAVEL_NODE_COUNT,
-  TRAVEL_REGION_BOUNDS,
   TRAVEL_REGIONS,
   TRAVEL_TAVERN_REST_GOLD,
   TRAVEL_THREAT,
+  TRAVEL_WORLD_HEIGHT,
+  TRAVEL_WORLD_WIDTH,
   canMoveTo,
+  canTakeBreather,
   canTradeAtMarket,
   chooseAltar,
   getCardDisplayName,
@@ -34,22 +43,33 @@ import {
   getTravelRegion,
   getTravelSnapshot,
   getTravelServerSnapshot,
+  isBattleNode,
   isHeroCardId,
   isJourneyComplete,
   isNodeResolved,
   marketTrade,
   moveTo,
+  projectTravelPoint,
   resetTravelState,
   resolveEvent,
   restAt,
   saveTravelState,
   subscribeTravel,
+  takeBreather,
   travelNodeStatus,
   type TravelEventEffects,
   type TravelNodeInfo,
+  type TravelRegionId,
   type TravelState,
   type TravelStepCost,
 } from "../../game/travel";
+import {
+  TravelGround,
+  TravelHeroToken,
+  TravelLandmark,
+  TravelResourceIcon,
+  type TravelResourceKind,
+} from "./travel-landmarks";
 
 type TravelMapProps = {
   profile: MenuProfile;
@@ -101,11 +121,42 @@ function formatEffects(effects: TravelEventEffects): string {
 }
 
 function formatMoveCost(cost: TravelStepCost): string {
-  const parts: string[] = [`${cost.candles} 🕯`];
+  const parts: string[] = [`${cost.candles} 🕯`, `${cost.vigor} ⚡`];
   if (cost.provisions > 0) parts.push(`${cost.provisions} 🍖`);
   if (cost.gold > 0) parts.push(`${cost.gold} золота`);
   return parts.join(" · ");
 }
+
+const REGION_LABEL_AT: Record<TravelRegionId, { x: number; y: number }> = {
+  tavern: { x: 150, y: 100 },
+  forest: { x: 305, y: 115 },
+  city: { x: 585, y: 88 },
+  pass: { x: 924, y: 204 },
+  ruins: { x: 822, y: 536 },
+};
+
+const ZOOM_STEPS = [1, 1.25, 1.5] as const;
+
+function worldPercent(x: number, y: number) {
+  return {
+    left: `${(x / TRAVEL_WORLD_WIDTH) * 100}%`,
+    top: `${(y / TRAVEL_WORLD_HEIGHT) * 100}%`,
+  };
+}
+
+function projectedPercent(x: number, y: number) {
+  const point = projectTravelPoint(x, y);
+  return worldPercent(point.x, point.y);
+}
+
+type ResourceItem = {
+  stat: string;
+  kind: TravelResourceKind;
+  label: string;
+  value: string;
+  title: string;
+  modifier?: string;
+};
 
 function roundLabel(round: TravelNodeInfo): string | null {
   const icon = getTravelNodeType(round.type).icon;
@@ -137,8 +188,14 @@ export function TravelMap({
   const [dialog, setDialog] = useState<TravelDialog>(null);
   const [pickMode, setPickMode] = useState<PickMode>(null);
   const [eventResult, setEventResult] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [marching, setMarching] = useState(false);
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const caravanRef = useRef<HTMLSpanElement | null>(null);
+  const prevCurrentRef = useRef(travel.currentId);
   const [notice, setNotice] = useState<Notice>({
-    text: "Выберите соседний открытый узел на карте или изучите текущий.",
+    text: "Кликните по открытому соседнему узлу, чтобы отправить героя в путь, или изучите текущий.",
     kind: "info",
   });
 
@@ -151,7 +208,6 @@ export function TravelMap({
   const selectedType = getTravelNodeType(selectedNode.type);
   const selectedRegion = getTravelRegion(selectedNode.region);
   const selectedStatus = travelNodeStatus(travel, selectedNode.id);
-  const selectedResolved = isNodeResolved(travel, selectedNode.id);
   const atCurrent = selectedNode.id === travel.currentId;
   const moveCheck = canMoveTo(travel, selectedNode.id, profile);
   const complete = isJourneyComplete(travel);
@@ -183,9 +239,115 @@ export function TravelMap({
   const battleBoss = selectedNode.bossId
     ? BOSS_CONFIGS[selectedNode.bossId]
     : bossForStyle(profile.style);
-  const selectedNeighbors = selectedNode.neighbors
-    .map((id) => getTravelNode(id))
-    .filter((node): node is TravelNodeInfo => Boolean(node));
+  const currentTravelNode = getTravelNode(travel.currentId) ?? TRAVEL_NODES[0];
+  const currentRegion = getTravelRegion(currentTravelNode.region);
+  const breatherCheck = canTakeBreather(travel, profile);
+  const currentPoint = projectTravelPoint(
+    currentTravelNode.x,
+    currentTravelNode.y,
+  );
+  const heroLeft = `${(currentPoint.x / TRAVEL_WORLD_WIDTH) * 100}%`;
+  const heroTop = `${(currentPoint.y / TRAVEL_WORLD_HEIGHT) * 100}%`;
+  const cameraTx =
+    zoom > 1 ? -zoom * (currentPoint.x / TRAVEL_WORLD_WIDTH - 0.5) * 100 : 0;
+  const cameraTy =
+    zoom > 1 ? -zoom * (currentPoint.y / TRAVEL_WORLD_HEIGHT - 0.5) * 100 : 0;
+  const cameraStyle = {
+    transform: `translate(${cameraTx.toFixed(2)}%, ${cameraTy.toFixed(2)}%) scale(${zoom})`,
+  };
+  const resources: ResourceItem[] = [
+    {
+      stat: "candles",
+      kind: "candles",
+      label: "Свечи",
+      value: `${travel.candles}/${TRAVEL_MAX_CANDLES}`,
+      title: "Свечи: шаг стоит 1 свечу; максимум 9",
+    },
+    {
+      stat: "provisions",
+      kind: "provisions",
+      label: "Провизия",
+      value: `${travel.provisions}/${TRAVEL_MAX_PROVISIONS}`,
+      title: "Провизия: шаг стоит 1 провизию или 4 золота; максимум 9",
+    },
+    {
+      stat: "health",
+      kind: "health",
+      label: "Здоровье",
+      value: `${travel.health}/${TRAVEL_MAX_HEALTH}`,
+      title: "Здоровье: при 0 отряд возвращается в таверну; максимум 10",
+    },
+    {
+      stat: "vigor",
+      kind: "vigor",
+      label: "Силы",
+      value: `${travel.vigor}/${TRAVEL_MAX_VIGOR}`,
+      title:
+        "Силы: шаг стоит 1 силу; восстанавливаются у костра, в таверне и передышкой; максимум 6",
+    },
+    {
+      stat: "clues",
+      kind: "clues",
+      label: "Улики",
+      value: `${travel.clues}/2`,
+      title: "Улики: 2 нужны для входа к финальному боссу",
+    },
+    {
+      stat: "gold",
+      kind: "gold",
+      label: "Золото",
+      value: `${profile.gold}`,
+      title: "Золото профиля: общее для карты, базара и кузнеца",
+      modifier: "gold",
+    },
+    {
+      stat: "essence",
+      kind: "essence",
+      label: "Эссенция",
+      value: `${profile.essence}`,
+      title: "Тёмная эссенция и древесный сок: редкий ресурс алтарей и кузнеца",
+      modifier: "essence",
+    },
+  ];
+  if (travel.bloodOath > 0) {
+    resources.push({
+      stat: "blood-oath",
+      kind: "oath",
+      label: "Обет",
+      value: `${travel.bloodOath}/${TRAVEL_MAX_BLOOD_OATH}`,
+      title: "Кровавый обет: +5 золота за уровень к каждой победе",
+      modifier: "oath",
+    });
+  }
+  const hoveredNode =
+    hoverId && travel.revealed.includes(hoverId)
+      ? getTravelNode(hoverId)
+      : undefined;
+  const tooltip = hoveredNode
+    ? (() => {
+        const point = projectTravelPoint(hoveredNode.x, hoveredNode.y);
+        const left = Math.min(
+          88,
+          Math.max(12, (point.x / TRAVEL_WORLD_WIDTH) * 100),
+        );
+        const top = (point.y / TRAVEL_WORLD_HEIGHT) * 100;
+        const adjacent = currentTravelNode.neighbors.includes(hoveredNode.id);
+        const check = canMoveTo(travel, hoveredNode.id, profile);
+        return {
+          node: hoveredNode,
+          left: `${left}%`,
+          top: `${top}%`,
+          below: point.y < 205,
+          typeInfo: getTravelNodeType(hoveredNode.type),
+          regionInfo: getTravelRegion(hoveredNode.region),
+          threat: TRAVEL_THREAT[hoveredNode.type],
+          statusLabel: stateLabel(travel, hoveredNode),
+          check,
+          adjacent,
+          atCurrent: hoveredNode.id === travel.currentId,
+        };
+      })()
+    : null;
 
   useEffect(() => {
     if (!dialog) return;
@@ -198,6 +360,50 @@ export function TravelMap({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dialog]);
+
+  useEffect(() => {
+    const previousId = prevCurrentRef.current;
+    prevCurrentRef.current = travel.currentId;
+    if (previousId === travel.currentId) return;
+    const el = caravanRef.current;
+    const world = worldRef.current;
+    if (!el || !world || typeof el.animate !== "function") return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const fromNode = getTravelNode(previousId);
+    const toNode = getTravelNode(travel.currentId);
+    if (!fromNode || !toNode) return;
+    const a = projectTravelPoint(fromNode.x, fromNode.y);
+    const b = projectTravelPoint(toNode.x, toNode.y);
+    const dx = ((b.x - a.x) / TRAVEL_WORLD_WIDTH) * world.clientWidth;
+    const dy = ((b.y - a.y) / TRAVEL_WORLD_HEIGHT) * world.clientHeight;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    setMarching(true);
+    const animation = el.animate(
+      [
+        { transform: `translate(${-dx}px, ${-dy}px)` },
+        {
+          transform: `translate(${-dx * 0.42}px, ${-dy * 0.42 - 18}px)`,
+          offset: 0.5,
+        },
+        { transform: "translate(0px, 0px)" },
+      ],
+      { duration: 560, easing: "cubic-bezier(0.3, 0.72, 0.36, 1)" },
+    );
+    const finish = () => setMarching(false);
+    animation.onfinish = finish;
+    animation.oncancel = finish;
+    return () => {
+      animation.onfinish = null;
+      animation.oncancel = null;
+      animation.cancel();
+      setMarching(false);
+    };
+  }, [travel.currentId]);
 
   const adopt = (
     nextState: TravelState,
@@ -227,6 +433,25 @@ export function TravelMap({
 
   const chooseNode = (node: TravelNodeInfo) => {
     setSelectedId(node.id);
+    if (node.id === travel.currentId) {
+      setNotice({ text: `Вы здесь: ${node.name}.`, kind: "info" });
+      return;
+    }
+    if (!travel.revealed.includes(node.id)) return;
+    const adjacent = currentTravelNode.neighbors.includes(node.id);
+    if (!adjacent) {
+      setNotice({
+        text: "Узел не соседний с текущим. Двигайтесь по дорогам шаг за шагом.",
+        kind: "info",
+      });
+      return;
+    }
+    const result = moveTo(travel, node.id, profile);
+    if (result.ok) {
+      runAction(result, () => setSelectedId(node.id));
+    } else {
+      setNotice({ text: result.message, kind: "warn" });
+    }
   };
 
   const moveToSelected = () => {
@@ -237,6 +462,19 @@ export function TravelMap({
   const moveToNeighbor = (node: TravelNodeInfo) => {
     const result = moveTo(travel, node.id, profile);
     runAction(result, () => setSelectedId(node.id));
+  };
+
+  const takeRoadBreather = () => {
+    runAction(takeBreather(travel, profile));
+  };
+
+  const changeZoom = (delta: number) => {
+    const index = ZOOM_STEPS.findIndex((step) => step === zoom);
+    const nextIndex = Math.min(
+      ZOOM_STEPS.length - 1,
+      Math.max(0, (index < 0 ? 0 : index) + delta),
+    );
+    setZoom(ZOOM_STEPS[nextIndex]);
   };
 
   const openDialog = (next: TravelDialog) => {
@@ -482,12 +720,37 @@ export function TravelMap({
     return renderBattleAction(node);
   };
 
+  const renderBreatherAction = (withHint: boolean) => {
+    if (!breatherCheck.ok) return null;
+    return (
+      <>
+        <button
+          type="button"
+          className="travel-btn travel-btn--breather"
+          onClick={takeRoadBreather}
+        >
+          Передышка у дороги
+        </button>
+        {withHint ? (
+          <p className="travel-hint">
+            Привал у дороги: +2 силы, +1 свеча, +1 провизия. Один раз на узел.
+          </p>
+        ) : null}
+      </>
+    );
+  };
+
   const renderSelectedActions = () => {
-    if (atCurrent) return renderCurrentActions(selectedNode);
-    if (travel.revealed.includes(selectedNode.id)) {
-      const adjacent = getTravelNode(travel.currentId)?.neighbors.includes(
-        selectedNode.id,
+    if (atCurrent) {
+      return (
+        <>
+          {renderCurrentActions(selectedNode)}
+          {renderBreatherAction(true)}
+        </>
       );
+    }
+    if (travel.revealed.includes(selectedNode.id)) {
+      const adjacent = currentTravelNode.neighbors.includes(selectedNode.id);
       if (!adjacent) {
         return (
           <p className="travel-hint">
@@ -516,6 +779,7 @@ export function TravelMap({
                   : "Внутри региона пошлины нет."
               : moveCheck.reason}
           </p>
+          {!moveCheck.ok ? renderBreatherAction(false) : null}
         </>
       );
     }
@@ -536,90 +800,20 @@ export function TravelMap({
           </h1>
         </div>
         <ul className="travel-res" aria-label="Ресурсы похода">
-          <li
-            className="travel-res__item"
-            data-stat="candles"
-            title="Свечи: шаг стоит 1 свечу; максимум 9"
-          >
-            <span aria-hidden="true">🕯</span>
-            <span className="travel-res__label">Свечи</span>
-            <strong>
-              {travel.candles}/{TRAVEL_MAX_CANDLES}
-            </strong>
-          </li>
-          <li
-            className="travel-res__item"
-            data-stat="provisions"
-            title="Провизия: шаг стоит 1 провизию или 4 золота; максимум 9"
-          >
-            <span aria-hidden="true">🍖</span>
-            <span className="travel-res__label">Провизия</span>
-            <strong>
-              {travel.provisions}/{TRAVEL_MAX_PROVISIONS}
-            </strong>
-          </li>
-          <li
-            className="travel-res__item"
-            data-stat="health"
-            title="Здоровье: при 0 отряд возвращается в таверну; максимум 10"
-          >
-            <span aria-hidden="true">❤</span>
-            <span className="travel-res__label">Здоровье</span>
-            <strong>
-              {travel.health}/{TRAVEL_MAX_HEALTH}
-            </strong>
-          </li>
-          <li
-            className="travel-res__item"
-            data-stat="vigor"
-            title="Силы: восстанавливаются у костра и в таверне; максимум 6"
-          >
-            <span aria-hidden="true">⚡</span>
-            <span className="travel-res__label">Силы</span>
-            <strong>
-              {travel.vigor}/{TRAVEL_MAX_VIGOR}
-            </strong>
-          </li>
-          <li
-            className="travel-res__item"
-            data-stat="clues"
-            title="Улики: 2 нужны для входа к финальному боссу"
-          >
-            <span aria-hidden="true">🔎</span>
-            <span className="travel-res__label">Улики</span>
-            <strong>{travel.clues}/2</strong>
-          </li>
-          <li
-            className="travel-res__item travel-res__item--gold"
-            data-stat="gold"
-            title="Золото профиля: общее для карты, базара и кузнеца"
-          >
-            <span aria-hidden="true">🪙</span>
-            <span className="travel-res__label">Золото</span>
-            <strong>{profile.gold}</strong>
-          </li>
-          <li
-            className="travel-res__item travel-res__item--essence"
-            data-stat="essence"
-            title="Тёмная эссенция и древесный сок: редкий ресурс алтарей и кузнеца"
-          >
-            <span aria-hidden="true">🧪</span>
-            <span className="travel-res__label">Эссенция</span>
-            <strong>{profile.essence}</strong>
-          </li>
-          {travel.bloodOath > 0 ? (
+          {resources.map((item) => (
             <li
-              className="travel-res__item travel-res__item--oath"
-              data-stat="blood-oath"
-              title="Кровавый обет: +5 золота за уровень к каждой победе"
+              key={item.stat}
+              className={`travel-res__item${item.modifier ? ` travel-res__item--${item.modifier}` : ""}`}
+              data-stat={item.stat}
+              title={item.title}
             >
-              <span aria-hidden="true">🩸</span>
-              <span className="travel-res__label">Обет</span>
-              <strong>
-                {travel.bloodOath}/{TRAVEL_MAX_BLOOD_OATH}
-              </strong>
+              <span className="travel-res__icon">
+                <TravelResourceIcon kind={item.kind} />
+              </span>
+              <span className="travel-res__label">{item.label}</span>
+              <strong>{item.value}</strong>
             </li>
-          ) : null}
+          ))}
         </ul>
         <div className="travel-hud__actions">
           <button
@@ -650,188 +844,348 @@ export function TravelMap({
       <div className="travel-layout">
         <div className="travel-map-col">
           <div className="travel-board" aria-label="Карта регионов и узлов">
-            <div className="travel-board__fog" aria-hidden="true" />
-            {TRAVEL_REGIONS.map((region) => {
-              const bounds = TRAVEL_REGION_BOUNDS[region.id];
-              return (
-                <div
-                  key={region.id}
-                  className={`travel-region travel-region--${region.id}`}
-                  data-region={region.id}
-                  style={{
-                    left: `${bounds.left}%`,
-                    top: `${bounds.top}%`,
-                    width: `${bounds.width}%`,
-                    height: `${bounds.height}%`,
-                  }}
-                  aria-hidden="true"
-                >
-                  <span className="travel-region__name">
-                    {region.icon} {region.name}
-                  </span>
-                </div>
-              );
-            })}
-            <svg
-              className="travel-roads"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              {TRAVEL_NODES.flatMap((node) =>
-                node.neighbors
-                  .filter((neighborId) => node.id < neighborId)
-                  .map((neighborId) => {
-                    const other = getTravelNode(neighborId);
-                    if (!other) return null;
-                    const bothOpen =
-                      travel.revealed.includes(node.id) &&
-                      travel.revealed.includes(neighborId);
-                    const frontier =
-                      !bothOpen &&
-                      (travel.revealed.includes(node.id) ||
-                        travel.revealed.includes(neighborId));
-                    const kind = bothOpen
-                      ? "open"
-                      : frontier
-                        ? "frontier"
-                        : "hidden";
-                    const active =
-                      node.id === travel.currentId ||
-                      neighborId === travel.currentId;
+            <div className="travel-viewport">
+              <div className="travel-camera" style={cameraStyle}>
+                <div className="travel-world" ref={worldRef}>
+                  <TravelGround />
+                  <svg
+                    className="travel-roads"
+                    viewBox={`0 0 ${TRAVEL_WORLD_WIDTH} ${TRAVEL_WORLD_HEIGHT}`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    {TRAVEL_NODES.flatMap((node) =>
+                      node.neighbors
+                        .filter((neighborId) => node.id < neighborId)
+                        .map((neighborId) => {
+                          const other = getTravelNode(neighborId);
+                          if (!other) return null;
+                          const a = projectTravelPoint(node.x, node.y);
+                          const b = projectTravelPoint(other.x, other.y);
+                          const dx = b.x - a.x;
+                          const dy = b.y - a.y;
+                          const length = Math.hypot(dx, dy) || 1;
+                          const bend =
+                            ((node.id.length + neighborId.length) % 3) * 10 -
+                            10;
+                          const cx = (a.x + b.x) / 2 + (-dy / length) * bend;
+                          const cy = (a.y + b.y) / 2 + (dx / length) * bend;
+                          const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+                          const nodeRevealed = travel.revealed.includes(
+                            node.id,
+                          );
+                          const otherRevealed =
+                            travel.revealed.includes(neighborId);
+                          const bothOpen = nodeRevealed && otherRevealed;
+                          const frontier =
+                            !bothOpen && (nodeRevealed || otherRevealed);
+                          const bothVisited =
+                            travel.visited.includes(node.id) &&
+                            travel.visited.includes(neighborId);
+                          const active =
+                            node.id === travel.currentId ||
+                            neighborId === travel.currentId;
+                          const kind = bothVisited
+                            ? "traversed"
+                            : bothOpen && active
+                              ? "available"
+                              : bothOpen
+                                ? "open"
+                                : frontier
+                                  ? "frontier"
+                                  : "hidden";
+                          return (
+                            <g
+                              key={`${node.id}-${neighborId}`}
+                              className={`travel-road-group travel-road-group--${kind}`}
+                            >
+                              <path
+                                d={d}
+                                className={`travel-road travel-road--${kind}${active ? " travel-road--active" : ""}`}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                              <path
+                                d={d}
+                                className={`travel-road__stones travel-road__stones--${kind}`}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            </g>
+                          );
+                        }),
+                    )}
+                  </svg>
+                  {TRAVEL_REGIONS.map((region) => {
+                    const anchor = REGION_LABEL_AT[region.id];
                     return (
-                      <line
-                        key={`${node.id}-${neighborId}`}
-                        x1={node.x}
-                        y1={node.y}
-                        x2={other.x}
-                        y2={other.y}
-                        className={`travel-road travel-road--${kind}${active ? " travel-road--active" : ""}`}
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    );
-                  }),
-              )}
-            </svg>
-            <div className="travel-compass" aria-hidden="true">
-              <span>N</span>
-              <span className="travel-compass__arrow">✦</span>
-            </div>
-            {TRAVEL_NODES.map((node) => {
-              const status = travelNodeStatus(travel, node.id);
-              const fog = status === "fog";
-              const current = node.id === travel.currentId;
-              const isSelected = node.id === selectedNode.id;
-              const typeInfo = getTravelNodeType(node.type);
-              const regionInfo = getTravelRegion(node.region);
-              const resolved = isNodeResolved(travel, node.id);
-              const threat = TRAVEL_THREAT[node.type];
-              const upgrade = travel.upgrades[node.heroId] ?? 0;
-              const label = fog
-                ? "Неизвестный узел в тумане войны"
-                : `${typeInfo.name}: ${node.name}. Регион ${regionInfo.name}. Угроза ${threat}.${
-                    node.requiresClues
-                      ? ` Нужно улик: ${node.requiresClues}.`
-                      : ""
-                  }${upgrade > 0 ? ` Усиление героя +${upgrade}.` : ""}${
-                    current ? " Вы здесь." : resolved ? " Узел пройден." : ""
-                  }`;
-              return (
-                <button
-                  key={node.id}
-                  type="button"
-                  className={`travel-node travel-node--${node.type} travel-node--${status}${isSelected ? " is-selected" : ""}${current ? " travel-node--current" : ""}`}
-                  style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                  data-node={node.id}
-                  data-type={node.type}
-                  data-region={node.region}
-                  data-status={status}
-                  aria-label={label}
-                  aria-pressed={fog ? undefined : isSelected}
-                  disabled={fog}
-                  onClick={() => chooseNode(node)}
-                >
-                  {fog ? (
-                    <span className="travel-node__fog" aria-hidden="true">
-                      <span className="travel-node__fog-mark">?</span>
-                    </span>
-                  ) : (
-                    <>
-                      <span className="travel-node__card">
-                        <img
-                          className="travel-node__art"
-                          src={cardArt(node.heroId)}
-                          alt=""
-                          draggable={false}
-                        />
-                        <span
-                          className="travel-node__shade"
-                          aria-hidden="true"
-                        />
-                        <span
-                          className="travel-node__power"
-                          aria-hidden="true"
-                          title={`Угроза ${threat}`}
-                        >
-                          {threat}
-                        </span>
-                        {node.type === "boss" ? (
-                          <span
-                            className="travel-node__crown"
-                            aria-hidden="true"
-                          >
-                            👑
-                          </span>
-                        ) : null}
-                        {resolved ? (
-                          <span
-                            className="travel-node__done"
-                            aria-hidden="true"
-                          >
-                            ✓
-                          </span>
-                        ) : null}
-                        {upgrade > 0 ? (
-                          <span
-                            className="travel-node__upgrade"
-                            aria-hidden="true"
-                          >
-                            +{upgrade}
-                          </span>
-                        ) : null}
-                        <span className="travel-node__icons" aria-hidden="true">
-                          <span className="travel-node__icon">
-                            {typeInfo.icon}
-                          </span>
-                          <span className="travel-node__icon travel-node__icon--region">
-                            {regionInfo.icon}
-                          </span>
+                      <span
+                        key={region.id}
+                        className={`travel-region travel-region--${region.id}`}
+                        data-region={region.id}
+                        style={worldPercent(anchor.x, anchor.y)}
+                        aria-hidden="true"
+                      >
+                        <span className="travel-region__name">
+                          {region.icon} {region.name}
                         </span>
                       </span>
-                      <span className="travel-node__name">{node.name}</span>
-                      {current ? (
-                        <span className="travel-caravan" aria-hidden="true">
-                          <span className="travel-caravan__mark">⚑</span>
-                          <span className="travel-caravan__text">Вы здесь</span>
+                    );
+                  })}
+                  <div className="travel-landmarks" aria-hidden="true">
+                    {TRAVEL_NODES.map((node) => {
+                      const status = travelNodeStatus(travel, node.id);
+                      if (status === "fog") return null;
+                      const point = projectTravelPoint(node.x, node.y);
+                      const active =
+                        hoverId === node.id || node.id === selectedNode.id;
+                      return (
+                        <span
+                          key={`${node.id}-landmark`}
+                          className={`travel-node__landmark${active ? " is-active" : ""}`}
+                          style={{
+                            ...worldPercent(point.x, point.y),
+                            zIndex: Math.round(point.y),
+                          }}
+                        >
+                          <TravelLandmark node={node} />
                         </span>
-                      ) : null}
-                    </>
-                  )}
-                </button>
-              );
-            })}
+                      );
+                    })}
+                  </div>
+                  {TRAVEL_NODES.map((node) => {
+                    const status = travelNodeStatus(travel, node.id);
+                    const fog = status === "fog";
+                    const current = node.id === travel.currentId;
+                    const isSelected = node.id === selectedNode.id;
+                    const typeInfo = getTravelNodeType(node.type);
+                    const regionInfo = getTravelRegion(node.region);
+                    const resolved = isNodeResolved(travel, node.id);
+                    const threat = TRAVEL_THREAT[node.type];
+                    const upgrade = travel.upgrades[node.heroId] ?? 0;
+                    const label = fog
+                      ? "Неизвестный узел в тумане войны"
+                      : `${typeInfo.name}: ${node.name}. Регион ${regionInfo.name}. Угроза ${threat}.${
+                          node.requiresClues
+                            ? ` Нужно улик: ${node.requiresClues}.`
+                            : ""
+                        }${upgrade > 0 ? ` Усиление героя +${upgrade}.` : ""}${
+                          current
+                            ? " Вы здесь."
+                            : resolved
+                              ? " Узел пройден."
+                              : ""
+                        }`;
+                    return (
+                      <button
+                        key={`${node.id}-${fog ? "fog" : "open"}`}
+                        type="button"
+                        className={`travel-node travel-node--${node.type} travel-node--${status}${isSelected ? " is-selected" : ""}${current ? " travel-node--current" : ""}`}
+                        style={projectedPercent(node.x, node.y)}
+                        data-node={node.id}
+                        data-type={node.type}
+                        data-region={node.region}
+                        data-status={status}
+                        aria-label={label}
+                        aria-pressed={fog ? undefined : isSelected}
+                        disabled={fog}
+                        onMouseEnter={() => setHoverId(node.id)}
+                        onMouseLeave={() =>
+                          setHoverId((prev) => (prev === node.id ? null : prev))
+                        }
+                        onFocus={() => setHoverId(node.id)}
+                        onBlur={() =>
+                          setHoverId((prev) => (prev === node.id ? null : prev))
+                        }
+                        onClick={() => chooseNode(node)}
+                      >
+                        <span className="travel-node__figure">
+                          {fog ? (
+                            <span
+                              className="travel-node__fog"
+                              aria-hidden="true"
+                            >
+                              <span className="travel-node__fog-mark">?</span>
+                            </span>
+                          ) : (
+                            <span className="travel-node__card">
+                              <img
+                                className="travel-node__art"
+                                src={cardArt(node.heroId)}
+                                alt=""
+                                draggable={false}
+                              />
+                              <span
+                                className="travel-node__shade"
+                                aria-hidden="true"
+                              />
+                              <span
+                                className="travel-node__power"
+                                aria-hidden="true"
+                                title={`Угроза ${threat}`}
+                              >
+                                {threat}
+                              </span>
+                              {node.type === "boss" ? (
+                                <span
+                                  className="travel-node__crown"
+                                  aria-hidden="true"
+                                >
+                                  👑
+                                </span>
+                              ) : null}
+                              {resolved ? (
+                                <span
+                                  className="travel-node__done"
+                                  aria-hidden="true"
+                                >
+                                  ✓
+                                </span>
+                              ) : null}
+                              {upgrade > 0 ? (
+                                <span
+                                  className="travel-node__upgrade"
+                                  aria-hidden="true"
+                                >
+                                  +{upgrade}
+                                </span>
+                              ) : null}
+                              <span
+                                className="travel-node__icons"
+                                aria-hidden="true"
+                              >
+                                <span className="travel-node__icon">
+                                  {typeInfo.icon}
+                                </span>
+                                <span className="travel-node__icon travel-node__icon--region">
+                                  {regionInfo.icon}
+                                </span>
+                              </span>
+                            </span>
+                          )}
+                        </span>
+                        {!fog ? (
+                          <span className="travel-node__name">{node.name}</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                  <span
+                    ref={caravanRef}
+                    className={`travel-caravan${marching ? " travel-caravan--moving" : ""}`}
+                    style={{ left: heroLeft, top: heroTop }}
+                    aria-hidden="true"
+                  >
+                    <span className="travel-caravan__token">
+                      <TravelHeroToken />
+                    </span>
+                    <span className="travel-caravan__text">Вы здесь</span>
+                  </span>
+                  {tooltip ? (
+                    <div
+                      className={`travel-tooltip${tooltip.below ? " travel-tooltip--below" : ""}`}
+                      role="tooltip"
+                      style={{ left: tooltip.left, top: tooltip.top }}
+                    >
+                      <div className="travel-tooltip__head">
+                        <strong className="travel-tooltip__name">
+                          {tooltip.node.name}
+                        </strong>
+                        <span className="travel-tooltip__type">
+                          {tooltip.typeInfo.icon} {tooltip.typeInfo.name}
+                        </span>
+                      </div>
+                      <div className="travel-tooltip__meta">
+                        <span>
+                          {tooltip.regionInfo.icon} {tooltip.regionInfo.name}
+                        </span>
+                        <span>Угроза {tooltip.threat}</span>
+                        <span>{tooltip.statusLabel}</span>
+                      </div>
+                      <p className="travel-tooltip__desc">
+                        {tooltip.node.description}
+                      </p>
+                      <p
+                        className={`travel-tooltip__step${
+                          !tooltip.atCurrent &&
+                          tooltip.adjacent &&
+                          !tooltip.check.ok
+                            ? " travel-tooltip__step--blocked"
+                            : ""
+                        }`}
+                      >
+                        {tooltip.atCurrent
+                          ? "Вы здесь — изучите дороги из узла."
+                          : !tooltip.adjacent
+                            ? "Не соседний узел: двигайтесь по дорогам шаг за шагом."
+                            : tooltip.check.ok
+                              ? `Шаг: ${formatMoveCost(tooltip.check.cost)}`
+                              : `Шаг недоступен: ${tooltip.check.reason}`}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+            <div className="travel-board__fog" aria-hidden="true" />
+            <div className="travel-region-badge" aria-hidden="true">
+              <span className="travel-region-badge__icon">
+                {currentRegion.icon}
+              </span>
+              <span className="travel-region-badge__name">
+                {currentRegion.name}
+              </span>
+            </div>
+            <div className="travel-compass" aria-hidden="true">
+              <span className="travel-compass__arrow">✦</span>
+              <span className="travel-compass__n">N</span>
+            </div>
             <span className="travel-board__count" aria-hidden="true">
               Открыто {travel.revealed.length} из {TRAVEL_NODE_COUNT}
             </span>
+            <div
+              className="travel-zoom"
+              role="group"
+              aria-label="Масштаб карты"
+            >
+              <button
+                type="button"
+                className="travel-zoom-btn"
+                onClick={() => changeZoom(-1)}
+                disabled={zoom <= ZOOM_STEPS[0]}
+                aria-label="Уменьшить масштаб"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="travel-zoom-btn travel-zoom-btn--value"
+                onClick={() => setZoom(1)}
+                aria-label="Сбросить масштаб"
+              >
+                100%
+              </button>
+              <button
+                type="button"
+                className="travel-zoom-btn"
+                onClick={() => changeZoom(1)}
+                disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                aria-label="Приблизить карту"
+              >
+                +
+              </button>
+            </div>
           </div>
           <div className="travel-legend" aria-label="Легенда карты">
             <span className="travel-legend__item">
-              <i className="travel-legend__road travel-legend__road--open" />
-              Открытая дорога
+              <i className="travel-legend__road travel-legend__road--traversed" />
+              Пройденный тракт
             </span>
             <span className="travel-legend__item">
-              <i className="travel-legend__road travel-legend__road--frontier" />
+              <i className="travel-legend__road travel-legend__road--available" />
+              Доступный шаг
+            </span>
+            <span className="travel-legend__item">
+              <i className="travel-legend__road travel-legend__road--hidden" />
               Дорога в туман
             </span>
             <span className="travel-legend__item">
@@ -882,15 +1236,23 @@ export function TravelMap({
               <cite>{selectedNode.quote.speaker}</cite>
             </blockquote>
           ) : null}
-          {selectedNode.type !== "tavern" && atCurrent ? (
-            <div className="travel-panel__hero">
-              <span>Шаблон узла:</span>{" "}
-              {getCardDisplayName(selectedNode.heroId)} ·{" "}
+          <div className="travel-panel__hero">
+            <img
+              className="travel-panel__hero-art"
+              src={cardArt(selectedNode.heroId)}
+              alt=""
+              draggable={false}
+            />
+            <span className="travel-panel__hero-body">
+              <span className="travel-panel__hero-label">Шаблон узла</span>
+              <strong className="travel-panel__hero-name">
+                {getCardDisplayName(selectedNode.heroId)}
+              </strong>
               <span className="travel-panel__round">
                 {roundLabel(selectedNode)}
               </span>
-            </div>
-          ) : null}
+            </span>
+          </div>
           <div className="travel-actions">{renderSelectedActions()}</div>
           <p
             className={`travel-notice travel-notice--${notice.kind}`}
@@ -907,6 +1269,12 @@ export function TravelMap({
                 if (!neighbor) return null;
                 const revealed = travel.revealed.includes(neighborId);
                 const check = canMoveTo(travel, neighborId, profile);
+                const neighborType = getTravelNodeType(neighbor.type);
+                const reward = isBattleNode(neighbor)
+                  ? TRAVEL_BATTLE_REWARD[
+                      neighbor.type as "battle" | "elite" | "boss"
+                    ]
+                  : null;
                 return (
                   <button
                     key={neighborId}
@@ -927,10 +1295,24 @@ export function TravelMap({
                   >
                     {revealed ? (
                       <>
-                        <span>
-                          {getTravelNodeType(neighbor.type).icon}{" "}
-                          {neighbor.name}
+                        <span className="travel-link__title">
+                          {neighborType.icon} {neighbor.name}
                         </span>
+                        <span className="travel-link__meta">
+                          {neighborType.name} · Угроза{" "}
+                          {TRAVEL_THREAT[neighbor.type]}
+                        </span>
+                        {reward ? (
+                          <span className="travel-link__reward">
+                            Награда: +{reward.gold} золота
+                            {reward.essence > 0
+                              ? `, +${reward.essence} эссенции`
+                              : ""}
+                            {reward.levels > 0
+                              ? `, +${reward.levels} уровень`
+                              : ""}
+                          </span>
+                        ) : null}
                         <span className="travel-link__cost">
                           {check.ok ? formatMoveCost(check.cost) : check.reason}
                         </span>

@@ -125,6 +125,10 @@ export const TRAVEL_FINAL_CLUES = 2;
 
 export const TRAVEL_STEP_CANDLES = 1;
 export const TRAVEL_STEP_PROVISIONS = 1;
+export const TRAVEL_STEP_VIGOR = 1;
+export const TRAVEL_BREATHER_VIGOR = 2;
+export const TRAVEL_BREATHER_CANDLES = 1;
+export const TRAVEL_BREATHER_PROVISIONS = 1;
 export const TRAVEL_PROVISION_GOLD = 4;
 export const TRAVEL_TAVERN_REST_GOLD = 6;
 export const TRAVEL_CAMP_HEALTH = 4;
@@ -819,12 +823,27 @@ export function travelNodeThreat(node: TravelNodeInfo): number {
   return TRAVEL_THREAT[node.type];
 }
 
+/** Логическое поле карты (x/y 0…100) переводится в мир 1000×640 наклонной аксонометрией. */
+export const TRAVEL_WORLD_WIDTH = 1000;
+export const TRAVEL_WORLD_HEIGHT = 640;
+
+export function projectTravelPoint(
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  return {
+    x: 525 + (x - 48) * 8.2 - (y - 48) * 1.6,
+    y: 320 + (x - 48) * 1.35 + (y - 48) * 4.35,
+  };
+}
+
 export type TravelState = {
   currentId: string;
   visited: string[];
   revealed: string[];
   cleared: string[];
   rested: string[];
+  breathers: string[];
   altarChoices: Record<string, TravelAltarPath>;
   eventChoices: Record<string, string>;
   upgrades: Record<string, number>;
@@ -842,6 +861,7 @@ export type TravelState = {
 export type TravelStepCost = {
   candles: number;
   provisions: number;
+  vigor: number;
   gold: number;
   usesGoldForProvisions: boolean;
 };
@@ -850,6 +870,11 @@ export type TravelMoveCheck = {
   ok: boolean;
   reason: string;
   cost: TravelStepCost;
+};
+
+export type TravelBreatherCheck = {
+  ok: boolean;
+  reason: string;
 };
 
 export type TravelProfileDelta = {
@@ -923,6 +948,7 @@ export function createDefaultTravelState(): TravelState {
     revealed: revealAround([], TRAVEL_START_NODE),
     cleared: [],
     rested: [],
+    breathers: [],
     altarChoices: {},
     eventChoices: {},
     upgrades: {},
@@ -965,6 +991,7 @@ export function sanitizeTravelState(value: unknown): TravelState {
   const rested = uniqueKnownNodes(source.rested).filter(
     (id) => getTravelNode(id)?.type === "camp",
   );
+  const breathers = uniqueKnownNodes(source.breathers);
 
   const altarChoices: Record<string, TravelAltarPath> = {};
   if (source.altarChoices && typeof source.altarChoices === "object") {
@@ -1022,6 +1049,7 @@ export function sanitizeTravelState(value: unknown): TravelState {
     revealed: orderedNodes(revealedSet),
     cleared: orderedNodes(cleared),
     rested: orderedNodes(rested),
+    breathers: orderedNodes(breathers),
     altarChoices,
     eventChoices,
     upgrades,
@@ -1135,6 +1163,7 @@ export function travelStepCost(
     return {
       candles: TRAVEL_STEP_CANDLES,
       provisions: TRAVEL_STEP_PROVISIONS,
+      vigor: TRAVEL_STEP_VIGOR,
       gold: 0,
       usesGoldForProvisions: false,
     };
@@ -1146,6 +1175,7 @@ export function travelStepCost(
   return {
     candles: TRAVEL_STEP_CANDLES,
     provisions: usesGoldForProvisions ? 0 : TRAVEL_STEP_PROVISIONS,
+    vigor: TRAVEL_STEP_VIGOR,
     gold,
     usesGoldForProvisions,
   };
@@ -1182,6 +1212,13 @@ export function canMoveTo(
   if (state.candles < cost.candles) {
     return { ok: false, reason: "Нужна свеча", cost };
   }
+  if (state.vigor < cost.vigor) {
+    return {
+      ok: false,
+      reason: "Силы на исходе — нужна передышка",
+      cost,
+    };
+  }
   if (profile.gold < cost.gold) {
     return {
       ok: false,
@@ -1215,6 +1252,7 @@ export function moveTo(
     revealed,
     candles: state.candles - check.cost.candles,
     provisions: state.provisions - check.cost.provisions,
+    vigor: state.vigor - check.cost.vigor,
     steps: state.steps + 1,
   };
   const opened = revealed.length - beforeRevealed;
@@ -1224,6 +1262,68 @@ export function moveTo(
   return {
     state: withLog(nextState, message),
     profile: applyProfileDelta(profile, { gold: -check.cost.gold }),
+    ok: true,
+    message,
+  };
+}
+
+/**
+ * Передышка у дороги: доступна, когда из текущего узла есть раскрытый сосед,
+ * до которого не хватает сил, свечей или золота на припасы/пошлину.
+ * Один раз на узел, бесплатно.
+ */
+export function canTakeBreather(
+  state: TravelState,
+  profile: MenuProfile,
+): TravelBreatherCheck {
+  const current = getTravelNode(state.currentId);
+  if (!current) return { ok: false, reason: "Неизвестный узел" };
+  if (state.breathers.includes(state.currentId)) {
+    return { ok: false, reason: "Передышка здесь уже была" };
+  }
+  let shortOnResources = false;
+  for (const neighborId of current.neighbors) {
+    const neighbor = getTravelNode(neighborId);
+    if (!neighbor || !state.revealed.includes(neighborId)) continue;
+    if (state.clues < (neighbor.requiresClues ?? 0)) continue;
+    const cost = travelStepCost(state, neighborId);
+    if (
+      state.vigor < cost.vigor ||
+      state.candles < cost.candles ||
+      profile.gold < cost.gold
+    ) {
+      shortOnResources = true;
+      break;
+    }
+  }
+  if (!shortOnResources) {
+    return { ok: false, reason: "Сейчас можно идти без передышки" };
+  }
+  return { ok: true, reason: "" };
+}
+
+export function takeBreather(
+  state: TravelState,
+  profile: MenuProfile,
+): TravelActionResult {
+  const check = canTakeBreather(state, profile);
+  if (!check.ok) return fail(state, profile, check.reason);
+  const nextState = applyTravelEffects(
+    {
+      ...state,
+      breathers: orderedNodes([...state.breathers, state.currentId]),
+    },
+    {
+      vigor: TRAVEL_BREATHER_VIGOR,
+      candles: TRAVEL_BREATHER_CANDLES,
+      provisions: TRAVEL_BREATHER_PROVISIONS,
+    },
+    state.health > 0 ? 1 : 0,
+  );
+  const message = "Передышка у дороги: +2 силы, +1 свеча, +1 провизия.";
+  return {
+    state: withLog(nextState, message),
+    profile,
     ok: true,
     message,
   };

@@ -20,6 +20,9 @@ import {
   TRAVEL_ALTAR_BLOOD_HEALTH,
   TRAVEL_ALTAR_FOREST_ESSENCE,
   TRAVEL_BLOOD_OATH_GOLD,
+  TRAVEL_BREATHER_CANDLES,
+  TRAVEL_BREATHER_PROVISIONS,
+  TRAVEL_BREATHER_VIGOR,
   TRAVEL_DEFEAT_GOLD,
   TRAVEL_DEFEAT_SUPPLIES,
   TRAVEL_DEFEAT_TAVERN_HEALTH,
@@ -46,10 +49,14 @@ import {
   TRAVEL_START_VIGOR,
   TRAVEL_STEP_CANDLES,
   TRAVEL_STEP_PROVISIONS,
+  TRAVEL_STEP_VIGOR,
   TRAVEL_STORAGE_KEY,
   TRAVEL_TAVERN_REST_GOLD,
   TRAVEL_THREAT,
+  TRAVEL_WORLD_HEIGHT,
+  TRAVEL_WORLD_WIDTH,
   canMoveTo,
+  canTakeBreather,
   canTradeAtMarket,
   chooseAltar,
   createDefaultTravelState,
@@ -67,6 +74,7 @@ import {
   isNodeResolved,
   marketTrade,
   moveTo,
+  projectTravelPoint,
   readTravelState,
   resetTravelState,
   resolveEvent,
@@ -75,6 +83,7 @@ import {
   sanitizeTravelState,
   saveTravelState,
   subscribeTravel,
+  takeBreather,
   travelNodeStatus,
   type TravelState,
 } from "../src/game/travel";
@@ -84,6 +93,7 @@ const read = (relativePath: string) =>
   readFileSync(join(root, relativePath), "utf8");
 const css = read("src/app/globals.css");
 const travelMap = read("src/components/game/travel-map.tsx");
+const travelLandmarks = read("src/components/game/travel-landmarks.tsx");
 const menu = read("src/components/game/game-menu.tsx");
 const home = read("src/components/game/menu-home.tsx");
 const board = read("src/components/game/game-board.tsx");
@@ -301,17 +311,39 @@ describe("движение, припасы, туман войны и требо�
     expect(state.clues).toBe(0);
     expect(state.steps).toBe(0);
     expect(state.victories).toBe(0);
+    expect(state.breathers).toEqual([]);
     expect(state.log.length).toBeGreaterThan(0);
     expect(DEFAULT_TRAVEL_STATE.currentId).toBe("tavern");
   });
 
-  it("шаг в соседний открытый узел тратит свечу и провизию, открывает соседей и пишет журнал", () => {
+  it("изометрическая проекция карты: 1000×640, детерминирована и держит все узлы внутри мира", () => {
+    expect(TRAVEL_WORLD_WIDTH).toBe(1000);
+    expect(TRAVEL_WORLD_HEIGHT).toBe(640);
+    const origin = projectTravelPoint(48, 48);
+    expect(origin).toEqual({ x: 525, y: 320 });
+    expect(projectTravelPoint(58, 48).x).toBeGreaterThan(origin.x);
+    expect(projectTravelPoint(58, 48).y).toBeGreaterThan(origin.y);
+    expect(projectTravelPoint(48, 58).x).toBeLessThan(origin.x);
+    expect(projectTravelPoint(48, 58).y).toBeGreaterThan(origin.y);
+    for (const node of TRAVEL_NODES) {
+      const point = projectTravelPoint(node.x, node.y);
+      expect(Number.isFinite(point.x), node.id).toBe(true);
+      expect(Number.isFinite(point.y), node.id).toBe(true);
+      expect(point.x, node.id).toBeGreaterThan(80);
+      expect(point.x, node.id).toBeLessThan(TRAVEL_WORLD_WIDTH - 80);
+      expect(point.y, node.id).toBeGreaterThan(80);
+      expect(point.y, node.id).toBeLessThan(TRAVEL_WORLD_HEIGHT - 80);
+    }
+  });
+
+  it("шаг в соседний открытый узел тратит свечу, провизию и силу, открывает соседей и пишет журнал", () => {
     const start = createDefaultTravelState();
     const check = canMoveTo(start, "forest-edge", profile());
     expect(check.ok).toBe(true);
     expect(check.cost).toEqual({
       candles: TRAVEL_STEP_CANDLES,
       provisions: TRAVEL_STEP_PROVISIONS,
+      vigor: TRAVEL_STEP_VIGOR,
       gold: 0,
       usesGoldForProvisions: false,
     });
@@ -320,6 +352,7 @@ describe("движение, припасы, туман войны и требо�
     expect(moved.state.currentId).toBe("forest-edge");
     expect(moved.state.candles).toBe(5);
     expect(moved.state.provisions).toBe(5);
+    expect(moved.state.vigor).toBe(5);
     expect(moved.state.steps).toBe(1);
     expect(moved.profile.gold).toBe(120);
     expect(moved.state.visited).toEqual(["tavern", "forest-edge"]);
@@ -356,6 +389,98 @@ describe("движение, припасы, туман войны и требо�
     expect(failed.ok).toBe(false);
     expect(failed.state).toBe(dark);
     expect(failed.profile.gold).toBe(120);
+  });
+
+  it("силы: шаг требует 1 силу, при 0 сил шаг запрещён с подсказкой о передышке", () => {
+    expect(TRAVEL_STEP_VIGOR).toBe(1);
+    expect(TRAVEL_START_VIGOR).toBe(6);
+    expect(TRAVEL_MAX_VIGOR).toBe(6);
+    const tired = withState({ vigor: 0 });
+    const blocked = canMoveTo(tired, "forest-edge", profile());
+    expect(blocked.ok).toBe(false);
+    expect(blocked.reason).toContain("Силы на исходе");
+    expect(blocked.reason).toContain("передышка");
+    expect(blocked.cost.vigor).toBe(TRAVEL_STEP_VIGOR);
+    const failed = moveTo(tired, "forest-edge", profile());
+    expect(failed.ok).toBe(false);
+    expect(failed.state).toBe(tired);
+    expect(failed.state.currentId).toBe("tavern");
+    const drained = moveTo(
+      withState({ vigor: 1, candles: 4, provisions: 4 }),
+      "forest-edge",
+      profile(),
+    );
+    expect(drained.ok).toBe(true);
+    expect(drained.state.vigor).toBe(0);
+    expect(canMoveTo(drained.state, "forest-camp", profile()).ok).toBe(false);
+  });
+
+  it("передышка у дороги: когда шаг заблокирован нехваткой сил/свечей/золота, +2 силы +1 свеча +1 провизия, раз на узел", () => {
+    const tired = withState({
+      currentId: "tavern",
+      vigor: 0,
+      candles: 5,
+      provisions: 5,
+    });
+    expect(canTakeBreather(createDefaultTravelState(), profile()).ok).toBe(
+      false,
+    );
+    expect(
+      canTakeBreather(createDefaultTravelState(), profile()).reason,
+    ).toContain("без передышки");
+    expect(canTakeBreather(tired, profile()).ok).toBe(true);
+    const rested = takeBreather(tired, profile());
+    expect(rested.ok).toBe(true);
+    expect(rested.state.vigor).toBe(TRAVEL_BREATHER_VIGOR);
+    expect(rested.state.candles).toBe(5 + TRAVEL_BREATHER_CANDLES);
+    expect(rested.state.provisions).toBe(5 + TRAVEL_BREATHER_PROVISIONS);
+    expect(rested.state.breathers).toEqual(["tavern"]);
+    expect(rested.profile.gold).toBe(120);
+    expect(rested.message).toContain("Передышка");
+    expect(canTakeBreather(rested.state, profile()).reason).toContain(
+      "уже была",
+    );
+    const again = takeBreather(rested.state, profile());
+    expect(again.ok).toBe(false);
+    expect(again.state).toBe(rested.state);
+
+    const dark = withState({ currentId: "tavern", candles: 0 });
+    expect(canTakeBreather(dark, profile()).ok).toBe(true);
+    expect(takeBreather(dark, profile()).state.candles).toBe(
+      TRAVEL_BREATHER_CANDLES,
+    );
+    const broke = withState({
+      currentId: "tavern",
+      provisions: 0,
+      candles: 4,
+    });
+    expect(canTakeBreather(broke, profile({ gold: 0 })).ok).toBe(true);
+    expect(takeBreather(broke, profile({ gold: 0 })).ok).toBe(true);
+
+    const nearFull = withState({
+      currentId: "tavern",
+      vigor: 0,
+      candles: 8,
+      provisions: 8,
+    });
+    const clamped = takeBreather(nearFull, profile());
+    expect(clamped.ok).toBe(true);
+    expect(clamped.state.vigor).toBe(TRAVEL_BREATHER_VIGOR);
+    expect(clamped.state.candles).toBe(TRAVEL_MAX_CANDLES);
+    expect(clamped.state.provisions).toBe(TRAVEL_MAX_PROVISIONS);
+
+    const lone = withState({
+      currentId: "forest-altar",
+      revealed: ["forest-altar"],
+      vigor: 0,
+    });
+    expect(canTakeBreather(lone, profile()).ok).toBe(false);
+    const onlyCluesBlock = withState({
+      currentId: "ruins-altar",
+      revealed: ["ruins-altar", "ruins-boss"],
+      clues: 0,
+    });
+    expect(canTakeBreather(onlyCluesBlock, profile()).ok).toBe(false);
   });
 
   it("без провизии шаг оплачивается 4 золотом; пошлина региона берётся при переходе", () => {
@@ -1087,6 +1212,7 @@ describe("санитизация и сохранение похода (game1.tra
       revealed: ["tavern", "unknown", "forest-glade"],
       cleared: ["forest-edge", "tavern", "unknown"],
       rested: ["forest-camp", "forest-edge"],
+      breathers: ["tavern", "unknown", "tavern", 7],
       altarChoices: {
         "forest-altar": "forest",
         "city-altar": "weird",
@@ -1131,6 +1257,7 @@ describe("санитизация и сохранение похода (game1.tra
     expect(dirty.revealed).not.toContain("unknown");
     expect(dirty.cleared).toEqual(["forest-edge"]);
     expect(dirty.rested).toEqual(["forest-camp"]);
+    expect(dirty.breathers).toEqual(["tavern"]);
     expect(dirty.altarChoices).toEqual({ "forest-altar": "forest" });
     expect(dirty.eventChoices).toEqual({ "forest-glade": "pass-by" });
     expect(dirty.upgrades).toEqual({ kunkka: 2, pudge: 1 });
@@ -1148,6 +1275,8 @@ describe("санитизация и сохранение похода (game1.tra
     const garbage = sanitizeTravelState("not-an-object");
     expect(garbage.currentId).toBe("tavern");
     expect(garbage.candles).toBe(6);
+    expect(garbage.vigor).toBe(TRAVEL_START_VIGOR);
+    expect(garbage.breathers).toEqual([]);
     expect(garbage.visited).toEqual(["tavern"]);
     expect(garbage.revealed).toEqual(["tavern", "forest-edge", "city-gate"]);
 
@@ -1337,16 +1466,47 @@ describe("интерфейс, интеграция, CSS и документац�
       "travel-node__icons",
       "travel-node__name",
       "travel-node__fog",
+      "travel-node__figure",
+      "travel-node__landmark",
       "travel-node--current",
       "travel-node--${node.type}",
       "travel-node--${status}",
+      "travel-viewport",
+      "travel-camera",
+      "travel-world",
+      "travel-landmark",
+      "travel-tooltip",
+      'role="tooltip"',
+      "travel-zoom-btn",
+      "travel-region-badge",
+      "travel-compass",
+      "TravelGround",
+      "TravelLandmark",
+      "TravelHeroToken",
+      "TravelResourceIcon",
       "travel-caravan",
+      "travel-caravan__token",
+      "travel-caravan--moving",
+      "travel-btn--breather",
       "cardArt(node.heroId)",
+      "cardArt(selectedNode.heroId)",
+      "travel-panel__hero",
+      "travel-panel__hero-art",
+      "travel-link__meta",
+      "travel-link__reward",
       "TRAVEL_THREAT",
       "travel-region",
       "travel-road",
       "travel-road--${kind}",
+      "travel-road__stones--${kind}",
       "travel-road--active",
+      '? "traversed"',
+      '? "available"',
+      ': "hidden"',
+      "projectTravelPoint",
+      "canTakeBreather",
+      "takeBreather",
+      "Передышка у дороги",
       "travel-links",
       "travel-log",
       "travel-dialog-overlay",
@@ -1398,6 +1558,35 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(travelMap).not.toMatch(/\bfilter\s*:/);
     expect(travelMap).not.toContain("backdrop-filter");
     expect(travelMap).not.toContain("100dvh");
+
+    for (const phrase of [
+      "travel-landmark",
+      "travel-landmark__shadow",
+      "travel-landmark__art",
+      "travel-hero-token",
+      "travel-hero-token__horse",
+      "travel-hero-token__rider",
+      "travel-hero-token__lantern",
+      "travel-res-icon",
+      "travel-ground",
+      "travel-biome",
+      "travel-decor",
+      "travel-wall",
+      "travel-fireflies",
+      "travel-ghost",
+      "TravelLandmark",
+      "TravelHeroToken",
+      "TravelResourceIcon",
+      "TravelGround",
+      "landmarkKindFor",
+    ]) {
+      expect(travelLandmarks, phrase).toContain(phrase);
+    }
+    expect(travelLandmarks).toMatch(/viewBox="0 0 90 120"/);
+    expect(travelLandmarks).not.toMatch(/\bfilter\s*:/);
+    expect(travelLandmarks).not.toContain("backdrop-filter");
+    expect(travelLandmarks).not.toContain("100dvh");
+    expect(travelLandmarks).not.toContain("<image");
   });
 
   it("GameMenu/MenuHome/GameBoard: экран travel, возврат из боя на карту, сброс похода и сохранение контрактов", () => {
@@ -1486,8 +1675,23 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(stage3).toContain("border: 2px solid #c9a86c;");
     expect(stage3).toContain(".travel-node__power");
     expect(stage3).toContain(".travel-node__icons");
+    expect(stage3).toContain(".travel-node__landmark");
     expect(stage3).toContain(".travel-node--fog");
     expect(stage3).toContain(".travel-caravan");
+    expect(stage3).toContain(".travel-caravan__token");
+    expect(stage3).toContain(".travel-viewport");
+    expect(stage3).toContain(".travel-camera");
+    expect(stage3).toContain(".travel-world");
+    expect(stage3).toContain(".travel-ground");
+    expect(stage3).toContain(".travel-tooltip");
+    expect(stage3).toContain(".travel-zoom-btn");
+    expect(stage3).toContain(".travel-region-badge");
+    expect(stage3).toContain(".travel-compass");
+    expect(stage3).toContain(".travel-road--traversed");
+    expect(stage3).toContain(".travel-road--available");
+    expect(stage3).toContain(".travel-road--hidden");
+    expect(stage3).toContain(".travel-panel__hero-art");
+    expect(stage3).toContain(".travel-btn--breather");
     expect(stage3).toContain(".travel-dialog");
     expect(stage3).toContain("prefers-reduced-motion: reduce");
     expect(stage3).toContain("transition: none !important;");
@@ -1503,7 +1707,24 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(stage3).not.toContain("100dvh");
     expect(stage3).not.toContain("order: -1;");
     expect(stage3).not.toContain("card-frame");
-    expect(stage3).not.toContain("@keyframes");
+    expect(stage3).toContain("@keyframes");
+    const keyframes = [
+      ...stage3.matchAll(
+        /@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
+      ),
+    ];
+    expect(keyframes.length).toBeGreaterThanOrEqual(8);
+    for (const frame of keyframes) {
+      const body = frame[0];
+      const declarations = [...body.matchAll(/([a-z-]+)\s*:/g)].map(
+        (match) => match[1],
+      );
+      expect(declarations.length).toBeGreaterThan(0);
+      for (const property of declarations) {
+        expect(["transform", "opacity"]).toContain(property);
+      }
+    }
+    expect(stage3).toContain("animation: none !important;");
     expect(stage3).not.toContain("TODO");
     expect(stage3).not.toContain("FIXME");
     expect(stage3).not.toContain("HACK");
@@ -1530,6 +1751,16 @@ describe("интерфейс, интеграция, CSS и документац�
     for (const phrase of [
       "# Карта путешествий (этап 3)",
       "RTS-слой «Передышка»",
+      "HoMM III–V",
+      "псевдо-3D",
+      "projectTravelPoint",
+      "TravelLandmark",
+      "TravelHeroToken",
+      "TravelGround",
+      "TravelResourceIcon",
+      "travel-tooltip",
+      "Передышка у дороги",
+      "breathers",
       "Ковен Природы",
       "Кланы Ночи",
       "Инквизиция",
@@ -1563,11 +1794,14 @@ describe("интерфейс, интеграция, CSS и документац�
     expect(read("docs/README.md")).toContain("[travel.md](travel.md)");
     expect(read("docs/README.md")).toContain("⚖️ travel-stage3");
     expect(read("docs/journal.md")).toContain("⚖️ travel-stage3");
+    expect(read("docs/journal.md")).toContain("⚖️ travel-stage3-homm-map");
     expect(read("docs/journal.md")).toContain("по шаблоном героев");
     expect(read("docs/menu.md")).toContain("[travel.md](travel.md)");
     expect(read("docs/menu.md")).toContain("TravelMap");
     expect(read("docs/game.md")).toContain("[travel.md](travel.md)");
     expect(read("docs/refs.md")).toContain("RTS-карта путешествий");
     expect(read("docs/refs.md")).toContain("Fog of war");
+    expect(read("docs/refs.md")).toContain("Isometric projection");
+    expect(read("docs/refs.md")).toContain("Tooltip Pattern");
   });
 });
