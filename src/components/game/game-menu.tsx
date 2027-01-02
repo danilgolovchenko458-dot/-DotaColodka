@@ -54,6 +54,9 @@ import { MenuHome } from "./menu-home";
 import { TavernBackdrop } from "./tavern-backdrop";
 import { TravelMap } from "./travel-map";
 import { resetTravelState } from "../../game/travel";
+import { resetCollectionState } from "../../game/economy";
+import { EconomyBookTools } from "./economy-collection";
+import { TravelMerchantShop } from "./economy-shop";
 
 type GameMenuProps = {
   side: Side;
@@ -468,6 +471,7 @@ export function GameMenu({
 
   const startNewJourney = () => {
     resetTravelState();
+    resetCollectionState();
   };
 
   const startTravelBattle = (nodeId: string) => {
@@ -502,15 +506,21 @@ export function GameMenu({
           onNewJourney={startNewJourney}
         />
       ) : screen === "travel" ? (
-        <TravelMap
-          profile={profile}
-          side={side}
-          deck={deck}
-          onProfileChange={changeProfile}
-          onOpenBook={openBook}
-          onGoHome={goHome}
-          onStartBattle={startTravelBattle}
-        />
+        <>
+          <TravelMap
+            profile={profile}
+            side={side}
+            deck={deck}
+            onProfileChange={changeProfile}
+            onOpenBook={openBook}
+            onGoHome={goHome}
+            onStartBattle={startTravelBattle}
+          />
+          <TravelMerchantShop
+            profile={profile}
+            onProfileChange={changeProfile}
+          />
+        </>
       ) : (
         <div className="book-stage">
           <div className="book-scene">
@@ -587,6 +597,10 @@ export function GameMenu({
                             Особые <strong>{specialCountLabel}</strong>
                           </span>
                         </div>
+                        <EconomyBookTools
+                          profile={profile}
+                          onProfileChange={changeProfile}
+                        />
                       </div>
 
                       <div className="filter-row">
@@ -846,6 +860,10 @@ export function GameMenu({
                           </strong>
                         </span>
                       </div>
+                      <EconomyBookTools
+                        profile={profile}
+                        onProfileChange={changeProfile}
+                      />
                     </div>
 
                     {currentBestiary ? (

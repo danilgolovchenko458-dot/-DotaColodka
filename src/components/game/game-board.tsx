@@ -55,6 +55,11 @@ import { isCardZoomHotkey, isEditableTarget } from "../../game/hotkeys";
 import { readMenuProfile, saveMenuProfile } from "../../game/menu-profile";
 import type { MenuDifficulty } from "../../game/menu-profile";
 import {
+  mergeBattleUpgrades,
+  readCollection,
+  refreshShopForProgress,
+} from "../../game/economy";
+import {
   getTravelNode,
   isBattleNode,
   readTravelState,
@@ -365,6 +370,7 @@ export function GameBoard() {
   const [menuResume, setMenuResume] = useState<"home" | "travel">("home");
   const [travelReport, setTravelReport] = useState<string | null>(null);
   const travelResolvedRef = useRef<string | null>(null);
+  const shopRefreshedRef = useRef<string | null>(null);
 
   const playerSide: Side = setup?.side ?? "radiant";
   const enemySide = otherSide(playerSide);
@@ -459,13 +465,15 @@ export function GameBoard() {
     const profile = readMenuProfile();
     const boss = bossForStyle(profile.style);
     const difficulty = profile.difficulty;
-    setSetup({ side, deck, bossId: boss.id, difficulty });
+    const upgrades = mergeBattleUpgrades(undefined, readCollection(), deck);
+    setSetup({ side, deck, bossId: boss.id, difficulty, upgrades });
     setGame(
       createGame(Math.random, {
         playerSide: side,
         playerDeck: deck,
         bossId: boss.id,
         difficulty,
+        upgrades,
       }),
     );
     setMatchId((id) => id + 1);
@@ -491,13 +499,18 @@ export function GameBoard() {
       : bossForStyle(profile.style);
     const difficulty = profile.difficulty;
     const upgrades = travel.upgrades;
+    const mergedUpgrades = mergeBattleUpgrades(
+      upgrades,
+      readCollection(),
+      deck,
+    );
     setSetup({
       side,
       deck,
       bossId: boss.id,
       difficulty,
       travelNodeId: nodeId,
-      upgrades,
+      upgrades: mergedUpgrades,
     });
     setGame(
       createGame(Math.random, {
@@ -505,7 +518,7 @@ export function GameBoard() {
         playerDeck: deck,
         bossId: boss.id,
         difficulty,
-        upgrades,
+        upgrades: mergedUpgrades,
       }),
     );
     setMatchId((id) => id + 1);
@@ -576,6 +589,14 @@ export function GameBoard() {
     }
     setTravelReport(resolved.message);
   }, [game, setup, matchId]);
+
+  useEffect(() => {
+    if (!game || game.phase !== "gameOver") return;
+    const key = `${matchId}`;
+    if (shopRefreshedRef.current === key) return;
+    shopRefreshedRef.current = key;
+    refreshShopForProgress();
+  }, [game, matchId]);
 
   const menuBackRef = useRef<(() => boolean) | null>(null);
   const backActionRef = useRef<() => void>(() => {});

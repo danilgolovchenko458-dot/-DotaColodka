@@ -11,6 +11,7 @@ import {
   type MenuProfile,
   type MenuStyle,
 } from "../../game/menu-profile";
+import { EconomyShop } from "./economy-shop";
 
 export type MenuTabId = "deck" | "bestiary" | "factions" | "rules" | "settings";
 
@@ -487,41 +488,18 @@ export function MenuHome({
                   Магазин / Лавка
                 </h2>
                 <p className="menu-dialog__lead">
-                  Торговец ещё не разложил товар: ассортимент из 6–9 слотов,
-                  бустеры, продажа карт и «сделка с торговцем» появятся на этапе
-                  4. Кошелёк уже готов.
+                  Ассортимент из 8 слотов, бустеры, косметика, продажа
+                  дубликатов за эссенцию и «Сделка с торговцем». После партии
+                  ассортимент обновляется бесплатно.
                 </p>
-                <div className="menu-dialog__wallet">
-                  <span>
-                    <MenuGlyph name="coin" /> Золото:{" "}
-                    <strong>{profile.gold}</strong>
-                  </span>
-                  <span>
-                    <MenuGlyph name="essence" /> Эссенция:{" "}
-                    <strong>{profile.essence}</strong>
-                  </span>
-                </div>
-                <ul className="menu-dialog__teasers">
-                  <li>
-                    <strong>Слот торговца</strong>
-                    <span>Случайная карта дня — скоро</span>
-                  </li>
-                  <li>
-                    <strong>Набор странника</strong>
-                    <span>Пять карт и редкая гарантия — скоро</span>
-                  </li>
-                  <li>
-                    <strong>Сделка с торговцем</strong>
-                    <span>Обмен двух одинаковых карт — скоро</span>
-                  </li>
-                </ul>
+                <EconomyShop profile={profile} onProfileChange={onProfileChange} />
                 <div className="menu-dialog__actions">
                   <button
                     type="button"
                     className="btn-primary"
                     onClick={() => setDialog(null)}
                   >
-                    Понятно
+                    Закрыть
                   </button>
                 </div>
               </>
